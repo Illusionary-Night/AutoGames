@@ -54,6 +54,10 @@
   .swapbox { border:2px solid var(--warn); }
   .swapbox b { color:var(--warn); }
   .muted { color:var(--muted); }
+  #netbox textarea { width:100%; height:72px; resize:vertical; font:12px/1.4 ui-monospace,Consolas,monospace; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px; word-break:break-all; }
+  #netbox .step { margin-top:10px; }
+  #netstate { font-weight:600; }
+  [hidden] { display:none !important; }
   footer { margin-top:16px; color:var(--muted); font-size:12px; }
 </style>
 </head>
@@ -61,7 +65,7 @@
 <main>
   <h1>週期交換五子棋</h1>
   <div class="opts">
-    <select id="mode" aria-label="對戰模式"><option value="ai">對電腦</option><option value="two">兩人輪流</option></select>
+    <select id="mode" aria-label="對戰模式"><option value="ai">對電腦</option><option value="two">兩人輪流</option><option value="net">連線對戰</option></select>
     <select id="side" aria-label="你的位置"><option value="0">你是 A（先手）</option><option value="1">你是 B（後手）</option></select>
     <select id="level" aria-label="電腦強度"></select>
     <select id="preset" aria-label="交換週期"></select>
@@ -71,6 +75,23 @@
     <summary>規則</summary>
     <ul id="rules"></ul>
   </details>
+
+  <section id="netbox" hidden>
+    <div id="netstate" aria-live="polite"></div>
+    <div class="row" id="netchoose" style="margin-top:8px"><button class="go" id="host">建立房間</button><button id="join">加入房間</button></div>
+    <div class="step" id="netout" hidden>
+      <div id="outlabel"></div>
+      <textarea id="outcode" readonly></textarea>
+      <div class="row"><button class="go" id="copy">複製</button></div>
+    </div>
+    <div class="step" id="netin" hidden>
+      <div id="inlabel"></div>
+      <textarea id="incode" placeholder="在這裡貼上"></textarea>
+      <div class="row"><button class="go" id="submit"></button></div>
+    </div>
+    <div class="row step" id="netreset" hidden><button id="leave">中斷／重新連線</button></div>
+    <div class="muted step" style="font-size:13px">兩台裝置直接連線。連線碼內含你的網路位址（IP），只傳給信任的對手。部分網路（例如某些行動網路、公司或學校網路）可能連不上。</div>
+  </section>
 
   <div class="layout">
   <div>
@@ -100,6 +121,7 @@
   <footer id="code"></footer>
 </main>
 <script src="engine.js"></script>
+<script src="net.js"></script>
 <script>
 const E = Engine, $ = id => document.getElementById(id), COLOR = ['黑', '白'];
 const STEP = 600 / E.N, at = i => STEP / 2 + i * STEP;
@@ -119,8 +141,11 @@ $('level').innerHTML = Object.entries(E.AI_LEVELS).map(([k, l]) => `<option valu
 $('level').value = 'normal';
 $('preset').innerHTML = Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}">${p.name}（每 ${p.T} 步）</option>`).join('');
 
+const net = { peer: null, role: null, open: false, status: '' };
 const isAI = p => cfg.mode === 'ai' && p !== cfg.side;
-const name = p => E.PLAYERS[p] + (cfg.mode === 'ai' ? (p === cfg.side ? '（你）' : '（電腦）') : '');
+// 這台裝置上的人能不能替玩家 p 操作
+const mine = p => cfg.mode === 'two' || (p === cfg.side && (cfg.mode === 'ai' || net.open));
+const name = p => E.PLAYERS[p] + (cfg.mode === 'two' ? '' : p === cfg.side ? '（你）' : cfg.mode === 'ai' ? '（電腦）' : '（對手）');
 const dot = c => `<span class="dot c${c}"></span>`;
 const live = () => cursor === actions.length;
 const coord = cell => 'ABCDEFGHIJKLMNO'[cell % E.N] + (E.N - (cell / E.N | 0));
@@ -149,7 +174,9 @@ function truncate(n) { actions.length = n; goTo(n); }
 function start() {
   clearTimeout(timer);
   cfg = { mode: $('mode').value, side: +$('side').value, level: $('level').value, preset: $('preset').value };
-  $('side').hidden = $('level').hidden = cfg.mode !== 'ai';
+  $('level').hidden = cfg.mode !== 'ai';
+  $('side').hidden = cfg.mode === 'two';
+  if (cfg.mode !== 'net') leaveRoom();
   g = E.create(E.PRESETS[cfg.preset]);
   preview = -1; actions = []; cursor = 0;
   const r = g.rules;
@@ -159,7 +186,8 @@ function start() {
     '窗口中可以<b>交換雙方棋色</b>或放棄。放棄後該次機會消失，不能累積。',
     '<b>交換本身算一步</b>：交換後棋盤上的棋子不變色，由對手接著落子（對手等於連下兩次），盤面上黑白仍然交替。放棄交換則照常由你落子。',
   ].map(t => `<li>${t}</li>`).join('');
-  $('code').textContent = `遊戲代號：PS-1${cfg.preset[0].toUpperCase()}${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : 'T'}（填問卷時請照抄）`;
+  $('code').textContent = `遊戲代號：PS-1${cfg.preset[0].toUpperCase()}${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : cfg.mode === 'two' ? 'T' : 'P'}（填問卷時請照抄）`;
+  sendSync();
   advance();
 }
 
@@ -177,18 +205,16 @@ function advance() {
 function put(cell) {
   const p = E.toMove(g);
   if (!live() || !E.play(g, cell)) return;
-  actions.push({ type: 'move', cell }); cursor++;
+  record({ type: 'move', cell }); cursor++;
   preview = -1;
-  beep(E.colorOf(g, p) ? 520 : 390);
-  if (g.winner !== null) (g.winner >= 0 ? [523, 659, 784] : [300, 220]).forEach((f, i) => beep(f, .22, .12 + i * .14));
-  else if (g.pending) beep(880, .18, .12);
+  moveSound(g, p);
   advance();
 }
 
 function resolve(swap) {
   if (!live() || !E.decide(g, swap)) return;
-  actions.push({ type: 'decide', swap }); cursor++;
-  if (swap) [660, 440, 660].forEach((f, i) => beep(f, .12, i * .09));
+  record({ type: 'decide', swap }); cursor++;
+  if (swap) swapSound();
   advance();
 }
 
@@ -208,7 +234,7 @@ function render() {
   }).join('');
   $('countdown').textContent = over || !w ? '' : g.pending ? '' : `再過 ${w.move - g.moves} 步後，${name(w.player)} 可以交換。`;
 
-  const asking = live() && !over && g.pending && !isAI(p);
+  const asking = live() && !over && g.pending && mine(p);
   $('swapbox').hidden = !asking;
   if (asking) $('swaptext').innerHTML = `<b>${name(p)} 的交換窗口</b><br>你現在持${COLOR[E.colorOf(g, p)]}。交換會用掉你這一步：你改持${COLOR[1 - E.colorOf(g, p)]}，接著由對手落子。`;
 
@@ -216,12 +242,15 @@ function render() {
   if (over) {
     s = g.winner < 0 ? '<b>棋盤下滿，和局。</b>' : `<b>${name(g.winner)} 獲勝！</b>以${COLOR[g.history.at(-1).color]}子連成五子，共 ${g.moves} 步。`;
   } else if (!live()) s = g.pending ? `這是 ${name(p)} 決定是否交換之前的盤面。` : `接下來是第 ${g.moves + 1} 步。`;
-  else if (g.pending) s = isAI(p) ? '電腦正在考慮是否交換…' : '請先決定是否交換。';
+  else if (cfg.mode === 'net' && !net.open) s = '尚未連線。';
+  else if (g.pending) s = isAI(p) ? '電腦正在考慮是否交換…' : mine(p) ? '請先決定是否交換。' : '等待對手決定是否交換…';
   else if (isAI(p)) s = '電腦思考中…';
+  else if (!mine(p)) s = '等待對手落子…';
   else s = `輪到 ${name(p)} 走第 ${g.moves + 1} 步，使用 ${dot(E.colorOf(g, p))}${COLOR[E.colorOf(g, p)]}子。${preview >= 0 ? '再點一次確認。' : ''}`;
   const note = swapNote();
   $('status').innerHTML = (live() ? '' : `<b>回看中</b>${cfg.mode === 'ai' ? '（電腦暫停）' : ''}。`) + (note ? note + '<br>' : '') + s;
   renderLog();
+  renderNet();
   draw();
 }
 
@@ -257,9 +286,150 @@ function renderLog() {
   list.scrollTop = on ? on.parentElement.offsetTop - list.clientHeight / 2 : 0;
   $('first').disabled = $('prev').disabled = cursor === 0;
   $('next').disabled = $('latest').disabled = live();
+  $('undo').hidden = cfg.mode === 'net';
   $('undo').disabled = !live() || undoTarget() < 0;
-  $('branch').hidden = live();
+  $('branch').hidden = live() || cfg.mode === 'net';
 }
+
+function moveSound(s, p) {
+  beep(E.colorOf(s, p) ? 520 : 390);
+  if (s.winner !== null) (s.winner >= 0 ? [523, 659, 784] : [300, 220]).forEach((f, i) => beep(f, .22, .12 + i * .14));
+  else if (s.pending) beep(880, .18, .12);
+}
+const swapSound = () => [660, 440, 660].forEach((f, i) => beep(f, .12, i * .09));
+
+// ---- 連線對戰 ----
+// 房主保存完整紀錄；每次接上線就把整局傳給對方，因此斷線後可以接著下
+function record(action) {
+  if (net.open) net.peer.send({ t: 'act', n: actions.length, action });
+  actions.push(action);
+}
+
+function sendSync() {
+  if (net.open && net.role === 'host') net.peer.send({ t: 'sync', preset: cfg.preset, hostSide: cfg.side, actions });
+}
+
+// 套用一筆來自對方的行動；不合法就回傳 false
+function applyAction(s, a) {
+  if (!a || typeof a !== 'object') return false;
+  if (a.type === 'move') return Number.isInteger(a.cell) && a.cell >= 0 && a.cell < E.CELLS && E.play(s, a.cell);
+  return a.type === 'decide' && typeof a.swap === 'boolean' && E.decide(s, a.swap);
+}
+const clean = a => a.type === 'move' ? { type: 'move', cell: a.cell } : { type: 'decide', swap: a.swap };
+
+function receive(data) {
+  if (data.t === 'sync' && net.role === 'guest') {
+    if (!Object.hasOwn(E.PRESETS, data.preset) || (data.hostSide !== 0 && data.hostSide !== 1) || !Array.isArray(data.actions)) return outOfSync();
+    $('preset').value = data.preset; $('side').value = 1 - data.hostSide;
+    start();
+    for (const a of data.actions) { if (!applyAction(g, a)) return outOfSync(); actions.push(clean(a)); cursor++; }
+    advance();
+  } else if (data.t === 'act') {
+    // 只接受輪到對方時、順序正確的行動
+    const wasLive = live(), s = replay(actions.length), p = E.toMove(s);
+    if (data.n !== actions.length || p === cfg.side || !applyAction(s, data.action)) return outOfSync();
+    actions.push(clean(data.action));
+    if (wasLive) { cursor++; g = s; preview = -1; }
+    data.action.type === 'move' ? moveSound(s, p) : data.action.swap && swapSound();
+    advance();
+  }
+}
+
+function outOfSync() {
+  leaveRoom();
+  net.status = '雙方資料不一致，已中斷連線。請房主重新建立房間。';
+  render();
+}
+
+function leaveRoom() {
+  if (net.peer) net.peer.close();
+  Object.assign(net, { peer: null, role: null, open: false, status: '' });
+  $('netout').hidden = $('netin').hidden = true;
+  $('outcode').value = $('incode').value = '';
+}
+
+function newPeer(role) {
+  leaveRoom();
+  net.role = role;
+  const peer = net.peer = Net.create({
+    open() {
+      if (net.peer !== peer) return;
+      net.open = true; net.status = '已連線。';
+      $('netout').hidden = $('netin').hidden = true;
+      sendSync(); beep(880, .2); advance();
+    },
+    message(data) { if (net.peer === peer) receive(data); },
+    close() {
+      if (net.peer !== peer) return;
+      const wasOpen = net.open;
+      leaveRoom();
+      net.status = wasOpen ? '連線中斷。房主重新建立房間即可接著下。' : '連線失敗。請重新建立房間；若一直失敗，可能是網路環境不支援直連。';
+      render();
+    },
+  });
+  return peer;
+}
+
+function showOut(label, code) { $('netout').hidden = false; $('outlabel').textContent = label; $('outcode').value = code; $('copy').textContent = '複製'; }
+function showIn(label, button) { $('netin').hidden = false; $('inlabel').textContent = label; $('submit').textContent = button; $('submit').disabled = false; $('incode').value = ''; }
+function setStatus(text) { net.status = text; renderNet(); }
+
+function renderNet() {
+  $('netbox').hidden = cfg.mode !== 'net';
+  const guest = cfg.mode === 'net' && net.role === 'guest';
+  $('side').disabled = $('preset').disabled = $('restart').disabled = guest;
+  $('netstate').textContent = net.status || '一人建立房間，另一人加入房間。先在上方選好位置與週期（以房主的設定為準）。';
+  $('netchoose').hidden = !!net.role;
+  $('netreset').hidden = !net.role;
+}
+
+$('host').onclick = async () => {
+  const peer = newPeer('host');
+  setStatus('正在產生邀請碼…'); render();
+  try {
+    const code = await peer.invite();
+    if (net.peer !== peer) return;
+    showOut('步驟 1：複製邀請碼，傳給對手。', code);
+    showIn('步驟 2：貼上對手傳回的回覆碼。', '連線');
+    setStatus('等待回覆碼。');
+  } catch (e) { if (net.peer === peer) { leaveRoom(); setStatus('無法建立房間：' + e.message); } }
+};
+
+$('join').onclick = () => {
+  newPeer('guest');
+  showIn('步驟 1：貼上房主傳來的邀請碼。', '產生回覆碼');
+  net.status = '等待邀請碼。'; render();
+};
+
+$('submit').onclick = async () => {
+  const peer = net.peer, code = $('incode').value.trim();
+  if (!peer || !code) return;
+  $('submit').disabled = true;
+  try {
+    if (net.role === 'host') {
+      setStatus('連線中…');
+      await peer.accept(code);
+    } else {
+      setStatus('正在產生回覆碼…');
+      const reply = await peer.answer(code);
+      if (net.peer !== peer) return;
+      $('netin').hidden = true;
+      showOut('步驟 2：複製回覆碼，傳回給房主。房主貼上後會自動開始。', reply);
+      if (!net.open) setStatus('等待房主完成連線。');
+    }
+  } catch (e) {
+    if (net.peer !== peer) return;
+    $('submit').disabled = false;
+    setStatus(e.message);
+  }
+};
+
+$('copy').onclick = async () => {
+  const box = $('outcode');
+  try { await navigator.clipboard.writeText(box.value); $('copy').textContent = '已複製'; }
+  catch (e) { box.select(); $('copy').textContent = document.execCommand('copy') ? '已複製' : '請手動複製'; }
+};
+$('leave').onclick = () => { leaveRoom(); render(); };
 
 // 玩家 i 下一個窗口的步數（待決定中的窗口也算）
 function nextOwn(i) {
@@ -291,7 +461,7 @@ function draw() {
 
 // 觸控需點兩次確認，滑鼠直接落子
 $('board').onpointerup = ev => {
-  if (!live() || g.winner !== null || g.pending || isAI(E.toMove(g))) return;
+  if (!live() || g.winner !== null || g.pending || !mine(E.toMove(g))) return;
   const r = ev.currentTarget.getBoundingClientRect();
   const x = Math.floor((ev.clientX - r.left) / r.width * E.N), y = Math.floor((ev.clientY - r.top) / r.height * E.N);
   if (x < 0 || y < 0 || x >= E.N || y >= E.N) return;
@@ -300,9 +470,12 @@ $('board').onpointerup = ev => {
   if (ev.pointerType === 'touch' && preview !== cell) { preview = cell; render(); return; }
   put(cell);
 };
-$('doSwap').onclick = () => { if (!isAI(E.toMove(g))) resolve(true); };
-$('noSwap').onclick = () => { if (!isAI(E.toMove(g))) resolve(false); };
-$('restart').onclick = start;
+$('doSwap').onclick = () => { if (mine(E.toMove(g))) resolve(true); };
+$('noSwap').onclick = () => { if (mine(E.toMove(g))) resolve(false); };
+$('restart').onclick = () => {
+  if (net.open && actions.length && replay(actions.length).winner === null && !confirm('對局還沒結束，確定重新開始？')) return;
+  start();
+};
 $('first').onclick = () => goTo(0);
 $('prev').onclick = () => goTo(cursor - 1);
 $('next').onclick = () => goTo(cursor + 1);
