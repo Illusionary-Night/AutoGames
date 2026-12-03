@@ -71,7 +71,7 @@
     const p = toMove(g), c = colorOf(g, p);
     setStone(g, cell, c, 1);
     g.moves++;
-    g.history.push({ cell, color: c, player: p });
+    g.history.push({ cell, color: c, player: p, step: g.moves });
     const five = AT[cell].find(l => g.count[c][l] === 5);
     if (five !== undefined) { g.winner = p; g.winLine = LINES[five]; }
     else if (g.history.length === CELLS) g.winner = -1;
@@ -198,13 +198,13 @@
     return swap > keep;
   }
 
-  // 自訂時間軸。窗口要落在對手下完之後，因此 T 為偶數、O 為奇數；第一個窗口歸誰由 F 的奇偶決定
+  // 時間軸只需兩個值：首個窗口在第 F 步後，之後雙方每隔 G 步交替。
+  // 窗口要落在對手下完之後，因此 G 為奇數；首個窗口歸誰由 F 的奇偶決定
   const range = (from, to, step) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
-  const OPTIONS = { F: range(2, 20, 1), T: range(6, 30, 2) };
-  const offsets = T => range(1, T - 1, 2);
-  const validRules = (F, T, O) => OPTIONS.F.includes(F) && OPTIONS.T.includes(T) && offsets(T).includes(O);
-  const makeRules = (F, T, O) => ({ F, T, O, first: F % 2 });
+  const OPTIONS = { F: range(2, 20, 1), G: range(3, 15, 2) };
+  const validRules = (F, G) => OPTIONS.F.includes(F) && OPTIONS.G.includes(G);
+  const makeRules = (F, G) => ({ F, T: 2 * G, O: G, first: F % 2 });
 
-  const api = { makeRules, validRules, offsets, OPTIONS, N, CELLS, PLAYERS, PRESETS, AI_LEVELS, LINES, create, play, decide, toMove, colorOf, windowAfter, nextWindow, chooseMove, chooseSwap };
+  const api = { makeRules, validRules, OPTIONS, N, CELLS, PLAYERS, PRESETS, AI_LEVELS, LINES, create, play, decide, toMove, colorOf, windowAfter, nextWindow, chooseMove, chooseSwap };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

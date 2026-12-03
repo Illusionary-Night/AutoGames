@@ -74,8 +74,7 @@
   </div>
   <div class="opts" style="margin-top:8px">
     <label>首個窗口 <select id="F"></select></label>
-    <label>週期 <select id="T"></select></label>
-    <label>Offset <select id="O"></select></label>
+    <label>窗口間隔 <select id="G"></select></label>
   </div>
   <div class="muted" id="cycle" style="margin-top:4px;font-size:13px"></div>
   <details>
@@ -109,6 +108,7 @@
     <div id="swaptext"></div>
     <div class="row" style="margin-top:8px"><button class="go" id="doSwap">交換棋色</button><button id="noSwap">放棄</button></div>
   </section>
+  <label class="row" style="margin-top:10px"><input type="checkbox" id="numbers"> 顯示棋子步數</label>
   <canvas id="board" width="600" height="600" aria-label="棋盤"></canvas>
   <div class="status" id="status" aria-live="polite"></div>
   </div>
@@ -152,14 +152,7 @@ $('level').innerHTML = Object.entries(E.AI_LEVELS).map(([k, l]) => `<option valu
 $('level').value = 'normal';
 const option = (v, text, cur) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${text}</option>`;
 $('F').innerHTML = E.OPTIONS.F.map(v => option(v, `第 ${v} 步後（${E.PLAYERS[v % 2]}）`, 6)).join('');
-$('T').innerHTML = E.OPTIONS.T.map(v => option(v, `${v} 步`, 10)).join('');
-// Offset 的選項隨週期改變；原本的值超出範圍時取最接近一半的奇數
-function fillOffsets(cur) {
-  const T = +$('T').value, list = E.offsets(T);
-  const value = list.includes(cur) ? cur : list.reduce((a, b) => Math.abs(b - T / 2) < Math.abs(a - T / 2) ? b : a);
-  $('O').innerHTML = list.map(v => option(v, v * 2 === T ? `${v} 步（對稱）` : `${v} 步`, value)).join('');
-}
-fillOffsets(5);
+$('G').innerHTML = E.OPTIONS.G.map(v => option(v, `${v} 步`, 5)).join('');
 
 const net = { peer: null, role: null, open: false, status: '' };
 const isAI = p => cfg.mode === 'ai' && p !== cfg.side;
@@ -193,16 +186,13 @@ function truncate(n) { actions.length = n; goTo(n); }
 
 function start() {
   clearTimeout(timer);
-  cfg = { mode: $('mode').value, side: +$('side').value, level: $('level').value, F: +$('F').value, T: +$('T').value, O: +$('O').value };
+  cfg = { mode: $('mode').value, side: +$('side').value, level: $('level').value, F: +$('F').value, G: +$('G').value };
   $('level').hidden = cfg.mode !== 'ai';
   $('side').hidden = cfg.mode === 'two';
   if (cfg.mode !== 'net') leaveRoom();
-  g = E.create(E.makeRules(cfg.F, cfg.T, cfg.O));
-  const seq = p => { const from = p === g.rules.first ? cfg.F : cfg.F + cfg.O; return `${E.PLAYERS[p]}：第 ${[0, 1, 2].map(k => from + k * cfg.T).join('、')}… 步後`; };
-  const other = cfg.T - cfg.O, one = E.PLAYERS[g.rules.first], two = E.PLAYERS[1 - g.rules.first];
-  $('cycle').textContent = `${seq(g.rules.first)}　${seq(1 - g.rules.first)}。` + (cfg.O === other
-    ? `對稱：交換後對手都要 ${cfg.O} 步才能換回。` : `不對稱：${one} 交換後 ${two} 過 ${cfg.O} 步可換回，反過來要 ${other} 步。`);
-  preview = -1; actions = []; cursor = 0;
+  g = E.create(E.makeRules(cfg.F, cfg.G));
+  const seq = p => { const from = p === g.rules.first ? cfg.F : cfg.F + cfg.G; return `${E.PLAYERS[p]}：第 ${[0, 1, 2].map(k => from + k * 2 * cfg.G).join('、')}… 步後`; };
+  $('cycle').textContent = `${seq(g.rules.first)}　${seq(1 - g.rules.first)}。雙方交替，每人每 ${2 * cfg.G} 步一次。`;  preview = -1; actions = []; cursor = 0;
   const r = g.rules;
   $('rules').innerHTML = [
     '15×15 棋盤，A 先手持黑，A、B 輪流落子。五子以上連線成立時，<b>當下持有該顏色的玩家</b>獲勝。無禁手。',
@@ -210,7 +200,7 @@ function start() {
     '窗口中可以<b>交換雙方棋色</b>或放棄。放棄後該次機會消失，不能累積。',
     '<b>交換本身算一步</b>：交換後棋盤上的棋子不變色，由對手接著落子（對手等於連下兩次），盤面上黑白仍然交替。放棄交換則照常由你落子。',
   ].map(t => `<li>${t}</li>`).join('');
-  gameCode = `PS-2${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : cfg.mode === 'two' ? 'T' : 'P'}.F${cfg.F}T${cfg.T}O${cfg.O}`;
+  gameCode = `PS-2${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : cfg.mode === 'two' ? 'T' : 'P'}.F${cfg.F}G${cfg.G}`;
   $('code').textContent = `遊戲代號：${gameCode}（填問卷時請照抄）`;
   sendSync();
   advance();
@@ -332,7 +322,7 @@ function record(action) {
 }
 
 function sendSync() {
-  if (net.open && net.role === 'host') net.peer.send({ t: 'sync', F: cfg.F, T: cfg.T, O: cfg.O, hostSide: cfg.side, actions });
+  if (net.open && net.role === 'host') net.peer.send({ t: 'sync', F: cfg.F, G: cfg.G, hostSide: cfg.side, actions });
 }
 
 // 套用一筆來自對方的行動；不合法就回傳 false
@@ -345,8 +335,8 @@ const clean = a => a.type === 'move' ? { type: 'move', cell: a.cell } : { type: 
 
 function receive(data) {
   if (data.t === 'sync' && net.role === 'guest') {
-    if (!E.validRules(data.F, data.T, data.O) || (data.hostSide !== 0 && data.hostSide !== 1) || !Array.isArray(data.actions)) return outOfSync();
-    $('F').value = data.F; $('T').value = data.T; fillOffsets(data.O); $('side').value = 1 - data.hostSide;
+    if (!E.validRules(data.F, data.G) || (data.hostSide !== 0 && data.hostSide !== 1) || !Array.isArray(data.actions)) return outOfSync();
+    $('F').value = data.F; $('G').value = data.G; $('side').value = 1 - data.hostSide;
     start();
     for (const a of data.actions) { if (!applyAction(g, a)) return outOfSync(); actions.push(clean(a)); cursor++; }
     advance();
@@ -403,7 +393,7 @@ function setStatus(text) { net.status = text; renderNet(); }
 function renderNet() {
   $('netbox').hidden = cfg.mode !== 'net';
   const guest = cfg.mode === 'net' && net.role === 'guest';
-  $('side').disabled = $('F').disabled = $('T').disabled = $('O').disabled = $('restart').disabled = guest;
+  $('side').disabled = $('F').disabled = $('G').disabled = $('restart').disabled = guest;
   $('netstate').textContent = net.status || '一人建立房間，另一人加入房間。先在上方選好位置與窗口時間（以房主的設定為準）。';
   $('netchoose').hidden = !!net.role;
   $('netreset').hidden = !net.role;
@@ -481,7 +471,13 @@ function draw() {
   g.board.forEach((v, i) => { if (v >= 0) stone(i, v, 1); });
   if (preview >= 0) stone(preview, E.colorOf(g, E.toMove(g)), .5);
   const last = g.history.at(-1);
-  if (last) { c.fillStyle = '#e5484d'; c.beginPath(); c.arc(at(last.cell % E.N), at(last.cell / E.N | 0), 6, 0, 7); c.fill(); }
+  const numbered = $('numbers').checked;
+  if (numbered) {
+    c.font = `600 ${STEP * .4}px system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    // 數字與步驟紀錄一致（交換也占一步）；最後一手用紅色
+    for (const h of g.history) { c.fillStyle = h === last ? '#e5484d' : h.color ? '#161616' : '#fafafa'; c.fillText(h.step, at(h.cell % E.N), at(h.cell / E.N | 0) + 1); }
+  }
+  if (last && !numbered) { c.fillStyle = '#e5484d'; c.beginPath(); c.arc(at(last.cell % E.N), at(last.cell / E.N | 0), 6, 0, 7); c.fill(); }
   if (g.winLine) {
     const a = g.winLine[0], b = g.winLine[4];
     c.strokeStyle = '#e5484d'; c.lineWidth = 6; c.beginPath(); c.moveTo(at(a % E.N), at(a / E.N | 0)); c.lineTo(at(b % E.N), at(b / E.N | 0)); c.stroke();
@@ -511,8 +507,8 @@ $('next').onclick = () => goTo(cursor + 1);
 $('latest').onclick = () => goTo(actions.length);
 $('undo').onclick = () => { const n = undoTarget(); if (n >= 0) truncate(n); };
 $('branch').onclick = () => truncate(cursor);
-for (const id of ['mode', 'side', 'level', 'F', 'O']) $(id).onchange = start;
-$('T').onchange = () => { fillOffsets(+$('O').value); start(); };
+for (const id of ['mode', 'side', 'level', 'F', 'G']) $(id).onchange = start;
+$('numbers').onchange = () => draw();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => draw());
 start();
 </script>
