@@ -59,7 +59,7 @@ for (const [file, text] of files) {
     if (seen.has(key)) continue;
     seen.add(key);
     const raw = (r[idx.code] || '').normalize('NFKC').toUpperCase().replace(/\s/g, '');
-    const m = /^([A-Z]{2})-?(\d+)([A-Z]*)$/.exec(raw);
+    const m = /^([A-Z]{2})-?(\d+)([A-Z][A-Z0-9.]*)?$/.exec(raw);
     if (!m || !GAMES[m[1]]) { unknown.push(`${file}：代號「${r[idx.code]}」`); continue; }
     const id = `${GAMES[m[1]]}-v${m[2]}`;
     if (!groups.has(id)) groups.set(id, []);

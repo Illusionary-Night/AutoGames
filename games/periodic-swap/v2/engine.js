@@ -198,9 +198,13 @@
     return swap > keep;
   }
 
-  // 指定第一個窗口給誰。給 B 時整個時間軸往後移一步，使窗口仍落在對手下完之後
-  const makeRules = (preset, first) => ({ ...PRESETS[preset], F: PRESETS[preset].F + first, first });
+  // 自訂時間軸。窗口要落在對手下完之後，因此 T 為偶數、O 為奇數；第一個窗口歸誰由 F 的奇偶決定
+  const range = (from, to, step) => Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step);
+  const OPTIONS = { F: range(2, 20, 1), T: range(6, 30, 2) };
+  const offsets = T => range(1, T - 1, 2);
+  const validRules = (F, T, O) => OPTIONS.F.includes(F) && OPTIONS.T.includes(T) && offsets(T).includes(O);
+  const makeRules = (F, T, O) => ({ F, T, O, first: F % 2 });
 
-  const api = { makeRules, N, CELLS, PLAYERS, PRESETS, AI_LEVELS, LINES, create, play, decide, toMove, colorOf, windowAfter, nextWindow, chooseMove, chooseSwap };
+  const api = { makeRules, validRules, offsets, OPTIONS, N, CELLS, PLAYERS, PRESETS, AI_LEVELS, LINES, create, play, decide, toMove, colorOf, windowAfter, nextWindow, chooseMove, chooseSwap };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
