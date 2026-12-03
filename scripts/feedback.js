@@ -24,12 +24,29 @@ function parseCsv(text) {
   return rows.filter(r => r.some(x => x.trim()));
 }
 
-const files = fs.readdirSync(inDir).filter(f => f.toLowerCase().endsWith('.csv'));
-if (!files.length) { console.log(`${inDir} 裡沒有 CSV。`); process.exit(0); }
+// 沒有指定目錄且存在 feedback/source.url 時，改從該網址（已發佈、不含暱稱的分頁）下載
+async function sources() {
+  const urlFile = path.join(root, 'feedback', 'source.url');
+  if (!process.argv[2] && fs.existsSync(urlFile)) {
+    const res = await fetch(fs.readFileSync(urlFile, 'utf8').trim());
+    if (!res.ok) throw new Error(`下載回饋失敗：HTTP ${res.status}`);
+    const text = await res.text();
+    const header = parseCsv(text)[0] || [];
+    // 防止誤接到含暱稱的原始回應分頁，或未發佈的頁面
+    if (!header.includes('暱稱編號') || header.includes('你的暱稱')) throw new Error('網址的內容不是不含暱稱的「公開」分頁，已停止。請檢查發佈設定。');
+    return { online: true, files: [['線上試算表', text]] };
+  }
+  const files = fs.readdirSync(inDir).filter(f => f.toLowerCase().endsWith('.csv'));
+  return { online: false, files: files.map(f => [f, fs.readFileSync(path.join(inDir, f), 'utf8')]) };
+}
+
+async function main() {
+const { online, files } = await sources();
+if (!files.length) { console.log(`${inDir} 裡沒有 CSV。`); return; }
 
 const seen = new Set(), groups = new Map(), unknown = [];
-for (const file of files) {
-  const [head, ...rows] = parseCsv(fs.readFileSync(path.join(inDir, file), 'utf8'));
+for (const [file, text] of files) {
+  const [head, ...rows] = parseCsv(text);
   const col = key => {
     const i = head.findIndex(h => h.includes(key));
     if (i < 0) throw new Error(`${file} 找不到含「${key}」的欄位`);
@@ -52,6 +69,8 @@ for (const file of files) {
 
 const mean = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '—';
 fs.mkdirSync(outDir, { recursive: true });
+// 線上資料是完整的，先清掉舊摘要，避免已刪除的回答殘留
+if (online) for (const f of fs.readdirSync(outDir)) if (/-v[0-9]+[.]md$/.test(f)) fs.unlinkSync(path.join(outDir, f));
 for (const [id, list] of groups) {
   const people = new Set(list.map(x => x.nick)).size;
   const out = [`# 回饋摘要：${id}`, '', `回答 ${list.length} 筆，來自 ${people} 位測試者。`, '', '| 面向 | 平均 | 最低 | 最高 | 筆數 |', '|---|---|---|---|---|'];
@@ -71,4 +90,8 @@ for (const [id, list] of groups) {
   fs.writeFileSync(path.join(outDir, `${id}.md`), out.join('\n') + '\n');
   console.log(`${id}：${list.length} 筆（${people} 人）`);
 }
+if (!groups.size) console.log('目前沒有可彙整的回答。');
 if (unknown.length) console.log('無法對應的回答：\n' + unknown.join('\n'));
+}
+
+main().catch(e => { console.error(e.message); process.exitCode = 1; });
