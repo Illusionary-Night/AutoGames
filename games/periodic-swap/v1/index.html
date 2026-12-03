@@ -117,7 +117,7 @@ function beep(freq, dur = .1, delay = 0) {
 
 $('level').innerHTML = Object.entries(E.AI_LEVELS).map(([k, l]) => `<option value="${k}">電腦：${l.name}</option>`).join('');
 $('level').value = 'normal';
-$('preset').innerHTML = Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}">${p.name}（每 ${p.T} 手）</option>`).join('');
+$('preset').innerHTML = Object.entries(E.PRESETS).map(([k, p]) => `<option value="${k}">${p.name}（每 ${p.T} 步）</option>`).join('');
 
 const isAI = p => cfg.mode === 'ai' && p !== cfg.side;
 const name = p => E.PLAYERS[p] + (cfg.mode === 'ai' ? (p === cfg.side ? '（你）' : '（電腦）') : '');
@@ -155,9 +155,9 @@ function start() {
   const r = g.rules;
   $('rules').innerHTML = [
     '15×15 棋盤，A 先手持黑，A、B 輪流落子。五子以上連線成立時，<b>當下持有該顏色的玩家</b>獲勝。無禁手。',
-    `第 ${r.F} 手之後是 A 的<b>交換窗口</b>，第 ${r.F + r.O} 手之後是 B 的，之後各自每 ${r.T} 手一次。窗口永遠出現在對手下完之後。`,
+    `第 ${r.F} 步之後是 A 的<b>交換窗口</b>，第 ${r.F + r.O} 步之後是 B 的，之後各自每 ${r.T} 步一次。窗口永遠出現在對手下完之後。`,
     '窗口中可以<b>交換雙方棋色</b>或放棄。放棄後該次機會消失，不能累積。',
-    '交換後棋盤上的棋子不變色，仍由決定交換的人下下一手，使用換到的顏色（所以盤面上同色會連續兩子）。',
+    '<b>交換本身算一步</b>：交換後棋盤上的棋子不變色，由對手接著落子（對手等於連下兩次），盤面上黑白仍然交替。放棄交換則照常由你落子。',
   ].map(t => `<li>${t}</li>`).join('');
   $('code').textContent = `遊戲代號：PS-1${cfg.preset[0].toUpperCase()}${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : 'T'}（填問卷時請照抄）`;
   advance();
@@ -197,28 +197,28 @@ function render() {
   $('players').innerHTML = [0, 1].map(i => {
     const own = nextOwn(i);
     return `<div class="player ${!over && p === i ? 'turn' : ''}">${dot(E.colorOf(g, i))}<b>${name(i)}</b> 持${COLOR[E.colorOf(g, i)]}
-      <small>${own === null ? '沒有下一次窗口' : own === g.moves ? '現在是交換窗口' : `下次窗口：第 ${own} 手後`}</small></div>`;
+      <small>${own === null ? '沒有下一次窗口' : own === g.moves ? '現在是交換窗口' : `下次窗口：第 ${own} 步後`}</small></div>`;
   }).join('');
 
-  // 時間軸：從目前手數往後 16 手
+  // 時間軸：從目前步數往後 16 步
   const from = Math.max(1, g.pending ? g.moves : g.moves + 1);
   $('timeline').innerHTML = Array.from({ length: 16 }, (_, i) => {
     const m = from + i, o = E.windowAfter(g.rules, m);
     return `<div class="tick ${o >= 0 ? 'win' : ''} ${i === 0 ? 'next' : ''}">${m}<br>${o >= 0 ? E.PLAYERS[o] : '·'}</div>`;
   }).join('');
-  $('countdown').textContent = over || !w ? '' : g.pending ? '' : `再下 ${w.move - g.moves} 手後，${name(w.player)} 可以交換。`;
+  $('countdown').textContent = over || !w ? '' : g.pending ? '' : `再過 ${w.move - g.moves} 步後，${name(w.player)} 可以交換。`;
 
   const asking = live() && !over && g.pending && !isAI(p);
   $('swapbox').hidden = !asking;
-  if (asking) $('swaptext').innerHTML = `<b>${name(p)} 的交換窗口</b><br>你現在持${COLOR[E.colorOf(g, p)]}。交換後你改持${COLOR[1 - E.colorOf(g, p)]}，並立刻下一手。`;
+  if (asking) $('swaptext').innerHTML = `<b>${name(p)} 的交換窗口</b><br>你現在持${COLOR[E.colorOf(g, p)]}。交換會用掉你這一步：你改持${COLOR[1 - E.colorOf(g, p)]}，接著由對手落子。`;
 
   let s;
   if (over) {
-    s = g.winner < 0 ? '<b>棋盤下滿，和局。</b>' : `<b>${name(g.winner)} 獲勝！</b>以${COLOR[g.history.at(-1).color]}子連成五子，共 ${g.moves} 手。`;
-  } else if (!live()) s = g.pending ? `這是 ${name(p)} 決定是否交換之前的盤面。` : `接下來是第 ${g.moves + 1} 手。`;
+    s = g.winner < 0 ? '<b>棋盤下滿，和局。</b>' : `<b>${name(g.winner)} 獲勝！</b>以${COLOR[g.history.at(-1).color]}子連成五子，共 ${g.moves} 步。`;
+  } else if (!live()) s = g.pending ? `這是 ${name(p)} 決定是否交換之前的盤面。` : `接下來是第 ${g.moves + 1} 步。`;
   else if (g.pending) s = isAI(p) ? '電腦正在考慮是否交換…' : '請先決定是否交換。';
   else if (isAI(p)) s = '電腦思考中…';
-  else s = `輪到 ${name(p)} 下第 ${g.moves + 1} 手，使用 ${dot(E.colorOf(g, p))}${COLOR[E.colorOf(g, p)]}子。${preview >= 0 ? '再點一次確認。' : ''}`;
+  else s = `輪到 ${name(p)} 走第 ${g.moves + 1} 步，使用 ${dot(E.colorOf(g, p))}${COLOR[E.colorOf(g, p)]}子。${preview >= 0 ? '再點一次確認。' : ''}`;
   const note = swapNote();
   $('status').innerHTML = (live() ? '' : `<b>回看中</b>${cfg.mode === 'ai' ? '（電腦暫停）' : ''}。`) + (note ? note + '<br>' : '') + s;
   renderLog();
@@ -228,8 +228,8 @@ function render() {
 // 最近兩筆紀錄內若有交換決定，在狀態列說明
 function swapNote() {
   for (let i = cursor - 1; i >= Math.max(0, cursor - 2); i--) if (actions[i].type === 'decide') {
-    const s = replay(i + 1), p = E.toMove(s);
-    return `${name(p)} 在第 ${s.moves} 手後${actions[i].swap ? `<b>交換了棋色</b>，改持${COLOR[E.colorOf(s, p)]}` : '放棄交換'}。`;
+    const s = replay(i), p = E.toMove(s), color = E.colorOf(s, p);
+    return actions[i].swap ? `${name(p)} 在第 ${s.moves + 1} 步<b>交換了棋色</b>，改持${COLOR[1 - color]}。` : `${name(p)} 在第 ${s.moves} 步後放棄交換。`;
   }
   return '';
 }
@@ -245,7 +245,7 @@ function renderLog() {
       body = `<span class="num">${s.moves}</span>${dot(color)}<span>${name(p)} ${coord(a.cell)}${s.winner === p ? '　勝' : ''}</span>`;
     } else {
       E.decide(s, a.swap);
-      body = `<span class="num">↔</span><span class="${a.swap ? 'sw' : 'muted'}">${name(p)} ${a.swap ? `交換，改持${COLOR[E.colorOf(s, p)]}` : '放棄交換'}</span>`;
+      body = `<span class="num">${a.swap ? s.moves : '—'}</span><span class="${a.swap ? 'sw' : 'muted'}">${name(p)} ${a.swap ? `↔ 交換，改持${COLOR[E.colorOf(s, p)]}` : '放棄交換'}</span>`;
     }
     return `<li><button data-n="${i + 1}" class="${i + 1 === cursor ? 'on' : i >= cursor ? 'future' : ''}">${body}</button></li>`;
   });
@@ -261,7 +261,7 @@ function renderLog() {
   $('branch').hidden = live();
 }
 
-// 玩家 i 下一個窗口的手數（待決定中的窗口也算）
+// 玩家 i 下一個窗口的步數（待決定中的窗口也算）
 function nextOwn(i) {
   for (let m = Math.max(1, g.pending ? g.moves : g.moves + 1); m <= E.CELLS; m++) if (E.windowAfter(g.rules, m) === i) return m;
   return null;
