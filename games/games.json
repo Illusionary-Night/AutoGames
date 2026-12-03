@@ -1,4 +1,12 @@
 {
   "feedbackFormUrl": "https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform",
-  "games": []
+  "games": [
+    {
+      "id": "periodic-swap",
+      "name": "週期交換五子棋",
+      "version": "v1",
+      "updated": "2026-12-03",
+      "summary": "雙方按固定週期取得交換棋色機會的五子棋。可對電腦、兩人輪流或連線對戰。"
+    }
+  ]
 }

@@ -58,6 +58,8 @@
   #netbox .step { margin-top:10px; }
   #netstate { font-weight:600; }
   [hidden] { display:none !important; }
+  a.feedback { border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:6px 14px; text-decoration:none; }
+  a.feedback.ready { background:var(--accent); color:#fff; }
   footer { margin-top:16px; color:var(--muted); font-size:12px; }
 </style>
 </head>
@@ -118,6 +120,10 @@
     <div class="muted" style="margin-top:6px;font-size:13px">點任一步可回看當時盤面。「從這裡繼續下」會刪除之後的紀錄。</div>
   </section>
   </div>
+  <section class="row">
+    <a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a>
+    <span class="muted" id="fbnote">約 2 分鐘，只需要暱稱。按下時會複製遊戲代號。</span>
+  </section>
   <footer id="code"></footer>
 </main>
 <script src="engine.js"></script>
@@ -125,7 +131,7 @@
 <script>
 const E = Engine, $ = id => document.getElementById(id), COLOR = ['黑', '白'];
 const STEP = 600 / E.N, at = i => STEP / 2 + i * STEP;
-let g, cfg, preview = -1, timer = null, audio;
+let g, cfg, preview = -1, timer = null, audio, gameCode = '';
 let actions = [], cursor = 0; // actions：完整紀錄；cursor：目前顯示到第幾筆，g 是該時點的盤面
 
 function beep(freq, dur = .1, delay = 0) {
@@ -186,7 +192,8 @@ function start() {
     '窗口中可以<b>交換雙方棋色</b>或放棄。放棄後該次機會消失，不能累積。',
     '<b>交換本身算一步</b>：交換後棋盤上的棋子不變色，由對手接著落子（對手等於連下兩次），盤面上黑白仍然交替。放棄交換則照常由你落子。',
   ].map(t => `<li>${t}</li>`).join('');
-  $('code').textContent = `遊戲代號：PS-1${cfg.preset[0].toUpperCase()}${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : cfg.mode === 'two' ? 'T' : 'P'}（填問卷時請照抄）`;
+  gameCode = `PS-1${cfg.preset[0].toUpperCase()}${cfg.mode === 'ai' ? cfg.level[0].toUpperCase() : cfg.mode === 'two' ? 'T' : 'P'}`;
+  $('code').textContent = `遊戲代號：${gameCode}（填問卷時請照抄）`;
   sendSync();
   advance();
 }
@@ -251,6 +258,7 @@ function render() {
   $('status').innerHTML = (live() ? '' : `<b>回看中</b>${cfg.mode === 'ai' ? '（電腦暫停）' : ''}。`) + (note ? note + '<br>' : '') + s;
   renderLog();
   renderNet();
+  $('feedback').classList.toggle('ready', over); // 對局結束時凸顯回饋按鈕
   draw();
 }
 
@@ -430,6 +438,9 @@ $('copy').onclick = async () => {
   catch (e) { box.select(); $('copy').textContent = document.execCommand('copy') ? '已複製' : '請手動複製'; }
 };
 $('leave').onclick = () => { leaveRoom(); render(); };
+$('feedback').onclick = () => {
+  navigator.clipboard?.writeText(gameCode).then(() => { $('fbnote').textContent = `已複製遊戲代號 ${gameCode}，貼到問卷即可。`; }, () => {});
+};
 
 // 玩家 i 下一個窗口的步數（待決定中的窗口也算）
 function nextOwn(i) {
