@@ -94,7 +94,10 @@
   @media (max-width:1000px) {
     .app { height:auto; }
     main { grid-template-columns:1fr; }
-    #center { min-height:560px; order:-1; }
+    #center { min-height:420px; order:-2; }
+    main > .col:last-child { order:-1; }
+    #loadout { max-height:none !important; }
+    #bag, #growth { max-height:340px; }
     .two, .cards { grid-template-columns:1fr; }
   }
 </style>
