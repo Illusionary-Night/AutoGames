@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..');
 const inDir = process.argv[2] || path.join(root, 'feedback');
 const outDir = process.argv[3] || path.join(root, 'feedback', 'summary');
 
-const GAMES = { FL: 'front-line', RL: 'rune-lab', TL: 'theory-lab', PS: 'periodic-swap' };
+const GAMES = { FL: 'front-line', RL: 'rune-lab', TL: 'theory-lab', PS: 'periodic-swap', SG: 'skill-growth' };
 const SCORES = [['上手難度', '容易開始'], ['回饋感', '明確的反應'], ['挫折與成就的節奏', '再試'], ['再玩意願', '再玩一次'], ['整體喜好', '整體']];
 const FIELDS = { nick: '暱稱', code: '代號', order: '第幾個', like: '最喜歡', dislike: '最不喜歡' };
 
