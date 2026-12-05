@@ -1,9 +1,11 @@
-// 用遊玩紀錄（SG-4）重現戰鬥。用法：
+// 用遊玩紀錄（SG-4 起）重現戰鬥。用法：
 //   node scripts/skill-growth-replay.js <紀錄.txt>          逐行重打並比對回合與剩血
 //   node scripts/skill-growth-replay.js <紀錄.txt> <出征號>  另外印出該次出征的完整戰鬥過程
 const fs = require('fs');
-const E = require('../games/skill-growth/v4/engine.js');
 const [file, show] = process.argv.slice(2);
+// 依紀錄標頭的版本代號選引擎（沒有標頭時用最新版）
+const version = (fs.readFileSync(file, 'utf8').match(/SG-([0-9]+)】/) || [0, 5])[1];
+const E = require(`../games/skill-growth/v${version}/engine.js`);
 const byName = n => Object.keys(E.SKILLS).find(id => E.SKILLS[id].name === n);
 let total = 0, ok = 0;
 for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
