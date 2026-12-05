@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腹中諸物</title>
+<style>
+  :root { --bg:#ece7dc; --fg:#221d1a; --muted:#6f655c; --card:#f9f6ee; --line:#d3cab9; --accent:#8c2f27; --good:#2f6b4f; --bad:#b3261e; --qi:#2b6f8f; --cell:#e2d9c6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121011; --fg:#e8e2d8; --muted:#9d9389; --card:#1c1819; --line:#3a3234; --accent:#d0665a; --good:#6cc59a; --bad:#ff7468; --qi:#7cc3e0; --cell:#272022; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.55 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  button { font:inherit; color:var(--fg); cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:7px; padding:5px 11px; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.on { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
+  h1 { font-size:18px; margin:0; letter-spacing:.2em; }
+  h2 { font-size:14px; margin:0 0 6px; }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .app { min-height:100vh; height:100vh; display:grid; grid-template-rows:auto 1fr; gap:8px; padding:8px; }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 12px; }
+  header .right { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:8px; min-height:0; }
+  .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 11px; }
+  .grow { flex:1; min-height:80px; overflow:auto; }
+  .bar { height:12px; background:var(--cell); border-radius:6px; overflow:hidden; margin:2px 0 8px; }
+  .bar i { display:block; height:100%; transition:width .25s; }
+  #pbar i { background:var(--qi); } #hbar i { background:var(--good); } #hbar i.low { background:var(--bad); }
+  .months { display:grid; grid-template-columns:repeat(18,1fr); gap:2px; margin:4px 0; }
+  .months span { height:20px; border-radius:3px; background:var(--cell); font-size:11px; text-align:center; line-height:20px; color:var(--muted); }
+  .months span.drain { border-bottom:3px solid var(--bad); }
+  .months span.trial { background:var(--accent); color:#fff; font-weight:700; }
+  .months span.past { opacity:.4; }
+  .months span.now { outline:2px solid var(--fg); opacity:1; }
+  #center { align-items:center; justify-content:flex-start; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px; overflow:auto; }
+  #grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; width:min(100%, calc(100vh - 290px)); min-width:300px; }
+  .cell { position:relative; aspect-ratio:1; background:var(--cell); border:2px solid transparent; border-radius:14px; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+  .cell .g { font-size:clamp(24px,5vh,46px); font-family:"Noto Serif TC","MingLiU",serif; line-height:1.1; }
+  .cell .n { font-size:11px; color:var(--muted); }
+  .cell .out { position:absolute; top:3px; right:7px; color:var(--qi); font-weight:700; font-size:13px; }
+  .cell .cd { position:absolute; bottom:2px; left:0; right:0; font-size:11px; }
+  .cell .pos { position:absolute; top:3px; left:7px; font-size:10px; color:var(--muted); opacity:.7; }
+  .cell.soon { border-color:var(--accent); }
+  .cell.soon .cd { color:var(--bad); font-weight:700; }
+  .cell.prey { border:2px dashed var(--bad); }
+  .cell.ghost { border:2px dashed var(--good); }
+  .cell.ghost .g { opacity:.55; }
+  .cell.hit { animation:hit .6s; }
+  .cell.can:hover { border-color:var(--good); }
+  @keyframes hit { 0% { background:var(--accent); } 100% { background:var(--cell); } }
+  #preview { width:100%; max-width:620px; margin-top:10px; min-height:96px; font-size:13px; }
+  .gain { color:var(--qi); font-weight:700; } .up { color:var(--good); font-weight:700; } .down { color:var(--bad); font-weight:700; }
+  .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; }
+  .offer .g { font-size:28px; font-family:"Noto Serif TC","MingLiU",serif; }
+  .offer b { margin-right:6px; }
+  .offer small { display:block; color:var(--muted); font-size:12px; line-height:1.45; }
+  .row { display:flex; gap:6px; } .row button { flex:1; }
+  #log div { font-size:12px; border-top:1px solid var(--line); padding:2px 0; }
+  #log .m { font-weight:700; }
+  #log .bad { color:var(--bad); }
+  dialog { border:1px solid var(--accent); border-radius:12px; background:var(--card); color:var(--fg); max-width:440px; padding:18px 20px; }
+  dialog::backdrop { background:#0009; }
+  @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #grid { width:100%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>腹中諸物</h1>
+    <span class="muted small">吞下詭物修仙。它們在你體內是活的。</span>
+    <div class="right">
+      <span class="muted small">代號 EC-1 · 種子 <span id="seed"></span></span>
+      <button id="help">玩法</button>
+      <button id="sound">音效：開</button>
+      <button id="copy">複製遊玩紀錄</button>
+      <button id="again">重開同一局</button>
+      <button id="fresh">新的一局</button>
+    </div>
+  </header>
+  <main>
+    <div class="col">
+      <div class="panel">
+        <h2>第 <span id="month"></span> / 18 月</h2>
+        <div class="months" id="months"></div>
+        <div class="small muted">劫＝天劫月　紅底線＝道行侵蝕（人性 −1）</div>
+      </div>
+      <div class="panel">
+        <div>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
+        <div class="bar" id="pbar"><i></i></div>
+        <div>人性 <b id="human"></b><span class="muted small"> / 12　歸零即化為詭物</span></div>
+        <div class="bar" id="hbar"><i></i></div>
+        <div class="small muted">目前盤面每月產出 <b class="gain" id="rate"></b></div>
+      </div>
+      <div class="panel grow"><h2>體內紀事</h2><div id="log"></div></div>
+    </div>
+    <div class="col" id="center">
+      <div id="grid"></div>
+      <div id="preview" class="panel"></div>
+    </div>
+    <div class="col">
+      <div class="panel grow">
+        <h2>本月送到嘴邊的東西</h2>
+        <div id="offers"></div>
+        <div class="row"><button id="rest">靜坐（人性 +2）</button><button id="cut">剜除（人性 −1）</button></div>
+        <p class="small muted">每月只能做一件事。吞食：先點上面的詭物，再點空格。</p>
+        <div id="detail" class="small"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<dialog id="dlg"><div id="dlgbody"></div><div class="row" style="margin-top:12px"><button id="dlgok">知道了</button><button id="dlgnew">新的一局</button></div></dialog>
+
+<script src="engine.js?v=b55fc014"></script>
+<script>
+const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v1';
+const VERB = { mouth: '胡話', tongue: '吞食', bud: '分芽', demon: '低語', corpse: '炸開', bone: '誦經', keep: '回憶' };
+let g, sel = null, cutting = false, hover = null, flash = [], mute = false, ac = null;
+
+const at = i => '甲乙丙丁'[(i / 4) | 0] + (i % 4 + 1);
+const everyOf = id => (id === 'mouth' ? 3 : E.ORGANS[id].every);
+const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
+function save() { try { localStorage.setItem(SAVE, JSON.stringify(g)); } catch (e) {} }
+function load() { try { const x = JSON.parse(localStorage.getItem(SAVE)); return x && x.cells.length === 16 && x.cells.every(o => !o || E.ORGANS[o.id]) ? x : null; } catch (e) { return null; } }
+
+function beep(freqs, dur = .12, type = 'sine') {
+  if (mute) return;
+  try {
+    ac = ac || new AudioContext();
+    freqs.forEach((f, k) => {
+      const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime + k * dur;
+      o.type = type; o.frequency.value = f;
+      v.gain.setValueAtTime(.08, t); v.gain.exponentialRampToValueAtTime(.001, t + dur * 1.6);
+      o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur * 1.6);
+    });
+  } catch (e) {}
+}
+
+function start(seed) { g = E.create(seed); sel = null; cutting = false; hover = null; flash = []; $('dlg').close(); save(); render(); }
+const newSeed = () => (Math.random() * 1e9) >>> 0;
+
+function act(a) {
+  if (!E.legal(g, a)) return;
+  g = E.step(g, a);
+  const ev = g.last.events;
+  flash = ev.filter(e => e.cell !== undefined).map(e => e.cell);
+  sel = null; cutting = false; hover = null;
+  if (ev.some(e => e.bad)) beep([180, 140], .14, 'sawtooth'); else beep([330 + g.last.gain * 8, 495 + g.last.gain * 8]);
+  save(); render();
+  if (g.over) ending();
+}
+
+function ending() {
+  const t = {
+    beast: ['化詭', '人性歸零。你還在修煉，只是那已經不是你。'],
+    thunder: ['身死劫下', `修為不足，天劫把你和腹中諸物一起劈散了。`],
+    human: ['飛升（仍為人）', '你渡過三劫，而且還記得自己的名字。'],
+    half: ['半人半詭成仙', '你上去了。某些部分是你，某些部分在看著你。'],
+    husk: ['仙形詭心', '天門開了。走進去的東西長得很像你。'],
+  }[g.over.why];
+  $('dlgbody').innerHTML = `<h2>${t[0]}</h2><p>${t[1]}</p><p class="small muted">第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed}</p>`;
+  $('dlgnew').hidden = false; $('dlg').showModal();
+  beep(g.over.win ? [392, 523, 659, 784] : [220, 175, 131, 98], .2, g.over.win ? 'triangle' : 'sawtooth');
+}
+
+function help() {
+  $('dlgbody').innerHTML = `<h2>玩法</h2>
+  <p>你的丹田有 16 格。每個月選一件事：<b>吞下</b>一個詭物放進空格、<b>靜坐</b>回復人性，或<b>剜除</b>一個詭物。之後所有詭物一起運轉，產出修為。</p>
+  <p>第 6、12、18 月結束時有天劫，累積修為要達到 <b>${Object.values(E.TRIALS).join('／')}</b>。第一次天劫後人性會定期流失（月份條上的紅底線）。人性歸零就化為詭物。撐過第三次天劫即飛升。</p>
+  <p>詭物依位置互相影響。紅框代表下個月會發動，紅色虛線是長舌的下一個獵物。滑到空格上可以先看到這一步的結果。</p>
+  <p class="small muted">同一個種子，每個月出現的三個東西固定不變。</p>`;
+  $('dlgnew').hidden = true; $('dlg').showModal();
+}
+
+function pending() {
+  if (g.over) return null;
+  if (sel !== null && hover !== null && !g.cells[hover]) return { type: 'eat', offer: sel, cell: hover };
+  if (cutting && hover !== null && g.cells[hover]) return { type: 'cut', cell: hover };
+  if (hover === 'rest') return { type: 'rest' };
+  return null;
+}
+
+function describe(a) {
+  const t = E.step(g, a), l = t.last;
+  let later = t, n = 0;
+  while (n < 3 && !later.over) { later = E.step(later, { type: 'wait' }); n++; }
+  const end = x => x.over ? (x.over.win ? '飛升' : x.over.why === 'beast' ? '化詭' : '死於天劫') : '';
+  const lines = l.events.map(e => `<span class="${e.bad ? 'down' : ''}">${e.text}</span>`).join('；');
+  return `<b>若這樣做，本月：</b>修為 <span class="gain">+${l.gain}</span>，人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${signed(l.dh)}</span> ${t.over ? `<span class="${t.over.win ? 'up' : 'down'}">→ ${end(t)}</span>` : ''}
+    <div>${lines || '沒有事發生。'}</div>
+    ${n ? `<div class="muted">之後 ${n} 個月什麼都不做：修為 ${later.power}，人性 ${later.human}${end(later) ? `，<span class="${later.over.win ? 'up' : 'down'}">${end(later)}</span>` : ''}</div>` : ''}`;
+}
+
+function renderGrid() {
+  const a = pending(), cells = g.cells.map(o => o && { ...o });
+  if (a && a.type === 'eat') cells[a.cell] = { id: E.offers(g.seed, g.month)[a.offer], age: 0, eaten: 0 };
+  const out = E.outputs(cells), prey = new Set();
+  cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) prey.add(j); } });
+  const grid = $('grid');
+  if (!grid.children.length) for (let i = 0; i < 16; i++) {
+    const b = document.createElement('button');
+    b.onmouseenter = b.onfocus = () => { hover = i; renderGrid(); };
+    b.onmouseleave = () => { hover = null; renderGrid(); };
+    b.onclick = () => {
+      if (g.over) return;
+      if (cutting && g.cells[i]) act({ type: 'cut', cell: i });
+      else if (sel !== null && !g.cells[i]) {
+        // 觸控裝置沒有滑入，第一次點先預覽
+        if (matchMedia('(hover: none)').matches && grid.dataset.armed !== String(i)) { grid.dataset.armed = i; hover = i; renderGrid(); }
+        else { delete grid.dataset.armed; act({ type: 'eat', offer: sel, cell: i }); }
+      } else { hover = i; renderGrid(); }
+    };
+    grid.appendChild(b);
+  }
+  cells.forEach((o, i) => {
+    const b = grid.children[i], ghost = a && a.type === 'eat' && a.cell === i;
+    let cls = 'cell', html = `<span class="pos">${at(i)}</span>`;
+    if (o) {
+      const every = everyOf(o.id), left = every ? every - (o.age % every) : 0;
+      html += `<span class="out">+${out[i]}</span><span class="g">${E.ORGANS[o.id].glyph}</span><span class="n">${E.ORGANS[o.id].name}</span>`;
+      if (every) { html += `<span class="cd">${left === 1 ? '本月' : left - 1 + ' 月後'}${VERB[o.id]}</span>`; if (left === 1 && !g.over) cls += ' soon'; }
+    }
+    if (prey.has(i)) cls += ' prey';
+    if (ghost) cls += ' ghost';
+    if (flash.includes(i)) cls += ' hit';
+    if ((sel !== null && !g.cells[i]) || (cutting && g.cells[i])) cls += ' can';
+    if (b.className !== cls) b.className = cls;
+    if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+  });
+  $('preview').innerHTML = a ? describe(a)
+    : g.over ? '<b>這一局結束了。</b>'
+    : sel !== null ? '把滑鼠移到空格上，看看放在那裡會發生什麼。'
+    : cutting ? '移到要剜除的詭物上看結果，點下去執行。'
+    : '先從右邊挑一件事做。';
+  const info = hover !== null && hover !== 'rest' && g.cells[hover];
+  $('detail').innerHTML = info ? `<b>${E.ORGANS[info.id].name}</b>（${at(hover)}，在體內 ${info.age} 個月）<br>${E.ORGANS[info.id].text}` : '';
+}
+
+function render() {
+  $('seed').textContent = g.seed;
+  $('month').textContent = g.month;
+  $('months').innerHTML = Array.from({ length: 18 }, (_, k) => { const m = k + 1; return `<span title="第 ${m} 月" class="${E.drain(m) ? 'drain ' : ''}${E.TRIALS[m] ? 'trial ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${E.TRIALS[m] ? '劫' : ''}</span>`; }).join('');
+  const nm = E.nextTrial(g.month), need = E.TRIALS[nm];
+  $('power').textContent = g.power;
+  $('need').textContent = `／ ${need}（第 ${nm} 月天劫，剩 ${nm - g.month + (g.over ? 0 : 1)} 次運轉）`;
+  $('pbar').firstChild.style.width = Math.min(100, 100 * g.power / need) + '%';
+  $('human').textContent = g.human;
+  $('hbar').firstChild.style.width = 100 * g.human / 12 + '%';
+  $('hbar').firstChild.className = g.human <= 3 ? 'low' : '';
+  $('rate').textContent = E.outputs(g.cells).reduce((a, b) => a + b, 0);
+  const box = $('offers'); box.innerHTML = '';
+  if (!g.over) E.offers(g.seed, g.month).forEach((id, k) => {
+    const o = E.ORGANS[id], b = document.createElement('button');
+    b.className = 'offer' + (sel === k ? ' on' : '');
+    b.innerHTML = `<span class="g">${o.glyph}</span><span><b>${o.name}</b><span class="${o.cost ? 'down' : 'up'}">${o.cost ? '人性 −' + o.cost : '無代價'}</span><small>${o.text}</small></span>`;
+    b.onclick = () => { sel = sel === k ? null : k; cutting = false; render(); };
+    box.appendChild(b);
+  });
+  $('rest').disabled = !!g.over;
+  $('cut').disabled = !!g.over || g.cells.every(o => !o);
+  $('cut').className = cutting ? 'on' : '';
+  $('log').innerHTML = g.history.slice().reverse().map(h => `<div><span class="m">第 ${h.month} 月</span>　修為 +${h.gain}，人性 ${h.human}<br>${h.events.join('；')}</div>`).join('') || '<div class="muted">腹中尚且安靜。</div>';
+  renderGrid();
+}
+
+function record() {
+  const head = `腹中諸物 EC-1　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}`;
+  const rows = g.history.map(h => {
+    const a = h.action, what = a.type === 'eat' ? `吞 ${E.ORGANS[h.offers[a.offer]].name} @${at(a.cell)}` : a.type === 'cut' ? `剜 ${at(a.cell)}` : '靜坐';
+    return `M${h.month} 選項[${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → +${h.gain}=${h.power} 人性${h.human}｜${h.events.join('；')}`;
+  });
+  return [head, ...rows].join('\n');
+}
+
+$('rest').onclick = () => { hover = null; act({ type: 'rest' }); };
+$('rest').onmouseenter = () => { hover = 'rest'; renderGrid(); };
+$('rest').onmouseleave = () => { hover = null; renderGrid(); };
+$('cut').onclick = () => { cutting = !cutting; sel = null; render(); };
+$('help').onclick = help;
+$('sound').onclick = () => { mute = !mute; $('sound').textContent = '音效：' + (mute ? '關' : '開'); };
+$('copy').onclick = () => navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; setTimeout(() => { $('copy').textContent = '複製遊玩紀錄'; }, 1500); }, () => {});
+$('again').onclick = () => start(g.seed);
+$('fresh').onclick = () => start(newSeed());
+$('dlgok').onclick = () => $('dlg').close();
+$('dlgnew').onclick = () => start(newSeed());
+
+const saved = load();
+if (saved) { g = saved; render(); } else { start(newSeed()); help(); }
+</script>
+</body>
+</html>
