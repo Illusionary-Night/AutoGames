@@ -1,0 +1,282 @@
+// 腹中諸物 v2 規則引擎。頁面與 scripts/sim 共用。所有隨機只由種子決定。
+(function (root) {
+  const SIZE = 4, CELLS = 16, MONTHS = 18, HMAX = 12, HSTART = 10, LOST = 4;
+  const TRIAL_MONTHS = [6, 12, 18], EVENT_MONTHS = [4, 9, 15];
+  const NEEDS = { shallow: { 6: 55, 12: 215, 18: 490 }, deep: { 6: 70, 12: 270, 18: 640 } };
+  // 道行流失：第 8–12 月逢雙月、第 13 月起每月，人性 −1
+  const drain = m => (m > 12 || (m >= 8 && m % 2 === 0) ? 1 : 0);
+
+  // from：從第幾月起可能出現
+  const ORGANS = {
+    grass:  { name: '靈草', glyph: '草', cost: 0, weight: 3, from: 1, text: '每月修為 +2。無害，也僅此而已。' },
+    eye:    { name: '鬼眼', glyph: '眼', cost: 1, weight: 3, from: 1, text: '修為 1，每個相鄰空位 +1.5。它要看得見。' },
+    mouth:  { name: '第二張嘴', glyph: '嘴', cost: 1, weight: 3, from: 1, every: 3, verb: '胡話', text: '每個相鄰詭物 +2。每 3 月說胡話，人性 −1。' },
+    bud:    { name: '肉芽', glyph: '芽', cost: 1, weight: 3, from: 1, every: 3, verb: '分芽', text: '修為 2。每 3 月在旁邊分出一個肉芽。' },
+    embryo: { name: '道胎', glyph: '胎', cost: 1, weight: 2, from: 1, text: '修為等於它在你體內的月數，最多 9。' },
+    keep:   { name: '娘的髮簪', glyph: '簪', cost: 0, weight: 2, from: 1, every: 2, verb: '回憶', text: '修為 1。每 2 月，若旁邊有 2 個以上空位，人性 +2。' },
+    demon:  { name: '心魔', glyph: '魔', cost: 1, weight: 3, from: 7, every: 2, verb: '低語', text: '修為 6。每 2 月人性 −1。' },
+    mirror: { name: '銅鏡', glyph: '鏡', cost: 1, weight: 2, from: 7, text: '修為等於鄰居中最高者（不照銅鏡）。' },
+    corpse: { name: '屍丹', glyph: '丹', cost: 2, weight: 2, from: 7, every: 3, verb: '炸開', text: '第 3 月炸開：修為 +24，然後消失。' },
+    bone:   { name: '佛骨', glyph: '骨', cost: 0, weight: 2, from: 7, every: 3, verb: '誦經', text: '每個鄰居 +1。鄰居的週期效果不扣人性。每 3 月人性 +1。' },
+    tongue: { name: '長舌', glyph: '舌', cost: 1, weight: 3, from: 13, every: 2, verb: '吞食', text: '每 2 月吃掉一個鄰居，永久獲得它的修為 +2。' },
+    paper:  { name: '紙替身', glyph: '紙', cost: 0, weight: 2, from: 7, text: '修為 1。人性將歸零時燒掉它，人性回到 5。' },
+    // 以下只能由兩件詭物纏成，或由異事帶入
+    face:   { name: '人面', glyph: '面', cost: 0, fused: true, every: 3, verb: '認親', text: '修為 4，每個鄰居再 +2。每 3 月叫你一聲，人性 −1。' },
+    ghost:  { name: '屍胎', glyph: '孕', cost: 0, fused: true, text: '修為 6，每在體內一月再 +1，最多 18。' },
+    idol:   { name: '笑佛', glyph: '佛', cost: 0, fused: true, every: 2, verb: '微笑', text: '修為 10。鄰居不扣人性。每 2 月人性 −1。' },
+    self:   { name: '另一個你', glyph: '我', cost: 0, fused: true, every: 2, verb: '代你記得', text: '修為 3。每 2 月人性 +2。' },
+    maw:    { name: '無底胃', glyph: '胃', cost: 0, fused: true, text: '修為 5，每個相鄰空位 +3。它很餓。' },
+    eyes:   { name: '千瞳', glyph: '瞳', cost: 0, fused: true, text: '修為等於體內詭物數量 +2。' },
+    elder:  { name: '前人', glyph: '灰', cost: 0, fused: true, every: 3, verb: '想活過來', text: '修為 7。每 3 月想活過來，人性 −1。' },
+  };
+  const RECIPES = [['eye', 'mouth', 'face'], ['embryo', 'corpse', 'ghost'], ['bone', 'demon', 'idol'], ['keep', 'paper', 'self'], ['bud', 'tongue', 'maw'], ['eye', 'mirror', 'eyes']];
+  const recipeOf = (a, b) => { const r = RECIPES.find(([x, y]) => (x === a && y === b) || (x === b && y === a)); return r && r[2]; };
+
+  const TRIALS = {
+    thunder: { name: '雷劫', text: '只看修為。' },
+    gnaw:    { name: '蝕劫', text: '修為達標後，劫火仍會劈掉你修為最高的一件詭物。' },
+    heart:   { name: '心劫', text: '修為達標，且人性至少 4。' },
+    host:    { name: '萬身劫', text: '修為達標，且體內至少有 7 件詭物。' },
+  };
+
+  const EVENTS = {
+    skin:  { title: '師父要借你一塊皮', text: '他磨著刀，笑得很慈祥。「為師只要一格，不疼的。」', a: ['讓他割', '修為 +35。一個空格永久成疤。'], b: ['護住身子', '他記下了。下一劫門檻 +30。'] },
+    soil:  { title: '觀裡那塊土', text: '土是溫的。它說：種下去，長出來的才是仙。', a: ['把自己埋進去', '人性 −3。體內每件詭物修為永久 +1。'], b: ['爬出來', '人性 +1。指甲縫裡的土洗不掉。'] },
+    name:  { title: '門外有人喊你乳名', text: '那聲音很像你娘。你娘死了十一年。', a: ['應一聲', '人性 +3。最晚吞下的那件詭物跟著聲音走了。'], b: ['捂住耳朵', '人性 −1，修為 +20。喊聲持續到天亮。'] },
+    ash:   { title: '蒲團上的一捧灰', text: '是上一個在此修行的人。灰裡有東西在動。', a: ['和水吞下', '人性 −1。體內多了一位「前人」。'], b: ['掃到門外', '人性 +1。灰自己爬了回來，又被你掃出去。'] },
+    altar: { title: '神龕空了很久', text: '今夜龕裡坐著什麼，朝你伸出手。', a: ['獻上一件', '失去修為最高的詭物，換它的 7 倍修為。'], b: ['低頭不看', '人性 −2。你知道它還在看你。'] },
+    glass: { title: '水缸裡的你慢了半拍', text: '你停下了，它還在動。', a: ['對它笑', '修為 +30，人性 −2。'], b: ['蓋上缸蓋', '下一劫門檻 +20。蓋子底下有指節敲擊聲。'] },
+  };
+
+  const TUTORIAL = { 1: ['eye', 'grass', 'embryo'], 2: ['mouth', 'grass', 'bud'], 3: ['keep', 'bud', 'embryo'] };
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const sub = (seed, k) => rng((seed ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0);
+
+  function offers(s, month = s.month) {
+    if (s.tutorial && TUTORIAL[month]) return TUTORIAL[month];
+    const r = sub(s.seed, month), out = [];
+    const pool = Object.keys(ORGANS).filter(id => !ORGANS[id].fused && ORGANS[id].from <= month);
+    while (out.length < 3) {
+      let x = r() * pool.reduce((t, id) => t + ORGANS[id].weight, 0), i = 0;
+      while ((x -= ORGANS[pool[i]].weight) >= 0) i++;
+      out.push(pool.splice(i, 1)[0]);
+    }
+    return out;
+  }
+
+  function create(seed, tutorial = false, deep = false) {
+    seed >>>= 0;
+    const r = sub(seed, 100), ev = Object.keys(EVENTS), events = {};
+    EVENT_MONTHS.forEach(m => { events[m] = ev.splice((r() * ev.length) | 0, 1)[0]; });
+    const trials = { 6: 'thunder', 12: r() < .5 ? 'gnaw' : 'heart', 18: r() < .5 ? 'heart' : 'host' };
+    const s = { seed, tutorial, deep, month: 1, power: 0, human: HSTART, cells: Array(CELLS).fill(null), need: { ...NEEDS[deep ? 'deep' : 'shallow'] }, trials, events,
+      event: null, gorged: null, bonds: {}, serial: 0, over: null, history: [] };
+    // 引導局：第一次異事固定且不會拿走詭物，第一劫門檻放低
+    if (tutorial) {
+      const other = EVENT_MONTHS.find(m => events[m] === 'ash');
+      if (other) events[other] = events[4];
+      events[4] = 'ash'; s.need[6] = 45;
+    }
+    return s;
+  }
+
+  function neighbors(i) {
+    const x = i % SIZE, y = (i / SIZE) | 0, out = [];
+    if (y > 0) out.push(i - SIZE);
+    if (x < SIZE - 1) out.push(i + 1);
+    if (y < SIZE - 1) out.push(i + SIZE);
+    if (x > 0) out.push(i - 1);
+    return out;
+  }
+  const isOrgan = o => !!o && o.id !== 'scar';
+  const make = (s, id) => ({ id, age: 0, eaten: 0, boost: 0, born: ++s.serial });
+  const organsAt = (cells, i) => neighbors(i).filter(j => isOrgan(cells[j]));
+  const emptyAt = (cells, i) => neighbors(i).filter(j => !cells[j]);
+
+  function baseOutput(cells, i) {
+    const o = cells[i], full = organsAt(cells, i).length, free = emptyAt(cells, i).length;
+    switch (o.id) {
+      case 'grass': return 2;
+      case 'eye': return 1 + Math.floor(1.5 * free);
+      case 'mouth': return 2 * full;
+      case 'bud': return 2;
+      case 'embryo': return Math.min(9, o.age + 1);
+      case 'keep': return 1;
+      case 'demon': return 6;
+      case 'bone': return full;
+      case 'tongue': return 2 + o.eaten;
+      case 'paper': return 1;
+      case 'face': return 4 + 2 * full;
+      case 'ghost': return Math.min(18, 6 + o.age);
+      case 'idol': return 10;
+      case 'self': return 3;
+      case 'maw': return 5 + 3 * free;
+      case 'eyes': return 2 + cells.filter(isOrgan).length;
+      case 'elder': return 7;
+      default: return 0;
+    }
+  }
+  function outputs(cells) {
+    const out = cells.map((o, i) => (isOrgan(o) && o.id !== 'mirror' ? baseOutput(cells, i) + o.boost : 0));
+    cells.forEach((o, i) => {
+      if (o && o.id === 'mirror') out[i] = o.boost + Math.max(0, ...organsAt(cells, i).filter(j => cells[j].id !== 'mirror').map(j => out[j]));
+    });
+    return out;
+  }
+  const guarded = (cells, i) => organsAt(cells, i).some(j => cells[j].id === 'bone' || cells[j].id === 'idol');
+  const preyOf = (cells, i) => organsAt(cells, i).find(j => !['bone', 'idol'].includes(cells[j].id));
+  const strongest = cells => { const out = outputs(cells); let k = -1; cells.forEach((o, i) => { if (isOrgan(o) && (k < 0 || out[i] > out[k])) k = i; }); return k; };
+
+  // 相鄰且能纏在一起的配對（每件詭物一次只纏一個）
+  function pairs(cells) {
+    const used = new Set(), out = [];
+    cells.forEach((o, i) => {
+      if (!isOrgan(o) || used.has(i)) return;
+      const j = organsAt(cells, i).find(k => !used.has(k) && recipeOf(o.id, cells[k].id));
+      if (j !== undefined) { used.add(i); used.add(j); out.push([i, j, recipeOf(o.id, cells[j].id), `${o.born}-${cells[j].born}`]); }
+    });
+    return out;
+  }
+
+  // action：{type:'event', pick:'a'|'b'}｜{type:'gorge', offer, cell}｜{type:'eat', offer, cell}｜{type:'rest'}｜{type:'cut', cell}｜{type:'wait'}
+  function legal(s, a) {
+    if (s.over) return false;
+    if (a.type === 'wait') return true;
+    if (s.event) return a.type === 'event' && (a.pick === 'a' || a.pick === 'b');
+    if (a.type === 'eat' || a.type === 'gorge') {
+      if (a.type === 'gorge' && s.gorged !== null) return false;
+      return [0, 1, 2].includes(a.offer) && a.offer !== s.gorged && a.cell >= 0 && a.cell < CELLS && !s.cells[a.cell];
+    }
+    if (a.type === 'cut') return isOrgan(s.cells[a.cell]);
+    return a.type === 'rest';
+  }
+
+  const at = i => `${'甲乙丙丁'[(i / SIZE) | 0]}${(i % SIZE) + 1}`;
+
+  function step(state, a) {
+    if (!legal(state, a)) throw new Error('不合法的行動');
+    const s = { ...state, cells: state.cells.map(o => o && { ...o }), need: { ...state.need }, bonds: { ...state.bonds }, history: state.history.slice() };
+    const ev = [], say = (text, o = {}) => ev.push({ text, ...o });
+    const nm = i => `${ORGANS[s.cells[i].id].name}(${at(i)})`;
+    const before = { power: s.power, human: s.human };
+    const log = gain => {
+      s.last = { gain, dp: s.power - before.power, dh: s.human - before.human, events: ev, action: a };
+      s.history.push({ month: state.month, action: a, offers: offers(state), event: state.event, gain, power: s.power, human: s.human, events: ev.map(e => e.text) });
+    };
+    const die = () => {
+      if (s.human > 0) return;
+      const p = s.cells.findIndex(o => o && o.id === 'paper');
+      if (p >= 0) { say('紙替身替你燒了，人性回到 5', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 5; }
+      else { s.human = 0; s.over = { win: false, why: 'beast' }; }
+    };
+    const nextNeed = d => { const m = TRIAL_MONTHS.find(x => x >= s.month); s.need[m] += d; };
+
+    if (a.type === 'event') {
+      const id = s.event, e = EVENTS[id], A = a.pick === 'a';
+      say(`${e.title}：你選擇「${e[a.pick][0]}」`, { kind: 'omen' });
+      if (id === 'skin') { if (A) { s.power += 35; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = { id: 'scar' }; say(`${at(k)} 成了一塊疤`, { cell: k, kind: 'bad' }); } } else nextNeed(30); }
+      if (id === 'soil') { if (A) { s.human -= 3; s.cells.forEach(o => { if (isOrgan(o)) o.boost++; }); } else s.human += 1; }
+      if (id === 'name') {
+        if (A) { s.human += 3; let k = -1; s.cells.forEach((o, i) => { if (isOrgan(o) && (k < 0 || o.born > s.cells[k].born)) k = i; }); if (k >= 0) { say(`${nm(k)}走了`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
+        else { s.human -= 1; s.power += 20; }
+      }
+      if (id === 'ash') { if (A) { s.human -= 1; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = make(s, 'elder'); say(`前人在 ${at(k)} 睜開了眼`, { cell: k, kind: 'bad' }); } } else s.human += 1; }
+      if (id === 'altar') { if (A) { const k = strongest(s.cells); if (k >= 0) { const v = outputs(s.cells)[k] * 7; say(`${nm(k)}被拿走了，修為 +${v}`, { cell: k, kind: 'bad' }); s.power += v; s.cells[k] = null; } } else s.human -= 2; }
+      if (id === 'glass') { if (A) { s.power += 30; s.human -= 2; } else nextNeed(20); }
+      s.event = null;
+      s.human = Math.min(HMAX, s.human); die(); log(0);
+      return s;
+    }
+
+    const list = offers(s);
+    if (a.type === 'eat' || a.type === 'gorge') {
+      const id = list[a.offer], cost = ORGANS[id].cost + (a.type === 'gorge' ? 2 : 0);
+      s.cells[a.cell] = make(s, id); s.human -= cost;
+      say(`${a.type === 'gorge' ? '你忍不住又吞下' : '吞下'}${nm(a.cell)}${cost ? `，人性 −${cost}` : ''}`, { cell: a.cell, kind: a.type });
+      if (a.type === 'gorge') { s.gorged = a.offer; die(); log(0); return s; }
+    } else if (a.type === 'rest') { s.human += 2; say('你靜坐，默念自己的名字，人性 +2', { kind: 'good' }); }
+    else if (a.type === 'cut') { say(`你剜出了${nm(a.cell)}，人性 −1`, { cell: a.cell, kind: 'bad' }); s.cells[a.cell] = null; s.human -= 1; }
+
+    // 一、產出（同時結算）。人性低時詭物更賣力
+    const lost = s.human <= LOST;
+    const out = outputs(s.cells);
+    let gain = out.reduce((x, y) => x + y, 0);
+    if (lost) gain = Math.floor(gain * 1.2);
+
+    // 二、週期效果
+    const acting = s.cells.map((o, i) => (isOrgan(o) ? [i, o] : null)).filter(Boolean);
+    acting.forEach(([, o]) => o.age++);
+    for (const [i, o] of acting) {
+      if (s.cells[i] !== o) continue;
+      const def = ORGANS[o.id];
+      if (!def.every || o.age % def.every) continue;
+      const safe = o.id !== 'idol' && guarded(s.cells, i);
+      const lose = text => { if (safe) say(`${nm(i)}${text}，被經聲壓住了`, { cell: i }); else { s.human -= 1; say(`${nm(i)}${text}，人性 −1`, { cell: i, kind: 'bad' }); } };
+      if (o.id === 'mouth') lose('說起胡話');
+      if (o.id === 'demon') lose('貼著你的心口低語');
+      if (o.id === 'face') lose('喊了你一聲爹');
+      if (o.id === 'elder') lose('想借你的身子活過來');
+      if (o.id === 'idol') lose('笑了');
+      if (o.id === 'tongue') {
+        const j = preyOf(s.cells, i);
+        if (j !== undefined) { const meal = out[j] + 2; say(`${nm(i)}把${nm(j)}捲進去嚼了，修為永久 +${meal}`, { cell: j, kind: 'bad' }); o.eaten += meal; s.cells[j] = null; }
+      }
+      if (o.id === 'bud') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'bud'); say(`${nm(i)}裂開，擠出一個新芽(${at(j)})`, { cell: j }); } }
+      if (o.id === 'corpse') { gain += 24; say(`${nm(i)}炸開了，修為 +24`, { cell: i, kind: 'omen' }); s.cells[i] = null; }
+      if (o.id === 'bone') { s.human += 1; say(`${nm(i)}自己念起經，人性 +1`, { cell: i, kind: 'good' }); }
+      if (o.id === 'self') { s.human += 2; say(`${nm(i)}替你記著你是誰，人性 +2`, { cell: i, kind: 'good' }); }
+      if (o.id === 'keep' && emptyAt(s.cells, i).length >= 2) { s.human += 2; say(`${nm(i)}讓你想起娘梳頭的樣子，人性 +2`, { cell: i, kind: 'good' }); }
+    }
+
+    // 三、糾纏：能纏的兩件相鄰滿兩次運轉就合而為一
+    const bonds = {};
+    for (const [i, j, result, key] of pairs(s.cells)) {
+      const n = (s.bonds[key] || 0) + 1;
+      if (n < 2) { bonds[key] = n; say(`${nm(i)}和${nm(j)}纏在了一起……`, { cell: i, other: j, kind: 'omen' }); continue; }
+      const a1 = nm(i), a2 = nm(j), boost = s.cells[i].boost + s.cells[j].boost;
+      s.cells[i] = { ...make(s, result), boost }; s.cells[j] = null; s.human -= 1;
+      say(`${a1}與${a2}長成了一個東西——${ORGANS[result].name}。人性 −1`, { cell: i, fused: result, kind: 'fuse' });
+    }
+    s.bonds = bonds;
+
+    // 四、失守：人性低時，修為最高的詭物自己爬走
+    if (s.human <= LOST) {
+      const k = strongest(s.cells);
+      if (k >= 0) { const j = emptyAt(s.cells, k)[0]; if (j !== undefined) { say(`${nm(k)}不聽話了，爬到了 ${at(j)}`, { cell: j, from: k, kind: 'bad' }); s.cells[j] = s.cells[k]; s.cells[k] = null; } }
+    }
+
+    if (drain(s.month)) { s.human -= 1; say('道行又深了一分，人性 −1', { kind: 'bad' }); }
+    s.power += gain;
+    s.human = Math.min(HMAX, s.human);
+    die();
+
+    const kind = s.trials[s.month];
+    if (!s.over && kind) {
+      const need = s.need[s.month], count = s.cells.filter(isOrgan).length;
+      const fail = s.power < need ? 'thunder' : kind === 'heart' && s.human < 4 ? 'heart' : kind === 'host' && count < 7 ? 'host' : null;
+      if (fail) s.over = { win: false, why: fail };
+      else {
+        say(`${TRIALS[kind].name}落下，你還站著`, { kind: 'omen' });
+        if (kind === 'gnaw') { const k = strongest(s.cells); if (k >= 0) { say(`劫火劈掉了${nm(k)}`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
+        if (s.month === MONTHS) s.over = { win: true, why: s.human >= 7 ? 'human' : s.human > LOST ? 'half' : 'husk' };
+      }
+    }
+    log(gain);
+    if (!s.over) { s.month++; s.gorged = null; s.event = s.events[s.month] || null; }
+    return s;
+  }
+
+  const nextTrial = month => TRIAL_MONTHS.find(m => m >= month);
+  const api = { SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, NEEDS, TRIALS, EVENTS, TUTORIAL,
+    drain, rng, offers, create, neighbors, isOrgan, outputs, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
+  if (typeof module !== 'undefined') module.exports = api; else root.EC = api;
+})(this);
