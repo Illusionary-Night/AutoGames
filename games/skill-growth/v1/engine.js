@@ -5,6 +5,11 @@
   // 一場戰鬥中累積到這個量，該標籤的經歷權重為 1
   const SCALE = { hurt: 20, heal: 15, poison: 15, shield: 25, combo: 8, rage: 4 };
 
+  const DAMAGE = { slash: '斬', blunt: '鈍', blood: '血', poison: '毒', counter: '反擊', holy: '聖' };
+  // 會造成傷害的技能所屬的傷害類型
+  const SKILL_DAMAGE = { slash: 'slash', flurry: 'slash', venom: 'slash', followup: 'slash', heavy: 'blunt', bash: 'blunt', burst: 'blunt',
+    sacrifice: 'blood', catalyze: 'poison', thorns: 'counter', recoil: 'counter', overflow: 'holy', toxicburst: 'poison', bloodrite: 'blood' };
+
   // 招式依裝備順序輪流施放；被動在指定時機觸發
   const act = (name, tags, text, run) => ({ type: 'act', name, tags, text, run });
   const pas = (name, tags, text, on, run) => ({ type: 'pas', name, tags, text, on, run });
@@ -45,6 +50,19 @@
     untouched: rare(pas('無瑕', ['combo'], '血量全滿時，每次攻擊再追加一半傷害。', null, null), '不損失任何血量獲勝', s => s.win && s.lost === 0),
   });
 
+  // 進階技能：整局累積的傷害或承傷達標後，進入經歷欄位且很容易抽到
+  const advanced = (skill, key, amount) => ({ ...skill, adv: { key, amount } });
+  const NEEDS = { ...Object.fromEntries(Object.entries(DAMAGE).map(([k, v]) => ['d.' + k, `${v}傷害`])), 'h.self': '自損血量', 'h.poison': '承受毒傷' };
+  Object.assign(SKILLS, {
+    swordflow: advanced(pas('劍勢', ['combo'], '你的斬傷害每次 ＋2。', null, null), 'd.slash', 190),
+    crusher: advanced(pas('碎甲', ['shield'], '你的鈍傷害無視敵人護盾，並打掉等量護盾。', null, null), 'd.blunt', 65),
+    riposte: advanced(pas('反擊大師', ['hurt', 'shield'], '你的反擊傷害每次 ＋3。', null, null), 'd.counter', 50),
+    toxicburst: advanced(pas('毒爆', ['poison', 'combo'], '攻擊命中時，若敵人有 8 層以上的毒，追加 4 毒傷害。', 'hit', b => { if (b.foe.poison >= 8) b.damage(4); }), 'd.poison', 90),
+    radiance: advanced(pas('聖光', ['heal'], '你的聖傷害提高一半。', null, null), 'd.holy', 12),
+    bloodrite: advanced(pas('血儀', ['hurt', 'rage'], '自己讓自己失血時，對敵造成兩倍的血傷害。', 'selfhurt', (b, n) => b.damage(n * 2)), 'h.self', 30),
+    antibody: advanced(pas('抗毒體質', ['poison', 'heal'], '你受到的毒傷減半，毒發時得 1 怒氣。', null, null), 'h.poison', 28),
+  });
+
   // pattern 依序循環。atk:[傷害, 次數]、shield、venom（讓玩家中毒）、grow（之後攻擊變強）
   const ENEMIES = [
     { name: '史萊姆', hp: 30, note: '單純的攻擊。', pattern: [{ atk: [4, 1] }] },
@@ -64,11 +82,11 @@
     const def = ENEMIES[enemyIndex];
     const me = { hp: MAX_HP, shield: 0, poison: 0, rage: 0 };
     const foe = { hp: def.hp, max: def.hp, shield: 0, poison: 0, power: 0 };
-    const stats = { lost: 0, healed: 0, overheal: 0, poisonDamage: 0, shieldGained: 0, rageGained: 0, hits: 0, maxPoison: 0, maxChain: 0, broke: false };
+    const stats = { damage: Object.fromEntries(Object.keys(DAMAGE).map(k => [k, 0])), taken: { attack: 0, poison: 0, self: 0 }, finisher: null, lost: 0, healed: 0, overheal: 0, poisonDamage: 0, shieldGained: 0, rageGained: 0, hits: 0, maxPoison: 0, maxChain: 0, broke: false };
     const log = [];
     const has = id => loadout.includes(id);
     const actions = loadout.filter(id => SKILLS[id].type === 'act');
-    let depth = 0, chain = 0, revived = false, source = '';
+    let depth = 0, chain = 0, revived = false, type = 'blunt';
     const over = () => me.hp <= 0 || foe.hp <= 0;
     const say = text => { if (log.length < 600) log.push({ text, depth, hp: Math.max(0, me.hp), shield: me.shield, poison: me.poison, rage: me.rage, ehp: Math.max(0, foe.hp), eshield: foe.shield, epoison: foe.poison }); };
 
@@ -78,19 +96,30 @@
         if (s.on !== event || over()) continue;
         if (chain >= CHAIN_CAP) { if (!stats.broke) { stats.broke = true; say('連鎖達到上限：突破！'); } return; }
         chain++; stats.maxChain = Math.max(stats.maxChain, chain);
-        depth++; const prev = source; source = s.name; say(`〔${s.name}〕觸發`); s.run(b, n); source = prev; depth--;
+        depth++; const prev = type; type = SKILL_DAMAGE[id] || type; say(`〔${s.name}〕觸發`); s.run(b, n); type = prev; depth--;
       }
     }
-    function loseHp(n) {
+    function loseHp(n, from) {
       if (n <= 0 || me.hp <= 0) return;
-      me.hp -= n; stats.lost += n;
+      me.hp -= n; stats.lost += n; stats.taken[from] += n;
       if (me.hp <= 0 && has('undying') && !revived) { revived = true; me.hp = 1; say('〔不滅〕撐住了最後 1 血'); b.rage(5); }
+      if (me.hp > 0 && from === 'self') fire('selfhurt', n);
       if (me.hp > 0) fire('hurt', n);
     }
-    function hurtFoe(n) {
-      const blocked = Math.min(foe.shield, n);
-      foe.shield -= blocked; foe.hp -= n - blocked;
-      say(`敵人受到 ${n - blocked} 傷害${blocked ? `（護盾擋下 ${blocked}）` : ''}`);
+    // 記錄實際扣掉的血量與傷害類型
+    function record(n, t) {
+      const real = Math.min(n, Math.max(0, foe.hp));
+      stats.damage[t] += real; foe.hp -= n;
+      if (foe.hp <= 0 && !stats.finisher) stats.finisher = t;
+    }
+    function hurtFoe(n, t) {
+      if (t === 'slash' && has('swordflow')) n += 2;
+      if (t === 'counter' && has('riposte')) n += 3;
+      if (t === 'holy' && has('radiance')) n += Math.ceil(n / 2);
+      const pierce = t === 'blunt' && has('crusher');
+      const absorbed = Math.min(foe.shield, n), blocked = pierce ? 0 : absorbed;
+      foe.shield -= absorbed; record(n - blocked, t);
+      say(`敵人受到 ${n - blocked} ${DAMAGE[t]}傷害${blocked ? `（護盾擋下 ${blocked}）` : pierce && absorbed ? `（打掉護盾 ${absorbed}）` : ''}`);
     }
     const b = {
       me, foe,
@@ -100,11 +129,11 @@
         if (over()) return;
         if (has('laststand') && me.hp * 2 < MAX_HP) n += 4;
         if (has('untouched') && me.hp === MAX_HP) n += Math.ceil(n / 2);
-        stats.hits++; hurtFoe(n); fire('hit', n);
+        stats.hits++; hurtFoe(n, type); fire('hit', n);
       },
       // 被動造成的傷害：不算命中
-      damage(n) { if (n > 0 && !over()) hurtFoe(n); },
-      selfHurt(n) { say(`自己失去 ${n} 血`); loseHp(n); },
+      damage(n) { if (n > 0 && !over()) hurtFoe(n, type); },
+      selfHurt(n) { say(`自己失去 ${n} 血`); loseHp(n, 'self'); },
       heal(n) {
         if (over()) return;
         if (def.healHalf) n = Math.floor(n / 2);
@@ -126,6 +155,7 @@
       if (!over()) {
         const id = actions.length ? actions[(turn - 1) % actions.length] : null;
         say(`你使出〔${id ? SKILLS[id].name : '揮拳'}〕`);
+        type = SKILL_DAMAGE[id] || 'blunt';
         if (id) SKILLS[id].run(b); else b.hit(2);
       }
       if (over()) break;
@@ -139,12 +169,16 @@
         me.shield -= blocked;
         say(`你受到 ${n - blocked} 傷害${blocked ? `（護盾擋下 ${blocked}）` : ''}`);
         if (blocked) fire('block', blocked);
-        loseHp(n - blocked);
+        loseHp(n - blocked, 'attack');
       }
       if (m.venom && !over()) { me.poison += m.venom; say(`你中毒 ＋${m.venom}`); }
       chain = 0; depth = 0;
-      if (!over() && foe.poison > 0) { stats.poisonDamage += Math.min(foe.poison, foe.hp); foe.hp -= foe.poison; say(`毒發：敵人失去 ${foe.poison} 血`); if (!has('plague')) foe.poison--; }
-      if (!over() && me.poison > 0) { say(`毒發：你失去 ${me.poison} 血`); const p = me.poison--; loseHp(p); }
+      if (!over() && foe.poison > 0) { stats.poisonDamage += Math.min(foe.poison, foe.hp); record(foe.poison, 'poison'); say(`毒發：敵人失去 ${foe.poison} 血`); if (!has('plague')) foe.poison--; }
+      if (!over() && me.poison > 0) {
+        const p = has('antibody') ? Math.ceil(me.poison / 2) : me.poison;
+        me.poison--; say(`毒發：你失去 ${p} 血`); loseHp(p, 'poison');
+        if (has('antibody')) b.rage(1);
+      }
     }
     const win = foe.hp <= 0 && me.hp > 0;
     say(win ? '勝利！' : me.hp <= 0 ? '你倒下了。' : `超過 ${TURN_CAP} 回合，撤退。`);
@@ -160,6 +194,16 @@
   // 舊經歷減半後加上新經歷，近期打法影響較大
   const accumulate = (old, exp) => Object.fromEntries(Object.keys(TAGS).map(t => [t, (old[t] || 0) * 0.5 + exp[t].weight]));
 
+  const NEW_TOTALS = () => Object.fromEntries(Object.keys(NEEDS).map(k => [k, 0]));
+  // 整局累積：各類傷害，以及自損與承受的毒傷
+  function addTotals(totals, s) {
+    const out = { ...totals };
+    for (const k in DAMAGE) out['d.' + k] += s.damage[k];
+    out['h.self'] += s.taken.self; out['h.poison'] += s.taken.poison;
+    return out;
+  }
+  const unlocked = (id, totals) => !SKILLS[id].adv || totals[SKILLS[id].adv.key] >= SKILLS[id].adv.amount;
+
   function pickWeighted(items, weight, R) {
     const total = items.reduce((a, x) => a + weight(x), 0);
     let r = R() * total;
@@ -167,21 +211,22 @@
     return items[items.length - 1];
   }
 
-  // 三選一：兩格依經歷權重、一格隨機；達成壯舉時，稀有技能取代第一格
-  function offer(owned, weights, stats, R) {
+  // 三選一：兩格依經歷權重、一格隨機；達成壯舉時，稀有技能取代第一格。已解鎖的進階技能只出現在經歷欄位
+  function offer(owned, weights, stats, R, totals) {
     const picks = [];
-    const left = () => Object.keys(SKILLS).filter(id => !SKILLS[id].rare && !owned.includes(id) && !picks.some(p => p.id === id));
+    const left = () => Object.keys(SKILLS).filter(id => !SKILLS[id].rare && unlocked(id, totals) && !owned.includes(id) && !picks.some(p => p.id === id));
     const feats = Object.keys(SKILLS).filter(id => SKILLS[id].rare && !owned.includes(id) && SKILLS[id].check(stats));
     if (feats.length) { const id = feats[R() * feats.length | 0]; picks.push({ id, why: 'feat', note: SKILLS[id].feat }); }
-    const score = id => SKILLS[id].tags.reduce((a, t) => a + (weights[t] || 0) ** 2, 0);
+    const score = id => SKILLS[id].tags.reduce((a, t) => a + (weights[t] || 0) ** 2, 0) + (SKILLS[id].adv ? 4 : 0);
     while (picks.length < 2) {
       const pool = left().filter(id => score(id) > 0.04);
       if (!pool.length) break;
       const id = pickWeighted(pool, score, R);
       const tag = SKILLS[id].tags.reduce((a, t) => (weights[t] || 0) > (weights[a] || 0) ? t : a);
-      picks.push({ id, why: 'exp', tag });
+      picks.push(SKILLS[id].adv ? { id, why: 'adv' } : { id, why: 'exp', tag });
     }
-    while (picks.length < 3 && left().length) { const pool = left(); picks.push({ id: pool[R() * pool.length | 0], why: 'random' }); }
+    const basic = () => left().filter(id => !SKILLS[id].adv);
+    while (picks.length < 3 && basic().length) { const pool = basic(); picks.push({ id: pool[R() * pool.length | 0], why: 'random' }); }
     return picks;
   }
 
@@ -191,6 +236,6 @@
   }
 
   const START = ['slash', 'guard'];
-  const api = { MAX_HP, SLOTS, LIVES, TAGS, SKILLS, ENEMIES, START, describe, battle, experience, accumulate, offer, rng };
+  const api = { DAMAGE, SKILL_DAMAGE, NEEDS, NEW_TOTALS, addTotals, unlocked, MAX_HP, SLOTS, LIVES, TAGS, SKILLS, ENEMIES, START, describe, battle, experience, accumulate, offer, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

@@ -42,8 +42,15 @@
   #log .trig { color:var(--accent); font-weight:600; }
   #log .turn { color:var(--muted); font-size:12px; margin-top:4px; }
   #chain { font-weight:700; color:var(--warn); min-height:22px; }
-  .exp { display:grid; grid-template-columns:3em 1fr 4em; gap:8px; align-items:center; font-size:13px; }
+  .exp { display:grid; grid-template-columns:3.2em 1fr 4em; gap:8px; align-items:center; font-size:13px; }
   .exp .bar i { background:var(--accent); }
+  .dtype { font-size:11px; border-radius:4px; padding:0 5px; margin-left:5px; background:var(--line); }
+  .adv { border:2px solid var(--sh); }
+  .why.w-adv { color:var(--sh); font-weight:700; }
+  .exp.dmg { grid-template-columns:3.2em 1fr 7em; }
+  .sub { font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  .goal { margin-top:8px; font-size:13px; }
+  .goal .bar { height:8px; margin-top:2px; } .goal .bar i { background:var(--sh); }
   .choice { display:block; width:100%; text-align:left; margin-top:8px; padding:8px 10px; }
   .choice small { display:block; color:var(--muted); }
   .why { font-size:12px; color:var(--accent); }
@@ -64,6 +71,7 @@
       <li><span class="kind act">招式</span>每回合依順序輪流施放一個；<span class="kind pas">被動</span>在時機到了自動觸發，同一時機依裝備順序處理。</li>
       <li>招式的攻擊才算「命中」。毒在回合結束時發作，無視護盾，之後層數減 1。</li>
       <li>每場戰鬥後，你<b>實際經歷的事</b>（受傷、治療、中毒敵人……）會影響三選一：兩格依經歷抽，一格隨機。達成特殊壯舉會出現稀有技能。</li>
+      <li>傷害分成斬、鈍、血、毒、反擊、聖六類。整局累積的量會解鎖<b>進階技能</b>。</li>
       <li>每場開始時血量全滿。戰鬥沒有亂數。輸了會少 1 次機會，但經歷照樣累積，也能選新技能。</li>
     </ul>
   </details>
@@ -78,6 +86,7 @@
     </section>
     <section><h2>背包<span>點「裝備」加入</span></h2><div id="bag"></div></section>
     <section><h2>累積經歷<span>越長越容易抽到相關技能</span></h2><div id="weights"></div></section>
+    <details><summary>進階技能進度</summary><div class="muted" style="font-size:13px">整局累積達標後，容易出現在三選一的經歷欄位。</div><div id="goals"></div></details>
   </div>
 
   <section id="arena" hidden>
@@ -100,7 +109,7 @@
   <section class="row"><a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a><span class="muted" id="fbnote">按下時會複製遊戲代號。</span></section>
   <footer>遊戲代號：SG-1（填問卷時請照抄）</footer>
 </main>
-<script src="engine.js?v=5b4c6023"></script>
+<script src="engine.js?v=df2dfda6"></script>
 <script>
 const E = Engine, $ = id => document.getElementById(id);
 let run, result, shown, timer = null, fast = false, audio;
@@ -116,12 +125,13 @@ function beep(freq, dur = .08, delay = 0) {
 
 function skillText(id) {
   const s = E.SKILLS[id];
-  return `<span class="kind ${s.type}">${s.type === 'act' ? '招式' : '被動'}</span><b>${s.rare ? '★ ' : ''}${s.name}</b><span class="tag">${s.tags.map(t => E.TAGS[t]).join('・')}</span><small>${s.text}</small>`;
+  const d = E.SKILL_DAMAGE[id];
+  return `<span class="kind ${s.type}">${s.type === 'act' ? '招式' : '被動'}</span><b>${s.rare ? '★ ' : s.adv ? '◆ ' : ''}${s.name}</b>${d ? `<span class="dtype">${E.DAMAGE[d]}</span>` : ''}<span class="tag">${s.tags.map(t => E.TAGS[t]).join('・')}</span><small>${s.text}</small>`;
 }
 
 function start() {
   clearTimeout(timer);
-  run = { owned: E.START.slice(), equipped: E.START.slice(), stage: 0, lives: E.LIVES, weights: {}, R: E.rng(Math.floor(Math.random() * 1e9)), bestChain: 0, fights: 0, picks: null };
+  run = { owned: E.START.slice(), equipped: E.START.slice(), stage: 0, lives: E.LIVES, weights: {}, totals: E.NEW_TOTALS(), R: E.rng(Math.floor(Math.random() * 1e9)), bestChain: 0, fights: 0, picks: null };
   $('help').open = true;
   show('prep');
 }
@@ -153,6 +163,10 @@ function renderPrep() {
   $('bag').innerHTML = bag.length ? bag.map(id => `<div class="skill ${E.SKILLS[id].rare ? 'rare' : ''}"><div>${skillText(id)}</div><button data-on="${id}" ${eq.length >= E.SLOTS ? 'disabled' : ''}>裝備</button></div>`).join('') : '<div class="muted">沒有未裝備的技能。</div>';
   $('weights').innerHTML = run.fights ? bars(t => run.weights[t] || 0, 4, t => '') : '<div class="muted">還沒有戰鬥經歷。</div>';
   $('warn').textContent = eq.some(id => E.SKILLS[id].type === 'act') ? '' : '沒有招式時只會揮拳（2 傷害）。';
+  $('goals').innerHTML = Object.entries(E.SKILLS).filter(([, s]) => s.adv).map(([id, s]) => {
+    const have = run.totals[s.adv.key], done = have >= s.adv.amount;
+    return `<div class="goal"><b>◆ ${s.name}</b>${run.owned.includes(id) ? '（已取得）' : done ? '（已解鎖）' : ''}　<span class="muted">${s.text}</span><br>${E.NEEDS[s.adv.key]} ${Math.min(have, s.adv.amount)}／${s.adv.amount}<div class="bar"><i style="width:${Math.min(100, have / s.adv.amount * 100)}%"></i></div></div>`;
+  }).join('');
   const move = (i, j) => { [eq[i], eq[j]] = [eq[j], eq[i]]; beep(440); renderPrep(); };
   $('equipped').querySelectorAll('[data-up]').forEach(b => b.onclick = () => move(+b.dataset.up, +b.dataset.up - 1));
   $('equipped').querySelectorAll('[data-down]').forEach(b => b.onclick = () => move(+b.dataset.down, +b.dataset.down + 1));
@@ -219,15 +233,26 @@ function finishBattle() {
 function reward() {
   const s = result.stats, exp = E.experience(s);
   run.weights = E.accumulate(run.weights, exp);
+  run.totals = E.addTotals(run.totals, s);
   if (result.win) run.stage++; else run.lives--;
   if (run.stage >= E.ENEMIES.length || run.lives <= 0) return ending();
-  run.picks = E.offer(run.owned, run.weights, s, run.R);
+  run.picks = E.offer(run.owned, run.weights, s, run.R, run.totals);
   show('reward');
   $('outcome').innerHTML = `${result.win ? '勝利' : '敗北（經歷照樣累積）'}<span>${s.turns} 回合・剩 ${s.endHp} 血・最長連鎖 ×${s.maxChain}</span>`;
-  $('expnow').innerHTML = '<div class="muted" style="margin-bottom:4px">這場經歷了什麼</div>' + bars(t => exp[t].weight, 2, t => exp[t].amount);
-  const why = p => p.why === 'feat' ? `★ 壯舉：${p.note}` : p.why === 'exp' ? `來自你的經歷：${E.TAGS[p.tag]}` : '隨機';
-  $('choices').innerHTML = run.picks.map((p, i) => `<button class="choice ${p.why === 'feat' ? 'rare' : ''}" data-i="${i}"><span class="why w-${p.why}">${why(p)}</span><br>${skillText(p.id)}</button>`).join('') || '<div class="muted">已經沒有新技能了。</div>';
+  $('expnow').innerHTML = '<div class="muted" style="margin-bottom:4px">這場經歷了什麼</div>' + bars(t => exp[t].weight, 2, t => exp[t].amount) + damageStats(s);
+  const need = id => E.SKILLS[id].adv;
+  const why = p => p.why === 'feat' ? `★ 壯舉：${p.note}` : p.why === 'adv' ? `◆ 熟練解鎖：整局${E.NEEDS[need(p.id).key]}達 ${need(p.id).amount}` : p.why === 'exp' ? `來自你的經歷：${E.TAGS[p.tag]}` : '隨機';
+  $('choices').innerHTML = run.picks.map((p, i) => `<button class="choice ${p.why === 'feat' ? 'rare' : p.why === 'adv' ? 'adv' : ''}" data-i="${i}"><span class="why w-${p.why}">${why(p)}</span><br>${skillText(p.id)}</button>`).join('') || '<div class="muted">已經沒有新技能了。</div>';
   $('choices').querySelectorAll('[data-i]').forEach(b => b.onclick = () => take(run.picks[+b.dataset.i].id));
+}
+
+// 本場傷害依類型拆分，以及自己失血的來源
+function damageStats(s) {
+  const total = Object.values(s.damage).reduce((a, b) => a + b, 0);
+  const rows = Object.entries(E.DAMAGE).filter(([k]) => s.damage[k]).sort((a, b) => s.damage[b[0]] - s.damage[a[0]])
+    .map(([k, v]) => `<div class="exp dmg"><span>${v}</span><div class="bar"><i style="width:${s.damage[k] / total * 100}%"></i></div><span class="muted">${s.damage[k]}（${Math.round(s.damage[k] / total * 100)}%）</span></div>`).join('');
+  return `<div class="sub">造成的傷害 ${total}${s.finisher ? `・最後一擊：${E.DAMAGE[s.finisher]}` : ''}</div>${rows || '<div class="muted">沒有造成傷害。</div>'}
+    <div class="sub">失血來源：敵人攻擊 ${s.taken.attack}・中毒 ${s.taken.poison}・自損 ${s.taken.self}</div>`;
 }
 
 function take(id) {
