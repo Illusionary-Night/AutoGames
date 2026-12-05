@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>經歷成技：遠征</title>
+<style>
+  :root { --bg:#f5f6f4; --fg:#1c1f1d; --muted:#666e69; --card:#fff; --line:#d9ded9; --accent:#2e6f4e; --warn:#b4530a; --hp:#d0454c; --sh:#3d7edb; --psn:#7a9a1f; --rg:#d9731a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#141715; --fg:#e9ece9; --muted:#98a19b; --card:#1e2320; --line:#343c37; --accent:#5ec08c; --warn:#f0a35c; --hp:#ff6b72; --sh:#74a9ff; --psn:#b4d455; --rg:#ffa24d; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:600px; margin:0 auto; padding:12px 16px 40px; }
+  h1 { font-size:21px; margin:0 0 4px; }
+  h2 { font-size:15px; margin:0 0 8px; display:flex; justify-content:space-between; gap:8px; }
+  h2 span { color:var(--muted); font-weight:400; font-size:13px; }
+  button { font:inherit; color:var(--fg); cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 12px; }
+  button:disabled { opacity:.35; cursor:default; }
+  button.go { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; }
+  section, details { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:10px; }
+  summary { cursor:pointer; font-weight:600; }
+  details ul { margin:6px 0; padding-left:18px; }
+  textarea { width:100%; height:140px; font:12px/1.4 ui-monospace,Consolas,monospace; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:6px; }
+  .muted { color:var(--muted); }
+  .small { font-size:13px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+  .tabs button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .skill { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:10px; padding:6px 8px; margin-top:6px; }
+  .skill > div:first-child { flex:1; min-width:0; }
+  .skill small { display:block; color:var(--muted); }
+  .skill button { padding:4px 10px; }
+  .kind { font-size:11px; border-radius:4px; padding:0 5px; margin-right:5px; border:1px solid currentColor; }
+  .kind.act { color:var(--warn); } .kind.pas { color:var(--accent); }
+  .tag { font-size:11px; color:var(--muted); margin-left:5px; }
+  .dtype { font-size:11px; border-radius:4px; padding:0 5px; margin-left:5px; background:var(--line); }
+  .rare { border:2px solid var(--rg); }
+  .adv { border:2px solid var(--sh); }
+  .empty { border-style:dashed; color:var(--muted); justify-content:center; }
+  .enemy { display:flex; gap:10px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+  .enemy > div:first-child { flex:1; min-width:0; }
+  .bar { height:14px; border-radius:7px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--hp); transition:width .15s; }
+  .thin { height:7px; } .thin i { background:var(--accent); }
+  .fighters { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .stat { font-size:13px; min-height:20px; font-variant-numeric:tabular-nums; }
+  .sh { color:var(--sh); } .psn { color:var(--psn); } .rg { color:var(--rg); }
+  #log { height:300px; overflow-y:auto; margin-top:8px; border-top:1px solid var(--line); padding-top:6px; font-size:14px; }
+  #log div { white-space:pre-wrap; }
+  #log .trig { color:var(--accent); font-weight:600; }
+  #log .turn { color:var(--muted); font-size:12px; margin-top:4px; }
+  #chain { font-weight:700; color:var(--warn); min-height:22px; }
+  .exp { display:grid; grid-template-columns:3.2em 1fr 7em; gap:8px; align-items:center; font-size:13px; }
+  .exp .bar i { background:var(--accent); }
+  .goal { margin-top:8px; font-size:13px; }
+  .choice { display:block; width:100%; text-align:left; margin-top:8px; padding:8px 10px; }
+  .choice small { display:block; color:var(--muted); }
+  .why { font-size:12px; color:var(--accent); }
+  .why.w-feat { color:var(--rg); font-weight:700; } .why.w-adv { color:var(--sh); font-weight:700; } .why.w-random { color:var(--muted); }
+  a.feedback { border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:6px 14px; text-decoration:none; }
+  footer { margin-top:12px; color:var(--muted); font-size:12px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>經歷成技：遠征</h1>
+  <section id="status"></section>
+  <details id="help">
+    <summary>玩法</summary>
+    <ul>
+      <li>古龍在第 30 天到來。在那之前到各地狩獵升級、培養技能，隨時可以提前挑戰。</li>
+      <li>一次狩獵連打 3 隻同種怪，場間回復 35% 血量。倒下會中斷，並多花 2 天養傷。</li>
+      <li>裝備最多 5 個技能。<span class="kind act">招式</span>每回合依順序施放一個；<span class="kind pas">被動</span>在時機到了自動觸發。戰鬥沒有亂數。</li>
+      <li>升級時三選一：依你<b>最近的經歷</b>抽兩個，隨機一個。整局累積的傷害或承傷達標會解鎖<b>進階技能</b>；單場壯舉會出現<b>稀有技能</b>。</li>
+      <li>同一種怪打倒足夠數量會得到<b>稱號</b>與專屬技能。</li>
+      <li>挑戰古龍失敗會花 3 天養傷；天數用完就是最後一戰。</li>
+    </ul>
+  </details>
+
+  <nav class="tabs" id="tabs"></nav>
+  <div id="map"></div>
+  <div id="build" hidden></div>
+  <div id="growth" hidden></div>
+
+  <section id="arena" hidden>
+    <div class="fighters">
+      <div><b>你</b><div class="bar"><i id="hpbar"></i></div><div class="stat" id="mestat"></div></div>
+      <div><b id="foename"></b><div class="bar"><i id="ehpbar"></i></div><div class="stat" id="foestat"></div></div>
+    </div>
+    <div id="chain"></div>
+    <div id="log"></div>
+    <div class="row" style="margin-top:8px"><button id="speed">加速 ×4</button><button id="skip">跳到結果</button><button class="go" id="back" hidden>看結算</button></div>
+  </section>
+
+  <div id="result" hidden></div>
+  <div id="levelup" hidden></div>
+  <section id="ending" hidden></section>
+
+  <section>
+    <div class="row">
+      <button class="go" id="copy">複製遊玩紀錄</button>
+      <a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a>
+      <button id="restart" style="margin-left:auto">新的一局</button>
+    </div>
+    <div class="muted small" id="copynote" style="margin-top:4px">紀錄包含每次出發的配置、傷害統計與升級選擇，可直接貼給開發者。</div>
+    <textarea id="record" hidden readonly aria-label="遊玩紀錄"></textarea>
+  </section>
+  <footer>遊戲代號：SG-2（填問卷時請照抄）</footer>
+</main>
+<script src="engine.js?v=4aeaa2ef"></script>
+<script>
+const E = Engine, $ = id => document.getElementById(id);
+let g, tab = 'map', view = 'home', last = null, replayInfo = null, shown = 0, timer = null, fast = false, chainNow = 0, seen, audio;
+
+function beep(freq, dur = .08, delay = 0) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), a = audio.createGain(), t = audio.currentTime + delay;
+    o.type = 'triangle'; o.frequency.value = freq; a.gain.setValueAtTime(.05, t); a.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(a).connect(audio.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+function skillText(id) {
+  const s = E.SKILLS[id], mark = s.rare ? '★ ' : s.adv ? '◆ ' : s.title ? '♜ ' : '';
+  return `<span class="kind ${s.type}">${s.type === 'act' ? '招式' : '被動'}</span><b>${mark}${s.name}</b>${s.dmg ? `<span class="dtype">${E.DAMAGE[s.dmg]}</span>` : ''}<span class="tag">${s.tags.map(t => E.TAGS[t]).join('・')}</span><small>${s.text}</small>`;
+}
+const frame = id => E.SKILLS[id].rare ? 'rare' : E.SKILLS[id].adv ? 'adv' : '';
+const names = list => list.map(id => E.SKILLS[id].name).join(' → ') || '（沒有裝備）';
+
+function start() {
+  clearTimeout(timer);
+  g = E.newGame(Math.floor(Math.random() * 1e9));
+  tab = 'map'; view = 'home'; seen = new Set(); last = null;
+  $('record').hidden = true; $('help').open = true;
+  render();
+}
+
+function render() {
+  const need = E.xpNeed(g.level);
+  $('status').innerHTML = `<div class="row" style="justify-content:space-between"><b>第 ${g.day}／${E.DAYS} 天</b><span>Lv ${g.level}・血量上限 ${E.maxHpAt(g.level)}</span></div>
+    <div class="bar thin" style="margin-top:6px"><i style="width:${g.day / E.DAYS * 100}%;background:var(--warn)"></i></div>
+    <div class="small muted" style="margin-top:4px">經驗 ${g.xp}／${need}</div><div class="bar thin"><i style="width:${g.xp / need * 100}%"></i></div>`;
+  const home = view === 'home';
+  $('tabs').hidden = !home;
+  $('tabs').innerHTML = [['map', '地圖'], ['build', '構築'], ['growth', '成長']].map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-t="${k}">${t}</button>`).join('');
+  $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+  for (const k of ['map', 'build', 'growth']) $(k).hidden = !home || tab !== k;
+  for (const [k, v] of [['arena', 'arena'], ['result', 'result'], ['levelup', 'levelup'], ['ending', 'ending']]) $(k).hidden = view !== v;
+  if (home) ({ map: renderMap, build: renderBuild, growth: renderGrowth })[tab]();
+}
+
+function renderMap() {
+  const titleOf = id => Object.keys(E.SKILLS).find(k => E.SKILLS[k].title?.enemy === id);
+  const enemy = id => {
+    const e = E.ENEMIES[id], k = titleOf(id), t = k && E.SKILLS[k].title, n = g.kills[id] || 0;
+    return `<div class="enemy"><div><b>${e.name}</b> <span class="muted small">血 ${e.hp}・經驗 ${e.xp}×${E.PACK}</span>
+      <div class="small">${e.note}</div><div class="small muted">${e.pattern.map(E.describe).join(' → ')}</div>
+      ${t ? `<div class="small">♜ ${t.name} ${Math.min(n, t.need)}／${t.need} → <b>${E.SKILLS[k].name}</b> <span class="muted">${E.SKILLS[k].text}</span></div>` : ''}</div>
+      <button data-hunt="${id}" ${E.canHunt(g, id) ? '' : 'disabled'}>出發</button></div>`;
+  };
+  const boss = E.ENEMIES.dragon;
+  $('map').innerHTML = `<section><div class="small muted">目前裝備</div><div>${names(g.equipped)}</div></section>`
+    + Object.entries(E.AREAS).map(([k, a]) => `<section><h2>${a.name}<span>每次狩獵 ${a.days} 天</span></h2>${Object.keys(E.ENEMIES).filter(id => E.ENEMIES[id].area === k).map(enemy).join('')}</section>`).join('')
+    + `<section class="rare"><h2>${boss.name}<span>血 ${boss.hp}</span></h2><div class="small">${boss.note}</div><div class="small muted">${boss.pattern.map(E.describe).join(' → ')}</div>
+      <div class="row" style="margin-top:8px"><button class="go" id="boss">${g.day >= E.DAYS ? '最後決戰' : '提前挑戰'}</button><span class="small muted">${g.day >= E.DAYS ? '天數已到。' : '失敗花 3 天養傷。'}</span></div></section>`;
+  $('map').querySelectorAll('[data-hunt]').forEach(b => b.onclick = () => go(b.dataset.hunt));
+  $('boss').onclick = () => go('dragon');
+}
+
+function renderBuild() {
+  const eq = g.equipped;
+  let order = 0;
+  const slots = Array.from({ length: E.SLOTS }, (_, i) => {
+    const id = eq[i];
+    if (!id) return '<div class="skill empty">空欄位</div>';
+    const turn = E.SKILLS[id].type === 'act' ? `<span class="tag">第 ${++order} 招</span>` : '';
+    return `<div class="skill ${frame(id)}"><div>${skillText(id)}${turn}</div><button data-up="${i}" ${i ? '' : 'disabled'} aria-label="上移">↑</button><button data-down="${i}" ${i < eq.length - 1 ? '' : 'disabled'} aria-label="下移">↓</button><button data-off="${i}">卸下</button></div>`;
+  }).join('');
+  const bag = g.owned.filter(id => !eq.includes(id));
+  $('build').innerHTML = `<section><h2>裝備順序<span>${eq.length}／${E.SLOTS}</span></h2>${slots}</section>
+    <section><h2>背包<span>${bag.length} 個</span></h2>${bag.map(id => `<div class="skill ${frame(id)}"><div>${skillText(id)}</div><button data-on="${id}" ${eq.length >= E.SLOTS ? 'disabled' : ''}>裝備</button></div>`).join('') || '<div class="muted">沒有未裝備的技能。</div>'}</section>`;
+  const on = (sel, fn) => $('build').querySelectorAll(sel).forEach(b => b.onclick = () => { fn(b.dataset); beep(440); renderBuild(); });
+  on('[data-up]', d => { const i = +d.up; [eq[i - 1], eq[i]] = [eq[i], eq[i - 1]]; });
+  on('[data-down]', d => { const i = +d.down; [eq[i + 1], eq[i]] = [eq[i], eq[i + 1]]; });
+  on('[data-off]', d => eq.splice(+d.off, 1));
+  on('[data-on]', d => { if (eq.length < E.SLOTS) eq.push(d.on); });
+}
+
+const bars = (value, max, label) => Object.entries(E.TAGS).map(([t, name]) =>
+  `<div class="exp"><span>${name}</span><div class="bar thin"><i style="width:${Math.min(100, value(t) / max * 100)}%"></i></div><span class="muted">${label(t)}</span></div>`).join('');
+
+function renderGrowth() {
+  const goals = Object.entries(E.SKILLS).filter(([, s]) => s.adv).map(([id, s]) => {
+    const have = g.totals[s.adv.key], done = have >= s.adv.amount;
+    return `<div class="goal"><b>◆ ${s.name}</b>${g.owned.includes(id) ? '（已取得）' : done ? '（已解鎖）' : ''}　<span class="muted">${s.text}</span><br>${E.NEEDS[s.adv.key]} ${Math.min(have, s.adv.amount)}／${s.adv.amount}<div class="bar thin"><i style="width:${Math.min(100, have / s.adv.amount * 100)}%;background:var(--sh)"></i></div></div>`;
+  }).join('');
+  $('growth').innerHTML = `<section><h2>最近經歷<span>影響升級時的選項</span></h2>${bars(t => g.weights[t] || 0, 3, () => '')}</section>
+    <section><h2>進階技能進度<span>整局累積</span></h2>${goals}</section>
+    <section><h2>已有技能<span>${g.owned.length} 個</span></h2><div class="small">${g.owned.map(id => E.SKILLS[id].name).join('、')}</div></section>`;
+}
+
+// 出發狩獵或挑戰首領。首次遇到的怪與首領戰會播放第一場
+function go(id) {
+  const isBoss = id === 'dragon';
+  if (isBoss && g.day < E.DAYS && !confirm('現在挑戰古龍？')) return;
+  const res = isBoss ? E.challenge(g) : E.hunt(g, id);
+  if (!res) return;
+  $('help').open = false;
+  last = { id, res, isBoss };
+  const first = !seen.has(id);
+  seen.add(id);
+  if (first || isBoss) replay(0); else { view = 'result'; render(); renderResult(); beepResult(); }
+  window.scrollTo(0, 0);
+}
+
+const beepResult = () => (last.res.fights.every(f => f.win) ? [523, 659, 784] : [300, 220]).forEach((f, i) => beep(f, .2, i * .13));
+
+function replay(index) {
+  clearTimeout(timer);
+  const f = last.res.fights[index], def = E.ENEMIES[last.id], maxHp = last.res.entry.maxHp;
+  replayInfo = { f, def, maxHp };
+  shown = 0; fast = false; chainNow = 0; view = 'arena'; render();
+  $('log').innerHTML = ''; $('chain').textContent = '';
+  $('back').hidden = true; $('speed').hidden = $('skip').hidden = false; $('speed').textContent = '加速 ×4';
+  $('foename').textContent = def.name + (last.res.fights.length > 1 ? `（${index + 1}／${last.res.fights.length}）` : '');
+  step();
+}
+
+function paint(l) {
+  const { def, maxHp } = replayInfo;
+  $('hpbar').style.width = l.hp / maxHp * 100 + '%';
+  $('ehpbar').style.width = l.ehp / def.hp * 100 + '%';
+  $('mestat').innerHTML = `血 ${l.hp}／${maxHp}　<span class="sh">盾 ${l.shield}</span>　<span class="rg">怒 ${l.rage}</span>${l.poison ? `　<span class="psn">毒 ${l.poison}</span>` : ''}`;
+  $('foestat').innerHTML = `血 ${l.ehp}／${def.hp}　<span class="sh">盾 ${l.eshield}</span>　<span class="psn">毒 ${l.epoison}</span>`;
+}
+
+// 印出一行戰鬥紀錄；縮排代表「被上一層觸發」
+function line(sound) {
+  const l = replayInfo.f.log[shown++], div = document.createElement('div');
+  const isTurn = l.text.startsWith('──'), isTrigger = l.text.startsWith('〔');
+  div.className = isTurn ? 'turn' : isTrigger ? 'trig' : '';
+  div.textContent = (l.depth ? '　'.repeat(Math.min(l.depth - 1, 8)) + '└ ' : '') + l.text;
+  $('log').appendChild(div);
+  if (isTurn || l.depth === 0) chainNow = 0;
+  if (isTrigger) chainNow++;
+  $('chain').textContent = chainNow >= 3 ? `連鎖 ×${chainNow}` : '';
+  paint(l);
+  if (sound) beep(isTrigger ? 440 + Math.min(chainNow, 14) * 70 : 260, .05);
+}
+
+function step() {
+  if (shown >= replayInfo.f.log.length) return finishReplay();
+  line(true);
+  $('log').scrollTop = $('log').scrollHeight;
+  timer = setTimeout(step, (replayInfo.f.log[shown - 1].text.startsWith('──') ? 360 : 220) / (fast ? 4 : 1));
+}
+
+function finishReplay() {
+  clearTimeout(timer);
+  $('chain').textContent = `本場最長連鎖 ×${replayInfo.f.stats.maxChain}${replayInfo.f.stats.broke ? '（突破！）' : ''}`;
+  $('speed').hidden = $('skip').hidden = true; $('back').hidden = false;
+}
+
+function damageStats(sum) {
+  const total = Object.values(sum.damage).reduce((a, b) => a + b, 0);
+  const rows = Object.entries(E.DAMAGE).filter(([k]) => sum.damage[k]).sort((a, b) => sum.damage[b[0]] - sum.damage[a[0]])
+    .map(([k, v]) => `<div class="exp"><span>${v}</span><div class="bar thin"><i style="width:${sum.damage[k] / total * 100}%"></i></div><span class="muted">${sum.damage[k]}（${Math.round(sum.damage[k] / total * 100)}%）</span></div>`).join('');
+  return `<div class="small muted" style="margin:8px 0 4px">造成的傷害 ${total}・最長連鎖 ×${sum.chain}</div>${rows || '<div class="muted">沒有造成傷害。</div>'}
+    <div class="small muted" style="margin-top:6px">失血來源：敵人攻擊 ${sum.taken.attack}・中毒 ${sum.taken.poison}・自損 ${sum.taken.self}</div>`;
+}
+
+function renderResult() {
+  const { res, isBoss, id } = last, e = res.entry;
+  const title = isBoss ? (g.won ? '擊敗了古龍！' : `敗給古龍（牠還剩 ${e.bossLeft} 血）`) : res.failed ? `狩獵中斷：打倒 ${res.kills}／${E.PACK} 隻，養傷 2 天` : `打倒 ${E.PACK} 隻${E.ENEMIES[id].name}`;
+  $('result').innerHTML = `<section><h2>${title}</h2>
+    ${isBoss ? '' : `<div>經驗 ＋${res.xp}${res.ups ? `　<b class="rg">升級 ×${res.ups}</b>` : ''}</div>`}
+    ${(res.titles || []).map(t => `<div class="skill"><div><b class="rg">♜ 稱號「${E.SKILLS[t].title.name}」</b><br>${skillText(t)}</div></div>`).join('')}
+    ${damageStats(res.summary)}
+    <div class="row" style="margin-top:10px">${res.fights.map((f, i) => `<button data-watch="${i}">看第 ${i + 1} 場${f.win ? '' : '（敗）'}</button>`).join('')}<button class="go" id="next">繼續</button></div></section>`;
+  $('result').querySelectorAll('[data-watch]').forEach(b => b.onclick = () => replay(+b.dataset.watch));
+  $('next').onclick = proceed;
+}
+
+function proceed() {
+  if (g.over) { view = 'ending'; render(); renderEnding(); }
+  else if (g.pending) { view = 'levelup'; render(); renderLevelUp(); }
+  else { view = 'home'; render(); }
+  window.scrollTo(0, 0);
+}
+
+function renderLevelUp() {
+  const picks = E.offer(g);
+  const why = p => { const s = E.SKILLS[p.id]; return p.why === 'feat' ? `★ 壯舉：${s.feat}` : p.why === 'adv' ? `◆ 熟練解鎖：整局${E.NEEDS[s.adv.key]}達 ${s.adv.amount}` : p.why === 'exp' ? `來自你的經歷：${E.TAGS[p.tag]}` : '隨機'; };
+  $('levelup').innerHTML = `<section><h2>升級：三選一<span>還有 ${g.pending} 次</span></h2><div class="small muted">目前裝備：${names(g.equipped)}</div>
+    ${picks.map(p => `<button class="choice ${frame(p.id)}" data-pick="${p.id}"><span class="why w-${p.why}">${why(p)}</span><br>${skillText(p.id)}</button>`).join('') || '<div class="muted">已經沒有新技能了。</div>'}
+    <button id="pass" style="margin-top:8px">都不拿</button></section>`;
+  const choose = id => { E.take(g, id); beep(660, .15); proceed(); };
+  $('levelup').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => choose(b.dataset.pick));
+  $('pass').onclick = () => choose(null);
+}
+
+function renderEnding() {
+  $('ending').innerHTML = `<h2>${g.won ? `通關！第 ${g.day} 天擊敗古龍` : '古龍仍然活著'}</h2>
+    <p>Lv ${g.level}・最長連鎖 ×${g.bestChain}・持有技能 ${g.owned.length} 個</p><p class="muted">最後的裝備</p>
+    ${g.equipped.map(id => `<div class="skill ${frame(id)}"><div>${skillText(id)}</div></div>`).join('')}
+    <p>按下方「複製遊玩紀錄」可以把這一局貼給開發者。</p>`;
+}
+
+$('speed').onclick = () => { fast = !fast; $('speed').textContent = fast ? '恢復原速' : '加速 ×4'; };
+$('skip').onclick = () => { clearTimeout(timer); while (shown < replayInfo.f.log.length) line(false); $('log').scrollTop = $('log').scrollHeight; finishReplay(); };
+$('back').onclick = () => { view = 'result'; render(); renderResult(); beepResult(); };
+$('restart').onclick = () => { if (!g.history.length || g.over || confirm('放棄這一局，重新開始？紀錄會清除。')) start(); };
+$('copy').onclick = async () => {
+  const box = $('record');
+  box.value = E.exportText(g);
+  try { await navigator.clipboard.writeText(box.value); box.hidden = true; $('copynote').textContent = `已複製（${g.history.length} 筆紀錄），直接貼到對話即可。`; }
+  catch (e) { box.hidden = false; box.select(); $('copynote').textContent = '無法自動複製，請手動複製下方文字。'; }
+};
+$('feedback').onclick = () => { navigator.clipboard?.writeText('SG-2').then(() => { $('copynote').textContent = '已複製遊戲代號 SG-2。'; }, () => {}); };
+addEventListener('beforeunload', ev => { if (g.history.length && !g.over) ev.preventDefault(); });
+start();
+</script>
+</body>
+</html>
