@@ -1,6 +1,6 @@
-// 重播《腹中諸物》v2 遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
+// 重播《腹中諸物》v2／v3 遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
 const fs = require('fs');
-const E = require('../games/eerie-cultivation/v2/engine.js');
+let E;
 const cellOf = t => '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1);
 
 function parse(line) {
@@ -18,6 +18,7 @@ function action(s, what) {
 }
 function replay(text, skip = () => false) {
   const lines = text.trim().split(/\r?\n/), head = lines[0];
+  E = require(`../games/eerie-cultivation/v${head.match(/EC-(\d)/)?.[1] || 2}/engine.js`);
   let s = E.create(+head.match(/種子 (\d+)/)[1], head.includes('引導'), head.includes('深修'));
   const steps = [];
   for (const line of lines.slice(1)) {

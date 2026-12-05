@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腹中諸物：收成</title>
+<style>
+  :root { color-scheme:dark; --bg:#070505; --fg:#e2d6c0; --muted:#a8978a; --card:#110c0c; --line:#2e1d1c; --blood:#9c201a; --hot:#e0463a; --bile:#8a9a5b; --candle:#c8903f; --flesh:#1c1010; --paper:#c9b687;
+    --serif:"Noto Serif TC","PMingLiU","MingLiU",serif; }
+  * { box-sizing:border-box; }
+  html, body { background:var(--bg); }
+  body { margin:0; color:var(--fg); font:14px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; overflow-x:hidden; }
+  button { font:inherit; color:var(--fg); cursor:pointer; border:1px solid var(--line); background:#170f0f; border-radius:3px; padding:5px 11px; }
+  button:hover:not(:disabled) { border-color:var(--blood); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.on { border-color:var(--hot); box-shadow:0 0 12px #9c201a99, inset 0 0 10px #9c201a55; }
+  button.guide { animation:guide 1.1s ease-in-out infinite; }
+  @keyframes guide { 50% { box-shadow:0 0 0 3px var(--candle), 0 0 18px var(--candle); } }
+  h1 { font:700 20px var(--serif); margin:0; letter-spacing:.35em; color:var(--paper); }
+  h2 { font:700 14px var(--serif); margin:0 0 6px; letter-spacing:.2em; color:var(--paper); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .app { height:100vh; display:grid; grid-template-rows:auto 1fr; gap:8px; padding:8px; position:relative; z-index:1; }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--line); padding:2px 4px 6px; }
+  header .right { margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
+  .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .panel { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:8px 11px; }
+  .grow { flex:1; min-height:60px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .bar { height:9px; background:#000; border:1px solid var(--line); overflow:hidden; margin:2px 0 8px; }
+  .bar i { display:block; height:100%; transition:width .6s; }
+  #pbar i { background:linear-gradient(90deg,#5a4116,var(--candle)); }
+  #hbar i { background:linear-gradient(90deg,#4d1210,#b8a88c); }
+  .months { display:grid; grid-template-columns:repeat(18,1fr); gap:2px; margin:4px 0; }
+  .months span { height:20px; background:#1b1212; font:11px/20px var(--serif); text-align:center; color:var(--muted); }
+  .months .drain { border-bottom:2px solid var(--blood); }
+  .months .evm { color:var(--bile); }
+  .months .rpm { background:#cbbfa6; color:#3a0b09; font-weight:900; }
+  .months .trial { background:var(--blood); color:#f0e2c4; }
+  .months .past { opacity:.3; }
+  .months .now { outline:1px solid var(--paper); opacity:1; }
+  #stage { align-items:center; overflow:auto; }
+  #coach { width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
+  #coach:empty { visibility:hidden; }
+  #body { position:relative; flex:none; width:min(100%, calc(100vh - 222px)); min-width:340px; aspect-ratio:1; container-type:inline-size; }
+  #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #grid { position:absolute; inset:0; }
+  .torso { fill:url(#skin); stroke:#4a2523; stroke-width:2; }
+  .bone { fill:none; stroke:#2f1a19; stroke-width:3; stroke-linecap:round; }
+  #belly { transform-origin:300px 340px; animation:belly 5.5s ease-in-out infinite; }
+  @keyframes belly { 50% { transform:scale(1.018,1.008); } }
+  .vein { fill:none; stroke:#2a1514; stroke-width:3; stroke-linecap:round; transition:stroke .4s; }
+  .vein.live { stroke:#7e201b; stroke-width:5; stroke-dasharray:14 7; animation:flow 2.4s linear infinite; }
+  .vein.bond { stroke:var(--bile); stroke-width:11; stroke-dasharray:6 5; animation:flow .7s linear infinite; }
+  .vein.prey { stroke:var(--hot); stroke-width:9; stroke-dasharray:3 9; animation:flow .9s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset:-42; } }
+  #headeyes .shut { stroke:#6b4540; stroke-width:3; fill:none; } #headeyes .open { opacity:0; fill:#e0463a; }
+  body.lost #headeyes .shut { opacity:0; } body.lost #headeyes .open { opacity:1; animation:blink 3s infinite; transform-box:fill-box; transform-origin:center; }
+  #hand { opacity:0; transition:top .8s, opacity .8s; position:absolute; left:-9%; width:21%; height:13%; pointer-events:none; z-index:2; }
+  #hand.show { opacity:.9; animation:creep 2.6s ease-in-out infinite; }
+  #hand svg { width:100%; height:100%; overflow:visible; }
+  @keyframes creep { 50% { transform:translateX(14%) rotate(3deg); } }
+  .cell { position:absolute; width:15%; height:15%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+    border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
+  .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
+  .cell .g { font:900 6.2cqw/1.05 var(--serif); margin-bottom:1px; color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; }
+  .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
+  .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
+  @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
+  .cell .n { font-size:clamp(9px,2cqw,11px); line-height:1.2; color:var(--muted); }
+  .cell .out { position:absolute; top:6%; right:14%; z-index:1; color:var(--candle); font:700 13px var(--serif); }
+  .cell .cd { white-space:nowrap; font-size:clamp(9px,1.8cqw,10px); line-height:1.2; color:var(--muted); }
+  .cell .pos { position:absolute; top:8%; left:17%; font-size:10px; color:#4d3b37; }
+  .cell.soon { border-color:var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
+  .cell.soon .cd { color:var(--hot); font-weight:700; }
+  .cell.bond { border:2px solid var(--bile); box-shadow:0 0 14px #8a9a5b88; animation:throb 1.2s ease-in-out infinite; }
+  @keyframes throb { 50% { box-shadow:0 0 4px #8a9a5b44; transform:scale(.97); } }
+  .cell.prey { border:2px dashed var(--hot); }
+  .cell.ghost { border:2px dashed var(--candle); } .cell.ghost .g { opacity:.5; }
+  .cell.scar { background:repeating-linear-gradient(45deg,#2b1514,#2b1514 3px,#100808 3px,#100808 9px); }
+  .cell.hit { animation:hit .75s; }
+  .cell.reach { border:2px solid #d8cdb4; box-shadow:0 0 16px #e0463a, inset 0 0 20px #000; }
+  .cell.victim { background:radial-gradient(circle,#5d1511,#150606 76%); }
+  .cell.next { border-style:dotted; border-color:#8a7c68; }
+  .cell.twitch { animation:twitch .5s steps(5); }
+  @keyframes twitch { 25% { transform:translate(2px,-2px) rotate(4deg); } 55% { transform:translate(-3px,1px) rotate(-5deg) scale(1.08); } 80% { transform:translate(1px,2px); } }
+  .cell.fake .g { filter:hue-rotate(150deg) brightness(.8); }
+  /* 活物 */
+  .art { width:58%; height:46%; overflow:visible; flex:none; }
+  .offer .art { width:34px; height:34px; margin-top:4px; }
+  .lid { transform-box:fill-box; transform-origin:center; animation:blink 4.6s infinite; }
+  .lid:nth-of-type(2n) { animation-duration:6.1s; animation-delay:-1.7s; } .lid:nth-of-type(3n) { animation-duration:3.9s; animation-delay:-.6s; }
+  @keyframes blink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.06); } }
+  .pupil { transform:translate(var(--px,0px), var(--py,0px)); transition:transform .12s; }
+  .jaw { transform-box:fill-box; transform-origin:center; animation:chew 2.8s ease-in-out infinite; }
+  @keyframes chew { 0%,55%,100% { transform:scaleY(.62); } 66% { transform:scaleY(1.1); } 74% { transform:scaleY(.6); } 84% { transform:scaleY(1); } }
+  .lick { transform-origin:50px 38px; animation:lick 2.2s ease-in-out infinite; }
+  @keyframes lick { 30% { transform:rotate(22deg) scaleY(1.15); } 70% { transform:rotate(-24deg) scaleY(.9); } }
+  .spin { transform-origin:50px 50px; animation:spin 9s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .blob { transform-box:fill-box; transform-origin:center; animation:blob 2.1s ease-in-out infinite; }
+  .blob:nth-of-type(2) { animation-delay:-.7s; } .blob:nth-of-type(3) { animation-delay:-1.4s; }
+  @keyframes blob { 50% { transform:scale(1.22); } }
+  @keyframes hit { 0% { background:var(--hot); transform:scale(1.12) rotate(-3deg); } 40% { background:#4d100d; transform:scale(.94) rotate(2deg); } }
+  .cell .dying { position:absolute; font:900 7cqw var(--serif); color:var(--hot); animation:die .75s forwards; }
+  @keyframes die { to { transform:translateY(24px) scale(.3) rotate(40deg); opacity:0; } }
+  #say { width:100%; max-width:620px; min-height:84px; text-align:center; font-family:var(--serif); padding:6px; }
+  #say .line { font-size:17px; animation:rise .35s; }
+  #say .bad { color:var(--hot); } #say .good { color:#d9ceb5; } #say .omen { color:var(--bile); } #say .fuse { color:var(--candle); }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
+  .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; background:linear-gradient(100deg,#1d1312,#0f0a0a); }
+  .offer span.g { width:34px; text-align:center; font:900 30px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); }
+  .offer b { font-family:var(--serif); margin-right:8px; letter-spacing:.1em; }
+  .offer small { display:block; color:var(--muted); font-size:12px; line-height:1.5; }
+  .row { display:flex; gap:6px; } .row button { flex:1; }
+  #log div { font-size:12px; border-top:1px solid var(--line); padding:3px 0; color:var(--muted); }
+  #log b { color:var(--fg); }
+  .overlay { position:fixed; inset:0; z-index:10; background:#030202ee; display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .7s; }
+  .overlay[hidden] { display:none; }
+  @keyframes fade { from { opacity:0; } }
+  .card { max-width:560px; max-height:100%; overflow:hidden auto; padding:0 24px; text-align:center; font-family:var(--serif); }
+  .card .big { font:900 84px/1.2 var(--serif); color:var(--paper); text-shadow:0 0 30px var(--hot); animation:breathe 3s infinite; }
+  .card h3 { font:900 28px var(--serif); letter-spacing:.3em; color:var(--paper); margin:8px 0 12px; }
+  .card p { margin:8px 0; font-size:16px; }
+  .choices { display:flex; gap:10px; margin-top:18px; justify-content:center; flex-wrap:wrap; }
+  .choices button { padding:10px 18px; min-width:200px; font-family:var(--serif); }
+  .choices small { display:block; color:var(--muted); font-size:12px; font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
+  #whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
+  #whisper.show { animation:whisper 3.4s; }
+  @keyframes whisper { 30%,60% { opacity:.55; } }
+  body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
+  body.lost .torso { stroke:#a02a22; }
+  @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-1; } #body { width:min(92vw,460px); } #hand { left:-3%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>腹中諸物</h1><span class="muted small">收成</span>
+    <div class="right">
+      <span class="muted small">代號 EC-3 · <span id="mode"></span> · 種子 <span id="seed"></span></span>
+      <button id="codexbtn">異聞錄</button>
+      <button id="help">觀規</button>
+      <button id="sound">聲音：開</button>
+      <button id="copy">複製遊玩紀錄</button>
+      <button id="menu">回山門</button>
+    </div>
+  </header>
+  <main>
+    <div class="col">
+      <div class="panel">
+        <h2>第 <span id="month"></span> 月</h2>
+        <div class="months" id="months"></div>
+        <div class="small muted" id="trialtext"></div>
+      </div>
+      <div class="panel">
+        <div>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
+        <div class="bar" id="pbar"><i></i></div>
+        <div>人性 <b id="human"></b><span class="muted small"> / 12</span> <span class="small" id="humanstate"></span></div>
+        <div class="bar" id="hbar"><i></i></div>
+      </div>
+      <div class="panel grow"><h2>體內紀事</h2><div id="log"></div></div>
+    </div>
+    <div class="col" id="stage">
+      <div id="coach"></div>
+      <div id="body">
+        <svg viewBox="0 0 600 600" aria-hidden="true">
+          <defs><radialGradient id="skin" cx="50%" cy="55%" r="62%"><stop offset="0" stop-color="#2b1413"/><stop offset="1" stop-color="#0e0808"/></radialGradient></defs>
+          <path class="torso" d="M30 578 C40 530 130 522 190 548 C250 520 350 520 410 548 C470 522 560 530 570 578 C470 604 130 604 30 578 Z"/>
+          <g id="belly"><path class="torso" d="M262 100 C262 118 250 126 222 130 C130 144 78 190 62 270 C48 340 30 420 62 470 C84 500 100 470 100 430 C96 500 120 545 190 560 C250 574 350 574 410 560 C480 545 504 500 500 430 C500 470 516 500 538 470 C570 420 552 340 538 270 C522 190 470 144 378 130 C350 126 338 118 338 100 Z"/>
+          <path class="bone" d="M300 130 L300 148 M236 150 Q270 162 292 152 M364 150 Q330 162 308 152"/></g>
+          <path class="torso" d="M300 8 C340 8 356 38 352 70 C348 100 326 116 300 116 C274 116 252 100 248 70 C244 38 260 8 300 8 Z"/>
+          <g id="headeyes"><path class="shut" d="M270 60 q10 7 20 0 M310 60 q10 7 20 0"/><ellipse class="open" cx="280" cy="61" rx="9" ry="6"/><ellipse class="open" cx="320" cy="61" rx="9" ry="6"/><path class="shut" style="opacity:1" d="M284 90 q16 6 32 0"/></g>
+          <g id="veins"></g>
+        </svg>
+        <div id="grid"></div>
+        <div id="hand"><svg viewBox="0 0 120 70"><path fill="#cbbfa6" stroke="#2a1a16" stroke-width="2" d="M-10 22 L40 18 C52 8 64 6 92 4 C104 3 104 13 92 14 L66 18 L108 20 C120 21 120 31 108 31 L68 30 L112 36 C124 38 121 48 110 47 L66 41 L96 52 C106 56 100 66 90 62 L52 50 C44 56 20 54 -10 52 Z"/><path stroke="#7e201b" stroke-width="3" fill="none" d="M96 9 l10 -1 M112 25 l10 1 M113 42 l10 3"/></svg></div>
+      </div>
+      <div id="say"></div>
+    </div>
+    <div class="col">
+      <div class="panel grow">
+        <h2>送到嘴邊的東西</h2>
+        <div id="offers"></div>
+        <div class="row"><button id="gorge">狂吞</button></div>
+        <div class="row" style="margin-top:6px"><button id="rest">靜坐（人性 +2）</button><button id="cut">剜除（人性 −1）</button></div>
+        <p class="small muted" id="hint"></p>
+        <div id="detail" class="small"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="vignette"></div><div id="whisper"></div>
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<script src="engine.js?v=27b3ad70"></script>
+<script>
+const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v3', CODEX = 'eerie-cultivation-v2-codex';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let g = null, sel = null, mode = null, hover = null, busy = false, timers = [], mute = false;
+
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
+const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
+const newSeed = () => (Math.random() * 1e9) >>> 0;
+
+/* ── 活物 ── */
+const eye = (x, y, k) => `<g class="lid"><path d="M${x - 40 * k} ${y} Q${x} ${y - 34 * k} ${x + 40 * k} ${y} Q${x} ${y + 34 * k} ${x - 40 * k} ${y}Z" fill="#e6dcc6" stroke="#8e1f1b" stroke-width="${3 * k + 1}"/><g class="pupil"><circle cx="${x}" cy="${y}" r="${15 * k}" fill="#8e1f1b"/><circle cx="${x}" cy="${y}" r="${7 * k}" fill="#0a0303"/></g></g>`;
+const teeth = (y, d) => [24, 36, 48, 60, 72].map(x => `<path d="M${x - 5} ${y} L${x + 1} ${y + d} L${x + 7} ${y}Z" fill="#e2d6bd"/>`).join('');
+const jaws = y => `<g class="jaw"><path d="M8 ${y} Q50 ${y - 34} 92 ${y} Q50 ${y + 40} 8 ${y}Z" fill="#1a0303" stroke="#a02a22" stroke-width="7"/>${teeth(y - 15, 14)}${teeth(y + 18, -14)}</g>`;
+const ART = {
+  eye: () => eye(50, 50, 1.15),
+  eyes: () => eye(27, 28, .55) + eye(72, 22, .45) + eye(52, 55, .7) + eye(18, 72, .4) + eye(80, 76, .5),
+  mouth: () => jaws(50),
+  face: () => `<ellipse cx="50" cy="50" rx="40" ry="48" fill="#b9a893" stroke="#5a1a16" stroke-width="3"/>${eye(31, 36, .36)}${eye(69, 36, .36)}<g transform="translate(22 48) scale(.56)">${jaws(50)}</g>`,
+  tongue: () => `<g class="lick"><path d="M38 36 C34 62 30 82 46 96 C58 106 72 92 66 80 C58 66 64 52 62 36Z" fill="#b8342b" stroke="#5a0f0c" stroke-width="3"/><path d="M50 40 Q46 66 54 88" stroke="#6e1612" stroke-width="3" fill="none"/></g><path d="M10 34 Q50 8 90 34 Q50 52 10 34Z" fill="#1a0303" stroke="#a02a22" stroke-width="6"/>`,
+  maw: () => `<circle cx="50" cy="50" r="46" fill="#140202" stroke="#a02a22" stroke-width="6"/><g class="spin">${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${i * 360 / 11} 50 50)" d="M43 6 L50 34 L57 6Z" fill="#e2d6bd"/>`).join('')}</g><circle cx="50" cy="50" r="11" fill="#000"/>`,
+  bud: () => '<circle class="blob" cx="38" cy="60" r="24" fill="#8d3b36"/><circle class="blob" cx="66" cy="46" r="19" fill="#a85249"/><circle class="blob" cx="44" cy="28" r="14" fill="#c07166"/>',
+};
+const art = id => ART[id] ? `<svg class="g art" viewBox="0 0 100 100" aria-label="${E.ORGANS[id].name}">${ART[id]()}</svg>` : `<span class="g">${E.ORGANS[id].glyph}</span>`;
+addEventListener('pointermove', e => {
+  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+  document.documentElement.style.setProperty('--px', (x * 20).toFixed(1) + 'px'); document.documentElement.style.setProperty('--py', (y * 14).toFixed(1) + 'px');
+});
+
+/* ── 聲音：全部即時合成 ── */
+let ac = null, master = null, beatTimer = null;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new AudioContext(); master = ac.createGain(); master.gain.value = mute ? 0 : 1; master.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 190; lp.connect(master);
+    const amp = ac.createGain(); amp.gain.value = .05; amp.connect(lp);
+    [55, 55.7, 82.9].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(amp); o.start(); });
+    const lfo = ac.createOscillator(), depth = ac.createGain(); lfo.frequency.value = .09; depth.gain.value = .03; lfo.connect(depth).connect(amp.gain); lfo.start();
+    heartbeat();
+  } catch (e) {}
+}
+function tone(f, dur, vol = .12, type = 'sine', delay = 0, end = f) {
+  if (!ac || mute) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, end), t + dur);
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(v).connect(master); o.start(t); o.stop(t + dur);
+}
+function squelch(dur = .22, vol = .2, freq = 700) {
+  if (!ac || mute) return;
+  const n = (ac.sampleRate * dur) | 0, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * (Math.sin(i / 260) > 0 ? 1 : .25);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime;
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq / 4, t + dur); v.gain.value = vol;
+  s.connect(f).connect(v).connect(master); s.start();
+}
+function heartbeat() {
+  clearTimeout(beatTimer);
+  const h = g && !g.over ? Math.max(0, g.human) : 12;
+  if (g && !g.over && h <= 8) { const v = .08 + (8 - h) * .025; tone(62, .16, v, 'sine', 0, 40); tone(55, .18, v * .7, 'sine', .2, 36); }
+  beatTimer = setTimeout(heartbeat, 650 + h * 110);
+}
+function cue(e) {
+  if (e.kind === 'fuse') { squelch(.7, .3, 1200); tone(98, 1.4, .14, 'sawtooth', .1, 49); tone(740, 1.2, .04, 'sine', .3, 1100); }
+  else if (e.kind === 'eat' || e.kind === 'gorge') { squelch(.25, .25, 800); tone(150, .2, .1, 'triangle', .05, 60); }
+  else if (e.kind === 'bad') { squelch(.18, .18, 1600); tone(220, .5, .05, 'sawtooth', 0, 207); }
+  else if (e.kind === 'omen') { tone(392, 1.1, .07, 'sine'); tone(415, 1.1, .06, 'sine', .04); }
+  else if (e.kind === 'good') { tone(523, .9, .06); tone(784, .9, .035, 'sine', .08); }
+  else tone(120, .12, .06, 'triangle');
+}
+
+/* 每種詭物自己的聲音 */
+function formant(f0, f1, f2, dur, vol, delay = 0) {
+  if (!ac || mute) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .82, t + dur);
+  f.type = 'bandpass'; f.Q.value = 7; f.frequency.setValueAtTime(f1, t); f.frequency.linearRampToValueAtTime(f2, t + dur * .6); f.frequency.linearRampToValueAtTime(f1, t + dur);
+  v.gain.setValueAtTime(.001, t); v.gain.linearRampToValueAtTime(vol, t + dur * .25); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + dur);
+}
+const wetClick = (v, d = 0) => { tone(1500, .05, v, 'sine', d, 300); tone(420, .07, v, 'sine', d + .06, 130); };
+const VOICE = {
+  eye: v => wetClick(v), eyes: v => [0, .11, .19, .34].forEach(d => wetClick(v * .8, d)),
+  mouth: v => [0, .22, .4].forEach(d => formant(105, 350, 1100, .2, v * 3, d)),
+  face: v => { formant(250, 700, 1300, .45, v * 3); formant(250, 600, 900, .7, v * 3, .5); },
+  tongue: v => { squelch(.35, v * 3, 500); tone(90, .35, v, 'triangle', .1, 210); },
+  maw: v => { formant(48, 200, 420, .9, v * 5); squelch(.3, v * 2, 300); },
+  bud: v => { squelch(.12, v * 2.5, 900); tone(180, .15, v, 'sine', .1, 320); },
+  demon: v => { formant(70, 1700, 2600, .8, v * 2.4); squelch(.6, v, 3200); },
+  bone: v => { tone(660, 1.4, v * .6); tone(663, 1.4, v * .6); },
+  idol: v => { tone(330, 1.2, v * .6); tone(349, 1.2, v * .6); formant(150, 500, 800, .5, v * 2, .2); },
+  keep: v => { tone(880, .6, v * .5); tone(784, .8, v * .45, 'sine', .35); },
+  self: v => { tone(523, .8, v * .5); tone(527, .8, v * .5, 'sine', .3); },
+  embryo: v => { tone(70, .14, v * 1.6); tone(70, .14, v, 'sine', .18); },
+  ghost: v => { formant(520, 900, 1500, .6, v * 2); },
+  elder: v => formant(82, 420, 620, 1, v * 3.4), corpse: v => { tone(60, .5, v * 1.5, 'sine', 0, 110); },
+};
+const voice = (id, v = .05) => VOICE[id] && VOICE[id](v);
+let lastVoice = 0;
+// 腹中的東西偶爾自己動一下
+setInterval(() => {
+  if (!g || g.over || busy || document.hidden || !$('overlay').hidden) return;
+  const list = g.cells.map((o, i) => (o && VOICE[o.id] ? i : -1)).filter(i => i >= 0);
+  if (!list.length || Math.random() > .75) return;
+  const i = list[(Math.random() * list.length) | 0], b = $('grid').children[i];
+  b.classList.add('twitch'); setTimeout(() => b.classList.remove('twitch'), 520); voice(g.cells[i].id, .03);
+}, 5200);
+
+/* ── 低語 ── */
+const WHISPERS = ['張嘴', '還餓', '你是誰', '種下去', '娘在這裡', '別回頭', '再吃一個', '我們是你'];
+setInterval(() => {
+  if (!g || g.over || g.human > 7 || !$('overlay').hidden || Math.random() > (12 - g.human) / 14) return;
+  const w = $('whisper'); w.textContent = WHISPERS[(Math.random() * WHISPERS.length) | 0];
+  w.style.left = (Math.random() < .5 ? 2 + Math.random() * 18 : 74 + Math.random() * 20) + 'vw'; w.style.top = 12 + Math.random() * 55 + 'vh';
+  w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+}, 4200);
+
+/* ── 引導 ── */
+const guideStep = () => (g && g.tutorial && !g.over && !g.event ? { 1: { offer: 0, cell: 5 }, 2: { offer: 0, cell: 6 } }[g.month] : null);
+function coachText() {
+  if (!g || !g.tutorial || g.over) return '';
+  return {
+    1: '師父：「徒兒，張嘴。」　點右邊發亮的<b>鬼眼</b>，再點發亮的那一格。鬼眼喜歡周圍空著。',
+    2: '師父：「一個太寂寞了。」　把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。',
+    3: '它們纏住了。這次運轉後會長成別的東西。本月隨你：<b>娘的髮簪</b>要放在空曠處，才能幫你記住自己是誰。',
+    4: '異事會自己找上門，不答不行。之後照舊挑一件事做：吞食、靜坐或剜除。',
+    5: '左上角的紅格是<b>天劫</b>。下個月結束時修為要達標。餓急了可以按<b>狂吞</b>，同一個月多吞一口。',
+    6: '今夜雷劫。把滑鼠停在空格上，能看出這一步之後修為夠不夠。',
+    7: '你撐過來了。從現在起，更凶的東西會送上門；下個月開始，道行會慢慢啃掉你的人性。',
+  }[g.month] || '';
+}
+
+/* ── 流程 ── */
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function begin(seed, tutorial, deep) { clearTimers(); busy = false; g = E.create(seed, tutorial, deep); sel = mode = hover = null; store.set(SAVE, g); hide(); $('say').innerHTML = '<div class="line muted">丹田裡很黑，也很安靜。</div>'; render(); }
+
+function act(a) {
+  if (busy || !g || !E.legal(g, a)) return;
+  const old = g.cells;
+  g = E.step(g, a); store.set(SAVE, g);
+  sel = hover = null; mode = null;
+  const fresh = g.last.events.filter(e => e.fused && !codex.includes(e.fused)).map(e => e.fused);
+  if (fresh.length) { codex.push(...fresh); store.set(CODEX, codex); }
+  hide(); play(old, fresh);
+}
+
+function play(old, fresh) {
+  const events = g.last.events.slice(); busy = true; render();
+  const total = `<div class="small muted">修為 <span class="gain">${signed(g.last.dp)}</span>　人性 <span class="${g.last.dh < 0 ? 'down' : 'up'}">${signed(g.last.dh)}</span></div>`;
+  const lines = [];
+  const show = e => {
+    lines.push(e); cue(e);
+    const who = e.cell !== undefined && (g.cells[e.cell] || old[e.cell]);
+    if (who) voice(who.id, .06);
+    if (e.row !== undefined) { const h = $('hand'); h.style.top = (ROW_Y[e.row] / 6 - 6.5) + '%'; h.className = 'show'; }
+    $('say').innerHTML = lines.slice(-3).map((x, k, a) => `<div class="line ${x.kind || ''}" style="opacity:${(k + 4 - a.length) / 3}">${x.text}</div>`).join('');
+    if (e.cell === undefined) return;
+    const b = $('grid').children[e.cell];
+    b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    if (old[e.cell] && E.isOrgan(old[e.cell]) && !g.cells[e.cell]) { const s = document.createElement('span'); s.className = 'dying'; s.textContent = E.ORGANS[old[e.cell].id].glyph; b.appendChild(s); setTimeout(() => s.remove(), 800); }
+  };
+  const done = () => {
+    clearTimers(); busy = false;
+    $('say').insertAdjacentHTML('beforeend', total); render();
+    if (fresh.length) reveal(fresh); else next();
+  };
+  if (still) { events.forEach(show); return done(); }
+  let t = 0;
+  events.forEach(e => { timers.push(setTimeout(() => show(e), t)); t += e.kind === 'fuse' ? 1100 : 520; });
+  timers.push(setTimeout(done, t + 100));
+  play.skip = () => { clearTimers(); events.slice(lines.length).forEach(show); done(); };
+}
+
+function next() { if (g.over) ending(); else if (g.event) showEvent(); }
+
+function overlay(html) { $('card').innerHTML = html; $('overlay').hidden = false; $('overlay').style.animation = 'none'; void $('overlay').offsetWidth; $('overlay').style.animation = ''; }
+function hide() { $('overlay').hidden = true; }
+function choices(list) {
+  const box = document.createElement('div'); box.className = 'choices';
+  list.forEach(([title, sub, fn]) => { const b = document.createElement('button'); b.innerHTML = title + (sub ? `<small>${sub}</small>` : ''); b.onclick = () => { audio(); fn(); }; box.appendChild(b); });
+  $('card').appendChild(box);
+}
+
+function reveal(list) {
+  const id = list.shift(), o = E.ORGANS[id];
+  overlay(`<div class="big">${o.glyph}</div><h3>${o.name}</h3><p>它不是你吞下的任何一樣東西。</p><p class="small muted">${o.text}　（已記入異聞錄）</p>`);
+  choices([['看著它', '', () => { hide(); if (list.length) reveal(list); else next(); }]]);
+}
+
+function showEvent() {
+  const e = E.EVENTS[g.event]; cue({ kind: 'omen' });
+  overlay(`<p class="small muted">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p>${e.text}</p><p class="small muted">修為 ${g.power}　人性 ${g.human}</p>`);
+  choices(['a', 'b'].map(k => [e[k][0], e[k][1], () => act({ type: 'event', pick: k })]));
+}
+
+function ending() {
+  const t = {
+    beast: ['化', '化詭', '人性歸零。你仍在打坐，嘴角一直咧到耳根。師父很滿意。'],
+    thunder: ['劫', '身死劫下', '修為不足。劫雷把你和腹中諸物一起劈進了土裡。來年那裡長出了點什麼。'],
+    heart: ['心', '心魔反噬', '修為夠了，可是劫問你是誰，你答不上來。'],
+    host: ['空', '腹中空虛', '萬身劫要一具住滿了東西的身子。你太空了。'],
+    human: ['人', '飛升 · 仍為人', '三劫已過。你還記得娘梳頭的樣子。天門外，你回頭看了一眼那座觀。'],
+    half: ['半', '半人半詭', '你上去了。有些部分是你，有些部分正替你說話。'],
+    husk: ['仙', '仙形詭心', '天門開了。走進去的東西，長得很像你。'],
+  }[g.over.why];
+  cue({ kind: g.over.win ? 'omen' : 'fuse' });
+  overlay(`<div class="big">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p><p class="small muted">${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞 ${codex.length}/${E.RECIPES.length}</p>`);
+  choices([['回看丹田', '', hide], ['重來同一局', '', () => begin(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+}
+
+function title() {
+  clearTimers(); busy = false;
+  const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.need && !saved.over;
+  overlay(`<div class="big">觀</div><h3>腹中諸物</h3>
+    <p>山上只有一座觀、一個師父，和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
+    <p class="small muted">吞下的東西會在你體內活著，挨在一起還會長成別的。撐過三次天劫，別讓人性歸零。<br>養肥了，師父會來收。</p>`);
+  const list = [['拜入觀中', '有引導的第一局（淺修）', () => begin(newSeed(), true, false)], ['淺修', '門檻較低', () => begin(newSeed(), false, false)], ['深修', '門檻高，需要提早佈局', () => begin(newSeed(), false, true)]];
+  if (ok) list.unshift(['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }]);
+  choices(list);
+}
+
+function showCodex() {
+  const rows = E.RECIPES.map(([a, b, r]) => codex.includes(r)
+    ? `<p><b>${E.ORGANS[r].name}</b> ＝ ${E.ORGANS[a].name}＋${E.ORGANS[b].name}<br><span class="small muted">${E.ORGANS[r].text}</span></p>`
+    : `<p class="muted">？？？ ＝ ${codex.length ? E.ORGANS[a].name + '＋……' : '……'}</p>`).join('');
+  overlay(`<h3>異聞錄</h3>${rows}<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。</p>`);
+  choices([['合上', '', () => { hide(); if (g && !busy) next(); }]]);
+}
+
+function showHelp() {
+  overlay(`<h3>觀規</h3>
+  <p>每月做一件事：<b>吞食</b>（放進空格）、<b>靜坐</b>、<b>剜除</b>。之後腹中諸物一起運轉。</p>
+  <p>第 14、16、17 月<b>師父收成</b>：摘走指定那一排最晚吞下的東西；那排是空的就扣 3 人性。他吞到心魔、屍丹或前人會受傷，最後一劫門檻 −40。</p>
+  <p><b>狂吞</b>：同一個月先多吞一口，額外扣 2 人性。</p>
+  <p>第 6、12、18 月末有天劫。第 4、9、15 月有異事。月份格的紅底線表示該月道行侵蝕，人性 −1。</p>
+  <p>人性 4 以下為<b>失守</b>：修為產出多兩成，但最能幹的那件會自己爬動。歸零即化詭。</p>
+  <p class="small muted">格子紅光：下次運轉會發動。紅虛線：長舌的獵物。綠光：兩件東西纏住了。<br>同一種子、同一難度，每月送上門的東西固定。</p>`);
+  choices([['知道了', '', () => { hide(); if (g && !busy) next(); }]]);
+}
+
+/* ── 畫面 ── */
+function pending() {
+  if (!g || g.over || g.event || busy) return null;
+  if (hover === 'rest') return { type: 'rest' };
+  if (typeof hover !== 'number') return null;
+  if (mode === 'cut') return E.isOrgan(g.cells[hover]) ? { type: 'cut', cell: hover } : null;
+  if (sel !== null && !g.cells[hover]) return { type: mode === 'gorge' ? 'gorge' : 'eat', offer: sel, cell: hover };
+  return null;
+}
+
+function describe(a) {
+  const t = E.step(g, a), l = t.last, trial = g.trials[g.month] && a.type !== 'gorge';
+  const hidden = l.events.some(e => e.fused && !codex.includes(e.fused));
+  const warn = [];
+  const taken = l.events.find(e => e.row !== undefined);
+  if (taken) warn.push(`<span class="down">${taken.cell === undefined ? '師父會摸個空' : taken.text.replace('師父伸手進來，摘走了', '師父會摘走')}</span>`);
+  if (l.events.some(e => e.other !== undefined)) warn.push('<span style="color:var(--bile)">有東西會纏在一起</span>');
+  if (l.events.some(e => e.fused)) warn.push(`<span style="color:var(--candle)">會長成${hidden ? '你沒見過的東西' : '新的東西'}</span>`);
+  if (t.over && !t.over.win) warn.push('<span class="down">這一步之後，你會死</span>');
+  else if (trial) warn.push('<span class="up">撐得過本月天劫</span>');
+  return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${hidden ? '？' : signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${hidden ? '？' : signed(l.dh)}</span></div><div>${warn.join('　')}</div>`;
+}
+
+const ROW_Y = [185, 285, 385, 485], ROW_W = [102, 118, 120, 106], BEND = [8, 2, -2, -8];
+const spot = i => { const r = (i / 4) | 0, c = i % 4; return [300 + (c - 1.5) * ROW_W[r], ROW_Y[r] + (c === 0 || c === 3 ? BEND[r] : 0)]; };
+const veins = [];
+for (let i = 0; i < 16; i++) for (const j of E.neighbors(i)) if (j > i) {
+  const [x1, y1] = spot(i), [x2, y2] = spot(j), k = ((i * 7 + j) % 5 - 2) * 9, p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', `M${x1} ${y1} Q${(x1 + x2) / 2 + (y1 === y2 ? 0 : k)} ${(y1 + y2) / 2 + (y1 === y2 ? k : 0)} ${x2} ${y2}`);
+  $('veins').appendChild(p); veins.push([i, j, p]);
+}
+
+function renderGrid() {
+  const grid = $('grid');
+  if (!grid.children.length) for (let i = 0; i < 16; i++) {
+    const b = document.createElement('button');
+    const [x, y] = spot(i); b.style.left = (x / 6 - 7.5) + '%'; b.style.top = (y / 6 - 7.5) + '%';
+    b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; renderGrid(); renderSay(); if (g.cells[i] && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, .045); } };
+    b.onmouseleave = () => { if (busy) return; hover = null; delete grid.dataset.armed; renderGrid(); renderSay(); };
+    b.onclick = ev => {
+      ev.stopPropagation(); audio();
+      if (busy) return play.skip();
+      if (!g || g.over || g.event) return;
+      hover = i;
+      const a = pending(), guide = guideStep();
+      if (!a || (guide && (a.type !== 'eat' || a.offer !== guide.offer || a.cell !== guide.cell))) { renderGrid(); renderSay(); return; }
+      // 觸控裝置沒有滑入，第一次點先預覽
+      if (matchMedia('(hover: none)').matches && grid.dataset.armed !== String(i)) { grid.dataset.armed = i; renderGrid(); renderSay(); return; }
+      delete grid.dataset.armed; act(a);
+    };
+    grid.appendChild(b);
+  }
+  const a = pending(), cells = g.cells.map(o => o && { ...o });
+  if (a && (a.type === 'eat' || a.type === 'gorge')) cells[a.cell] = { id: E.offers(g)[a.offer], age: 0, eaten: 0, boost: 0, born: 1e9 };
+  const out = E.outputs(cells), prey = new Set(), bond = new Set(), guide = guideStep();
+  const preyLinks = new Set(), bondLinks = new Set(), link = (i, j) => Math.min(i, j) + '-' + Math.max(i, j);
+  cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) { prey.add(j); preyLinks.add(link(i, j)); } } });
+  E.pairs(cells).forEach(([i, j]) => { bond.add(i); bond.add(j); bondLinks.add(link(i, j)); });
+  veins.forEach(([i, j, p]) => p.setAttribute('class', 'vein' + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : '')));
+  const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
+  const hand = $('hand'), handRow = reach !== undefined ? reach : nextReach;
+  hand.className = reach !== undefined ? 'show' : '';
+  if (handRow !== undefined) hand.style.top = (ROW_Y[handRow] / 6 - 6.5) + '%';
+  cells.forEach((o, i) => {
+    const b = grid.children[i];
+    let cls = 'cell', html = `<span class="pos">${E.at(i)}</span>`;
+    if (o && o.id === 'scar') { cls += ' scar'; html += '<span class="cd">疤</span>'; }
+    else if (o) {
+      const d = E.ORGANS[o.id];
+      const fake = o.id === 'keep' && E.fakeKeep(cells, i);
+      html += `<span class="out">+${out[i]}</span>${art(o.id)}<span class="n">${fake ? '另一支簪' : d.name}</span>`;
+      if (fake) cls += ' fake';
+      if (d.fused) cls += ' fused';
+      if (d.every) { const left = d.every - (o.age % d.every); html += `<span class="cd">${left === 1 ? '即將' : left - 1 + ' 月後'}${fake ? '作祟' : d.verb}</span>`; if (left === 1 && !g.over) cls += ' soon'; }
+    }
+    if (bond.has(i)) cls += ' bond';
+    if (reach === ((i / 4) | 0)) cls += ' reach'; else if (nextReach === ((i / 4) | 0)) cls += ' next';
+    if (i === victim) cls += ' victim';
+    if (prey.has(i)) cls += ' prey';
+    if (a && a.cell === i && a.type !== 'cut') cls += ' ghost';
+    if (guide && guide.cell === i && sel === guide.offer) cls += ' guide';
+    if (b.classList.contains('hit')) cls += ' hit';
+    if (b.classList.contains('twitch')) cls += ' twitch';
+    if (b.className !== cls) b.className = cls;
+    if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+  });
+  const o = typeof hover === 'number' && g.cells[hover];
+  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${E.ORGANS[o.id].text}` : '';
+}
+
+function renderSay() {
+  if (busy || !g) return;
+  const a = pending();
+  if (a) $('say').innerHTML = describe(a);
+  else if (sel !== null) $('say').innerHTML = '<div class="line muted">把它放到哪裡？停在空格上看看。</div>';
+  else if (mode === 'cut') $('say').innerHTML = '<div class="line muted">剜哪一個？</div>';
+}
+
+function render() {
+  if (!g) return;
+  $('seed').textContent = g.seed; $('mode').textContent = g.deep ? '深修' : '淺修';
+  $('month').textContent = `${g.month} / 18`;
+  $('months').innerHTML = Array.from({ length: 18 }, (_, k) => { const m = k + 1, tr = g.trials[m], ev = g.events[m], rp = g.reap[m] !== undefined; return `<span title="第 ${m} 月${tr ? '：' + E.TRIALS[tr].name : ev ? '：異事' : rp ? '：師父收成' : ''}" class="${E.drain(m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
+  const nm = E.nextTrial(g.month), need = g.need[nm], tr = E.TRIALS[g.trials[nm]];
+  $('trialtext').innerHTML = E.TRIAL_MONTHS.map(m => `<div style="${m === nm ? 'color:var(--fg)' : 'opacity:.55'}">第 ${m} 月 <b>${E.TRIALS[g.trials[m]].name}</b> ${g.need[m]}${m === nm ? '：' + tr.text : ''}</div>`).join('');
+  $('power').textContent = g.power;
+  $('need').textContent = `／ ${need}（還有 ${Math.max(0, nm - g.month + (g.over ? 0 : 1))} 次運轉）`;
+  $('pbar').firstChild.style.width = Math.min(100, 100 * g.power / need) + '%';
+  $('human').textContent = g.human;
+  const lost = g.human <= E.LOST;
+  $('humanstate').innerHTML = lost ? '<span class="down">失守：產出 +20%，詭物會自己爬</span>' : g.human <= 7 ? '<span class="muted">耳邊有聲音</span>' : '';
+  $('hbar').firstChild.style.width = Math.max(0, 100 * g.human / 12) + '%';
+  document.body.classList.toggle('lost', lost);
+  $('vignette').style.boxShadow = `inset 0 0 ${60 + (12 - g.human) * 12}px ${(12 - g.human) * 2}px ${lost ? '#4a0502cc' : '#000d'}`;
+  const idle = !busy && !g.over && !g.event, guide = guideStep();
+  const box = $('offers'); box.innerHTML = '';
+  if (!g.over) E.offers(g).forEach((id, k) => {
+    const o = E.ORGANS[id], b = document.createElement('button');
+    b.className = 'offer' + (sel === k ? ' on' : '') + (guide && guide.offer === k && sel !== k ? ' guide' : '');
+    b.disabled = !idle || g.gorged === k || (!!guide && guide.offer !== k);
+    b.innerHTML = `${art(id)}<span><b>${o.name}</b><span class="${o.cost ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : o.cost || mode === 'gorge' ? '人性 −' + (o.cost + (mode === 'gorge' ? 2 : 0)) : '無代價'}</span><small>${o.text}</small></span>`;
+    b.onclick = () => { audio(); sel = sel === k ? null : k; if (mode === 'cut') mode = null; render(); };
+    box.appendChild(b);
+  });
+  $('gorge').disabled = !idle || !!guide || g.gorged !== null;
+  $('gorge').className = mode === 'gorge' ? 'on' : '';
+  $('gorge').textContent = g.gorged !== null ? '本月已狂吞' : mode === 'gorge' ? '狂吞中：下一口額外 −2 人性' : '狂吞（本月多吞一口，額外 −2）';
+  $('rest').disabled = !idle || !!guide;
+  $('cut').disabled = !idle || !!guide || !g.cells.some(E.isOrgan);
+  $('cut').className = mode === 'cut' ? 'on' : '';
+  $('hint').textContent = '吞食：先點一樣東西，再點空格。';
+  const reach = g.over ? undefined : g.reap[g.month];
+  $('coach').innerHTML = reach !== undefined ? `<b class="down">師父的手伸向${'甲乙丙丁'[reach]}排。</b>本月運轉後，他摘走那一排<b>最晚吞下或長出</b>的東西（亮紅底的那件）。排是空的，他扯你的腸子。有些東西他吞了會吐血。`
+    : g.reap[g.month + 1] !== undefined && !g.over ? `下個月，師父要來收成<b>${'甲乙丙丁'[g.reap[g.month + 1]]}排</b>（虛線）。` : coachText();
+  $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
+  renderGrid(); renderSay();
+}
+
+function record() {
+  const head = `腹中諸物 EC-3　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
+  const rows = g.history.map(h => {
+    const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
+    const what = a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : '靜坐';
+    return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${h.events.join('；')}`;
+  });
+  return [head, ...rows].join('\n');
+}
+
+$('gorge').onclick = () => { audio(); mode = mode === 'gorge' ? null : 'gorge'; render(); };
+$('cut').onclick = () => { audio(); mode = mode === 'cut' ? null : 'cut'; sel = null; render(); };
+$('rest').onclick = ev => { audio(); ev.stopPropagation(); hover = null; act({ type: 'rest' }); };
+$('rest').onmouseenter = () => { if (!busy) { hover = 'rest'; renderSay(); } };
+$('rest').onmouseleave = () => { if (!busy) { hover = null; renderSay(); } };
+$('sound').onclick = () => { mute = !mute; audio(); if (master) master.gain.value = mute ? 0 : 1; $('sound').textContent = '聲音：' + (mute ? '關' : '開'); };
+$('codexbtn').onclick = () => { if (!busy) showCodex(); };
+$('help').onclick = () => { if (!busy) showHelp(); };
+$('menu').onclick = title;
+$('copy').onclick = () => g && navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; setTimeout(() => { $('copy').textContent = '複製遊玩紀錄'; }, 1500); }, () => {});
+// 運轉中點中間區域可快轉
+$('stage').addEventListener('click', () => { if (busy) play.skip(); });
+
+title();
+</script>
+</body>
+</html>
