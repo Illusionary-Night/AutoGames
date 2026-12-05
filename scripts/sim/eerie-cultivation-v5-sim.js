@@ -1,0 +1,92 @@
+// 腹中諸物 v5 模擬。用法：node scripts/sim/eerie-cultivation-v5-sim.js [局數] [起始種子] [deep]
+// 模擬玩家只是代理指標，不代表好不好玩。
+// v5 看結果前定義的標準：
+//  A. 淺修「眼前」25–60%、「前瞻」≥ 85%、固定規則 ≤ 20%
+//  B. 深修「前瞻」通關 35–60%（比 v4 的 74% 明顯難）
+//  C. 深修前瞻在第 16 月開始時的人性中位數 ≤ 6（後期有壓力）
+//  D. 前瞻玩家 150 局中，16 組糾纏至少出現過 10 組
+// 以下為 v4 的舊標準，保留作對照：
+//  1. 淺修「眼前」通關 25–60%、「前瞻」≥ 85%、「無腦規則」≤ 20%
+//  2. 深修「前瞻」通關 50–85%
+//  3. 前瞻的靜坐中，有哄睡一件的占 ≥ 30%（哄睡是有人要用的選項）
+//  4. 前瞻在收成月把東西放進被盯上的那一排（餵餌）≥ 30%
+// 另外回報（無門檻）：第 10 月起靜坐占行動比例、紙替身應劫的局數
+const E = require('../../games/eerie-cultivation/v5/engine.js');
+const N = +process.argv[2] || 100, BASE = +process.argv[3] || 1000, DEEP = process.argv[4] === 'deep';
+
+function actions(s) {
+  if (s.event) return [{ type: 'event', pick: 'a' }, { type: 'event', pick: 'b' }];
+  const list = [{ type: 'rest' }], offers = E.offers(s);
+  s.cells.forEach((o, cell) => {
+    if (E.isOrgan(o)) list.push({ type: 'cut', cell }, { type: 'rest', sleep: cell });
+    else if (!o) offers.forEach((id, offer) => {
+      if (offer === s.gorged) return;
+      list.push({ type: 'eat', offer, cell });
+      if (s.gorged === null) list.push({ type: 'gorge', offer, cell });
+    });
+  });
+  return list;
+}
+
+function score(s, a, depth) {
+  let t = E.step(s, a);
+  // 狂吞與異事不推進月份：補一次原地運轉再比較
+  if (a.type === 'gorge' || a.type === 'event') t = t.over ? t : E.step(t, { type: 'wait' });
+  for (let d = 0; d < depth && !t.over; d++) t = E.step(t, { type: 'wait' });
+  if (t.over && !t.over.win) return -1e6 + t.power;
+  const nm = E.nextTrial(t.month), kind = t.trials[nm], h = t.human;
+  let v = t.power - (h < 6 ? (6 - h) ** 2 * 4 : 0) + h * 2 - (t.need[nm] - s.need[nm] || 0);
+  if (kind === 'host') v += Math.min(6, t.cells.filter(E.isOrgan).length) * 6;
+  return v;
+}
+
+function best(s, depth, filter) {
+  let pick = null, top = -Infinity;
+  for (const a of actions(s)) {
+    if (filter && !filter(a)) continue;
+    const v = score(s, a, depth);
+    if (v > top) { top = v; pick = a; }
+  }
+  return pick;
+}
+
+const bots = {
+  '亂下': (s, r) => { const l = actions(s); return l[(r() * l.length) | 0]; },
+  '眼前': s => best(s, 0),
+  '無腦規則': s => {
+    if (s.event) return { type: 'event', pick: 'b' };
+    const free = s.cells.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+    if (s.human <= 5 || !free.length) return { type: 'rest' };
+    return { type: 'eat', offer: 0, cell: free[(free.length / 2) | 0] };
+  },
+  '前瞻': s => best(s, 4),
+  '前瞻・不狂吞': s => best(s, 4, a => a.type !== 'gorge'),
+};
+
+for (const [name, bot] of Object.entries(bots)) {
+  const h16 = []; let rests = 0, slept = 0, late = 0, lateRest = 0, proxies = 0; let reach18 = 0, open = 0, reaps = 0, fed = 0; let wins = 0, gorges = 0, fuses = 0, lost = 0; const why = {}, power = { 6: [], 12: [], 18: [] }, kinds = {};
+  for (let g = 0; g < N; g++) {
+    let s = E.create(BASE + g, false, DEEP); const r = E.rng(BASE * 7 + g); let low = false;
+    while (!s.over) {
+      const m = s.month, a = bot(s, r);
+      if (m === 16 && !s.event && a.type !== 'gorge') h16.push(s.human);
+      if (m === 18 && !s.event && a.type !== 'gorge') { const res = actions(s).filter(x => x.type !== 'gorge').map(x => { const t = E.step(s, x); return !!(t.over && t.over.win); }); reach18++; if (res.includes(true) && res.includes(false)) open++; }
+      if (s.reap[m] !== undefined && !s.event && a.type !== 'gorge') { reaps++; if (a.type === 'eat' && ((a.cell / 4) | 0) === s.reap[m]) fed++; }
+      s = E.step(s, a);
+      if (a.type === 'rest') { rests++; if (a.sleep !== undefined) slept++; }
+      if (m >= 10 && a.type !== 'gorge' && a.type !== 'event') { late++; if (a.type === 'rest') lateRest++; }
+      if (s.last.events.some(e => e.proxy)) proxies++;
+      if (a.type === 'gorge') gorges++;
+      s.last.events.forEach(e => { if (e.fused) { fuses++; kinds[e.fused] = (kinds[e.fused] || 0) + 1; } });
+      if (s.human <= E.LOST) low = true;
+      if (a.type !== 'gorge' && a.type !== 'event' && power[m]) power[m].push(s.power);
+    }
+    why[s.over.why] = (why[s.over.why] || 0) + 1; if (s.over.win) wins++; if (low) lost++;
+  }
+  const mid = a => (a.length ? a.sort((x, y) => x - y)[a.length >> 1] : '-');
+  console.log(`${name}：勝 ${(100 * wins / N).toFixed(0)}%　${JSON.stringify(why)}`);
+  console.log(`  第16月人性中位 ${h16.length ? h16.sort((x, y) => x - y)[h16.length >> 1] : '-'}　糾纏種類 ${Object.keys(kinds).length}`);
+  console.log(`  第18月勝負未定 ${reach18 ? (100 * open / reach18).toFixed(0) : '-'}%　收成月餵餌 ${reaps ? (100 * fed / reaps).toFixed(0) : '-'}%`);
+  console.log(`  靜坐中哄睡 ${rests ? (100 * slept / rests).toFixed(0) : '-'}%　第10月起靜坐 ${late ? (100 * lateRest / late).toFixed(0) : '-'}%　應劫 ${proxies} 次`);
+  console.log(`  天劫月修為中位 ${mid(power[6])}/${mid(power[12])}/${mid(power[18])}　每局狂吞 ${(gorges / N).toFixed(1)}　糾纏 ${(fuses / N).toFixed(1)} ${JSON.stringify(kinds)}　曾失守 ${(100 * lost / N).toFixed(0)}%`);
+}
