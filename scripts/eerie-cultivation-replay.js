@@ -19,7 +19,7 @@ function action(s, what) {
 }
 function replay(text, skip = () => false) {
   const lines = text.trim().split(/\r?\n/), head = lines[0];
-  E = require(`../games/eerie-cultivation/v${head.match(/EC-(\d)/)?.[1] || 2}/engine.js`);
+  E = require(`../games/eerie-cultivation/v${head.match(/EC-(\d+)/)?.[1] || 2}/engine.js`);
   let s = E.create(+head.match(/種子 (\d+)/)[1], head.includes('引導'), head.includes('深修'));
   const steps = [];
   for (const line of lines.slice(1)) {
