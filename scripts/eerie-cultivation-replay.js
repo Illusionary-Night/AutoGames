@@ -1,0 +1,40 @@
+// 重播《腹中諸物》v2 遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
+const fs = require('fs');
+const E = require('../games/eerie-cultivation/v2/engine.js');
+const cellOf = t => '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1);
+
+function parse(line) {
+  const m = line.match(/^M(\d+) \[[^\]]*\] (.+?) → 修為(\d+) 人性(\d+)/);
+  if (!m) return null;
+  return { month: +m[1], what: m[2], power: +m[3], human: +m[4] };
+}
+function action(s, what) {
+  let m;
+  if (what === '靜坐') return { type: 'rest' };
+  if ((m = what.match(/^剜 (..)$/))) return { type: 'cut', cell: cellOf(m[1]) };
+  if ((m = what.match(/^異事 .+→(.+)$/))) return { type: 'event', pick: E.EVENTS[s.event].a[0] === m[1] ? 'a' : 'b' };
+  m = what.match(/^(狂吞|吞) (.+) @(..)$/);
+  return { type: m[1] === '狂吞' ? 'gorge' : 'eat', offer: E.offers(s).findIndex(id => E.ORGANS[id].name === m[2]), cell: cellOf(m[3]) };
+}
+function replay(text, skip = () => false) {
+  const lines = text.trim().split(/\r?\n/), head = lines[0];
+  let s = E.create(+head.match(/種子 (\d+)/)[1], head.includes('引導'), head.includes('深修'));
+  const steps = [];
+  for (const line of lines.slice(1)) {
+    const rec = parse(line);
+    if (!rec || s.over) continue;
+    const a = action(s, rec.what);
+    if (skip(rec, a)) continue;
+    if (!E.legal(s, a)) { steps.push({ rec, illegal: true }); break; }
+    s = E.step(s, a);
+    steps.push({ rec, a, s });
+  }
+  return { s, steps };
+}
+module.exports = { replay };
+if (require.main === module) {
+  const { s, steps } = replay(fs.readFileSync(process.argv[2], 'utf8'));
+  const bad = steps.filter(x => x.illegal || x.s.power !== x.rec.power || x.s.human !== x.rec.human);
+  console.log(`重播 ${steps.length} 步，不一致 ${bad.length} 步；結果 ${s.over ? s.over.why : '進行中'}　修為 ${s.power}　人性 ${s.human}`);
+  bad.slice(0, 3).forEach(x => console.log(x.rec, x.s && [x.s.power, x.s.human]));
+}
