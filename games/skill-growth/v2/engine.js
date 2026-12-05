@@ -1,6 +1,6 @@
 // 經歷成技 v2（地圖練級）：規則引擎（遊戲畫面與模擬器共用）
 (function (root) {
-  const SLOTS = 5, DAYS = 30, PACK = 3, REST = 0.35, TURN_CAP = 30, CHAIN_CAP = 40, BASE_HP = 50, HP_PER_LEVEL = 4;
+  const SLOTS = 5, DAYS = 30, PACK = 3, REST = 0.35, LESSON = 0.25, TURN_CAP = 30, CHAIN_CAP = 40, BASE_HP = 50, HP_PER_LEVEL = 4;
   const TAGS = { hurt: '受傷', heal: '治療', poison: '毒', shield: '護盾', combo: '連擊', rage: '怒氣' };
   const SCALE = { hurt: 20, heal: 15, poison: 15, shield: 25, combo: 8, rage: 4 };
   const DAMAGE = { slash: '斬', blunt: '鈍', blood: '血', poison: '毒', counter: '反擊', holy: '聖' };
@@ -25,7 +25,7 @@
   act('taunt', '嘲諷', ['shield', 'hurt'], '獲得 10 護盾，敵人立刻多出手一次。', b => { b.shield(10); b.provoke(); }, 'counter');
   act('borrow', '借力打力', ['combo', 'hurt'], '造成等同敵人下一次攻擊總量的傷害（至少 4）。', b => b.hit(Math.max(4, b.intent())), 'counter');
   act('echo', '回聲', ['combo'], '重施上一個招式（沒有可重施的就造成 3 傷害）。', b => b.echo(), 'blunt');
-  act('drink', '服毒架盾', ['poison', 'shield'], '自己中 3 層毒，獲得 14 護盾。', b => { b.selfPoison(3); b.shield(14); });
+  act('drink', '服毒架盾', ['poison', 'shield'], '自己中 3 層毒，獲得 14 護盾。', b => { b.selfPoison(3); b.shield(14); }, null, { leads: 'transfer' });
   act('allin', '押命斬', ['hurt'], '自己失去一半血量，造成失去量 2 倍的傷害。', b => { const n = Math.floor(b.me.hp / 2); b.selfHurt(n); b.hit(n * 2); }, 'blood');
 
   pas('blooddebt', '血債', ['hurt', 'rage'], '失去血量時，得 1 怒氣。', 'hurt', b => b.rage(1));
@@ -82,8 +82,16 @@
   pas('antidote', '以毒攻毒', ['poison', 'heal'], '敵人毒發時，你回復毒傷的三分之一。', 'venomtick', (b, n) => b.heal(Math.ceil(n / 3)), null, title('doctor', 4, '反向庸醫'));
   act('ogrearm', '鬼力', ['hurt'], '造成等同血量上限三分之一的傷害。', b => b.hit(Math.ceil(b.maxHp / 3)), 'blunt', title('ogre', 4, '屠鬼者'));
 
+  // 低階怪的稱號技能
+  act('ambush', '偷襲', ['combo'], '造成 5 傷害；在第 1 回合施放時改為 18。', b => b.hit(b.turn === 1 ? 18 : 5), 'slash', title('goblin', 9, '哥布林剋星'));
+  pas('quill', '刺毛', ['hurt', 'shield'], '敵人每次攻擊你時，造成 2 反擊傷害。', 'attacked', b => b.damage(2), 'counter', title('rat', 9, '捕鼠人'));
+  pas('thirst', '夜行', ['heal', 'hurt'], '回合開始時若血量低於一半，回復 4 血。', 'turn', b => { if (b.me.hp * 2 < b.maxHp) b.heal(4); }, null, title('bat', 9, '洞窟常客'));
+  pas('spore', '菌絲共生', ['poison', 'shield'], '回合開始時，獲得自身毒層數 2 倍的護盾。', 'turn', b => b.shield(b.me.poison * 2), null, title('mushroom', 9, '試菇人'));
+  pas('bark', '樹皮', ['shield'], '第 1 回合開始時，獲得 14 護盾。', 'turn', b => { if (b.turn === 1) b.shield(14); }, null, title('sprout', 9, '伐木工'));
+
   const AREAS = {
     plain: { name: '草原', days: 1, tier: 1 },
+    forest: { name: '森林', days: 1, tier: 1 },
     mine: { name: '礦坑', days: 1, tier: 2 },
     swamp: { name: '毒沼', days: 1, tier: 2 },
     field: { name: '古戰場', days: 2, tier: 3 },
@@ -92,7 +100,12 @@
   // pattern 依序循環。atk:[傷害, 次數]、shield、venom（讓玩家中毒）、grow（之後攻擊變強）
   const ENEMIES = {
     slime: { area: 'plain', name: '史萊姆', hp: 30, xp: 3, note: '單純的攻擊。', pattern: [{ atk: [4, 1] }] },
-    wolf: { area: 'plain', name: '野狼', hp: 40, xp: 5, note: '每次咬兩下。', pattern: [{ atk: [4, 2] }] },
+    rat: { area: 'plain', name: '巨鼠', hp: 24, xp: 3, note: '小口連咬。', pattern: [{ atk: [2, 2] }] },
+    goblin: { area: 'plain', name: '哥布林', hp: 34, xp: 4, note: '輕重交替。', pattern: [{ atk: [3, 1] }, { atk: [7, 1] }] },
+    bat: { area: 'forest', name: '蝙蝠', hp: 28, xp: 4, note: '偶爾帶一點毒。', pattern: [{ atk: [4, 1] }, { venom: 1 }] },
+    mushroom: { area: 'forest', name: '毒菇', hp: 36, xp: 4, note: '慢吞吞地撒孢子。', pattern: [{ wait: true }, { venom: 2 }, { atk: [4, 1] }] },
+    sprout: { area: 'forest', name: '小樹靈', hp: 32, xp: 4, note: '長出薄薄的樹皮。', pattern: [{ shield: 4 }, { atk: [6, 1] }] },
+    wolf: { area: 'forest', name: '野狼', hp: 40, xp: 5, note: '每次咬兩下。', pattern: [{ atk: [4, 2] }] },
     golem: { area: 'mine', name: '石像', hp: 56, xp: 9, note: '隔一回合才出手，但很痛。', pattern: [{ wait: true }, { atk: [18, 1] }] },
     beetle: { area: 'mine', name: '硬殼蟲', hp: 46, xp: 9, note: '不斷補上硬殼。', pattern: [{ shield: 12 }, { atk: [9, 1] }] },
     frog: { area: 'swamp', name: '毒蛙', hp: 62, xp: 7, note: '攻擊附帶毒，毒無視護盾。', pattern: [{ atk: [5, 1], venom: 2 }, { atk: [8, 1] }] },
@@ -101,7 +114,7 @@
     zealot: { area: 'field', name: '狂徒', hp: 100, xp: 18, note: '攻擊越來越強，拖不得。', pattern: [{ atk: [8, 1] }, { atk: [5, 2] }, { grow: 3 }] },
     doctor: { area: 'abyss', name: '瘟醫', hp: 120, xp: 28, note: '在牠面前，你的治療減半。', healHalf: true, pattern: [{ atk: [10, 1] }, { atk: [5, 3] }, { venom: 4 }] },
     ogre: { area: 'abyss', name: '惡鬼', hp: 150, xp: 30, note: '蓄力後的一擊極重。', pattern: [{ atk: [12, 1] }, { wait: true }, { atk: [30, 1] }, { grow: 2 }] },
-    dragon: { area: null, name: '古龍（首領）', hp: 310, xp: 0, note: '連爪、蓄力、吐息、鱗甲。', pattern: [{ atk: [7, 3] }, { wait: true }, { atk: [38, 1], venom: 3 }, { shield: 24, atk: [12, 1] }] },
+    dragon: { area: null, name: '古龍（首領）', hp: 285, xp: 0, note: '連爪、蓄力、吐息、鱗甲。', pattern: [{ atk: [7, 3] }, { wait: true }, { atk: [38, 1], venom: 3 }, { shield: 24, atk: [12, 1] }] },
   };
 
   const describe = m => [m.wait && '蓄力（不行動）', m.shield && `架盾 ${m.shield}`, m.atk && `攻擊 ${m.atk[0]}${m.atk[1] > 1 ? '×' + m.atk[1] : ''}`, m.venom && `上毒 ${m.venom}`, m.grow && `攻擊力 ＋${m.grow}`].filter(Boolean).join('、');
@@ -165,6 +178,7 @@
     const b = {
       me, foe, maxHp,
       get hits() { return stats.hits; },
+      get turn() { return turn; },
       get firstHit() { return hitsThisTurn === 1; },
       // 招式攻擊：會觸發命中類被動
       hit(n) {
@@ -251,11 +265,13 @@
     return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
       t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   }
-  const xpNeed = level => 10 + 5 * (level - 1);
+  // 前期好升、後期變難
+  const xpNeed = level => Math.round(6 + 2 * (level - 1) + 0.6 * (level - 1) ** 2);
   const maxHpAt = level => BASE_HP + HP_PER_LEVEL * (level - 1);
 
   function newGame(seed) {
     return { seed, R: rng(seed), day: 0, level: 1, xp: 0, owned: ['slash', 'guard'], equipped: ['slash', 'guard'], weights: {},
+      queue: [], defeated: [], promise: null,
       totals: Object.fromEntries(Object.keys(NEEDS).map(k => [k, 0])), kills: {}, pending: 0, feats: [], history: [], bestChain: 0, over: false, won: false };
   }
 
@@ -290,7 +306,8 @@
 
   const canHunt = (g, enemyId) => !g.over && !g.pending && g.day + AREAS[ENEMIES[enemyId].area].days <= DAYS;
 
-  // 狩獵：連打 PACK 隻，場間回復部分血量。倒下就中斷並多花 2 天養傷
+  // 狩獵：連打 PACK 隻，場間回復部分血量。沒打倒的那隻按削減血量給部分經驗；
+  // 同一種怪第一次打敗你（且你至少削掉牠 LESSON 比例的血）時，多一次三選一
   function hunt(g, enemyId) {
     if (!canHunt(g, enemyId)) return null;
     const def = ENEMIES[enemyId], maxHp = maxHpAt(g.level), loadout = g.equipped.slice(), fights = [];
@@ -304,19 +321,23 @@
       hp = Math.min(maxHp, f.stats.endHp + Math.ceil(maxHp * REST));
     }
     const failed = kills < PACK;
-    g.day = Math.min(DAYS, g.day + AREAS[def.area].days + (failed ? 2 : 0));
+    g.day = Math.min(DAYS, g.day + AREAS[def.area].days);
     const sum = absorb(g, fights);
+    const dealt = failed ? Math.max(0, Math.min(1, 1 - fights.at(-1).log.at(-1).ehp / def.hp)) : 0;
+    const lesson = failed && dealt >= LESSON && !g.defeated.includes(enemyId);
+    if (failed && sum.taken.poison >= 10) g.weights.poison = (g.weights.poison || 0) + 1;
+    if (lesson) { g.defeated.push(enemyId); g.queue.push({ kind: 'defeat', enemy: enemyId }); }
     g.kills[enemyId] = (g.kills[enemyId] || 0) + kills;
     const titles = Object.keys(SKILLS).filter(id => { const t = SKILLS[id].title; return t && !g.owned.includes(id) && (g.kills[t.enemy] || 0) >= t.need; });
     g.owned.push(...titles);
-    const xp = kills * def.xp;
+    const partial = Math.floor(dealt * def.xp), xp = kills * def.xp + partial;
     g.xp += xp;
     let ups = 0;
-    while (g.xp >= xpNeed(g.level)) { g.xp -= xpNeed(g.level); g.level++; ups++; }
-    g.pending += ups;
-    const entry = { kind: 'hunt', day: startDay, enemy: enemyId, kills, loadout, turns: fights.map(f => f.stats.turns), endHp: fights.at(-1).stats.endHp, maxHp, damage: sum.damage, taken: sum.taken, chain: sum.chain, level: g.level, titles };
+    while (g.xp >= xpNeed(g.level)) { g.xp -= xpNeed(g.level); g.level++; ups++; g.queue.push({ kind: 'level', level: g.level }); }
+    g.pending = g.queue.length;
+    const entry = { kind: 'hunt', day: startDay, enemy: enemyId, kills, loadout, turns: fights.map(f => f.stats.turns), endHp: fights.at(-1).stats.endHp, maxHp, damage: sum.damage, taken: sum.taken, chain: sum.chain, level: g.level, titles, xp, lesson };
     g.history.push(entry);
-    return { fights, kills, failed, xp, ups, titles, summary: sum, entry };
+    return { fights, kills, failed, xp, partial, lesson, ups, titles, summary: sum, entry };
   }
 
   // 首領戰：贏了通關；輸了花 3 天養傷，天數用完則結束
@@ -348,6 +369,7 @@
     if (g.picks) return g.picks;
     const picks = [];
     const left = () => Object.keys(SKILLS).filter(id => { const s = SKILLS[id]; return !s.rare && !s.title && unlocked(g, id) && !g.owned.includes(id) && !picks.some(p => p.id === id); });
+    if (g.promise && !g.owned.includes(g.promise.id)) picks.push({ id: g.promise.id, why: 'combo', from: g.promise.from });
     const feats = g.feats.filter(id => !g.owned.includes(id));
     if (feats.length) { const id = feats[g.R() * feats.length | 0]; picks.push({ id, why: 'feat' }); }
     const score = id => SKILLS[id].tags.reduce((a, t) => a + (g.weights[t] || 0) ** 2, 0) + (SKILLS[id].adv ? 3 : 0);
@@ -366,25 +388,27 @@
   function take(g, id) {
     const picks = offer(g);
     if (!picks || (id && !picks.some(p => p.id === id))) return false;
-    g.history.push({ kind: 'pick', level: g.level - g.pending + 1, options: picks, chosen: id || null });
+    g.history.push({ kind: 'pick', source: g.queue.shift(), options: picks, chosen: id || null });
+    if (picks.some(p => p.why === 'combo')) g.promise = null;
+    if (id && SKILLS[id].leads) g.promise = { id: SKILLS[id].leads, from: id };
     if (id) { g.owned.push(id); g.feats = g.feats.filter(x => x !== id); if (g.equipped.length < SLOTS) g.equipped.push(id); }
-    g.pending--; g.picks = null;
+    g.pending = g.queue.length; g.picks = null;
     return true;
   }
 
   // ---- 可貼給開發者的紀錄 ----
   function exportText(g) {
-    const nm = id => SKILLS[id].name, WHY = { exp: '經', random: '隨', feat: '壯', adv: '進' };
+    const nm = id => SKILLS[id].name, WHY = { exp: '經', random: '隨', feat: '壯', adv: '進', combo: '配' };
     const dmg = d => Object.entries(DAMAGE).filter(([k]) => d[k]).map(([k, v]) => v + d[k]).join(' ') || '無';
-    const lines = [`【經歷成技紀錄 SG-2】種子 ${g.seed}`, `第 ${g.day}/${DAYS} 天・Lv${g.level}・${g.over ? (g.won ? '通關' : '失敗') : '進行中'}・最長連鎖 ${g.bestChain}`];
+    const lines = [`【經歷成技紀錄 SG-2 修訂1】種子 ${g.seed}`, `第 ${g.day}/${DAYS} 天・Lv${g.level}・${g.over ? (g.won ? '通關' : '失敗') : '進行中'}・最長連鎖 ${g.bestChain}`];
     for (const e of g.history) {
-      if (e.kind === 'pick') lines.push(`  升級 Lv${e.level}：${e.options.map(p => `[${WHY[p.why]}]${nm(p.id)}`).join(' / ')} → ${e.chosen ? nm(e.chosen) : '不拿'}`);
-      else lines.push(`D${e.day} ${ENEMIES[e.enemy].name}${e.kind === 'boss' ? (e.win ? ' 勝' : ` 敗（龍剩 ${e.bossLeft}）`) : ` ${e.kills}/${PACK}`}｜配置 ${e.loadout.map(nm).join('>')}｜回合 ${e.turns.join(',')}｜剩血 ${e.endHp}/${e.maxHp}｜傷害 ${dmg(e.damage)}｜失血 攻${e.taken.attack} 毒${e.taken.poison} 自${e.taken.self}｜連鎖 ${e.chain}${e.titles.length ? `｜稱號技 ${e.titles.map(nm).join('、')}` : ''}`);
+      if (e.kind === 'pick') lines.push(`  ${e.source.kind === 'level' ? `升級 Lv${e.source.level}` : `敗給${ENEMIES[e.source.enemy].name}的領悟`}：${e.options.map(p => `[${WHY[p.why]}]${nm(p.id)}`).join(' / ')} → ${e.chosen ? nm(e.chosen) : '不拿'}`);
+      else lines.push(`D${e.day} ${ENEMIES[e.enemy].name}${e.kind === 'boss' ? (e.win ? ' 勝' : ` 敗（龍剩 ${e.bossLeft}）`) : ` ${e.kills}/${PACK} 經驗${e.xp}`}｜配置 ${e.loadout.map(nm).join('>')}｜回合 ${e.turns.join(',')}｜剩血 ${e.endHp}/${e.maxHp}｜傷害 ${dmg(e.damage)}｜失血 攻${e.taken.attack} 毒${e.taken.poison} 自${e.taken.self}｜連鎖 ${e.chain}${e.titles.length ? `｜稱號技 ${e.titles.map(nm).join('、')}` : ''}`);
     }
     lines.push(`目前裝備：${g.equipped.map(nm).join('>')}`, `持有：${g.owned.map(nm).join('、')}`);
     return lines.join('\n');
   }
 
-  const api = { SLOTS, DAYS, PACK, REST, TAGS, DAMAGE, NEEDS, SKILLS, AREAS, ENEMIES, describe, battle, experience, newGame, hunt, challenge, canHunt, offer, take, unlocked, xpNeed, maxHpAt, exportText, rng };
+  const api = { LESSON, SLOTS, DAYS, PACK, REST, TAGS, DAMAGE, NEEDS, SKILLS, AREAS, ENEMIES, describe, battle, experience, newGame, hunt, challenge, canHunt, offer, take, unlocked, xpNeed, maxHpAt, exportText, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);

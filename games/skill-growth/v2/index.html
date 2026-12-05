@@ -71,9 +71,10 @@
     <summary>玩法</summary>
     <ul>
       <li>古龍在第 30 天到來。在那之前到各地狩獵升級、培養技能，隨時可以提前挑戰。</li>
-      <li>一次狩獵連打 3 隻同種怪，場間回復 35% 血量。倒下會中斷，並多花 2 天養傷。</li>
+      <li>一次狩獵連打 3 隻同種怪，場間回復 35% 血量。經驗是<b>打倒幾隻算幾隻</b>。</li>
+      <li><b>倒下也是經歷</b>：沒打倒的那隻按削掉的血量給部分經驗；同一種怪第一次打敗你時（你至少削掉牠四分之一血量），多一次三選一。倒下不多花天數。</li>
       <li>裝備最多 5 個技能。<span class="kind act">招式</span>每回合依順序施放一個；<span class="kind pas">被動</span>在時機到了自動觸發。戰鬥沒有亂數。</li>
-      <li>升級時三選一：依你<b>最近的經歷</b>抽兩個，隨機一個。整局累積的傷害或承傷達標會解鎖<b>進階技能</b>；單場壯舉會出現<b>稀有技能</b>。</li>
+      <li>升級時三選一：多半依你<b>最近的經歷</b>抽，另有隨機選項。前期升級快，後期變慢。整局累積的傷害或承傷達標會解鎖<b>進階技能</b>；單場壯舉會出現<b>稀有技能</b>。</li>
       <li>同一種怪打倒足夠數量會得到<b>稱號</b>與專屬技能。</li>
       <li>挑戰古龍失敗會花 3 天養傷；天數用完就是最後一戰。</li>
     </ul>
@@ -107,9 +108,9 @@
     <div class="muted small" id="copynote" style="margin-top:4px">紀錄包含每次出發的配置、傷害統計與升級選擇，可直接貼給開發者。</div>
     <textarea id="record" hidden readonly aria-label="遊玩紀錄"></textarea>
   </section>
-  <footer>遊戲代號：SG-2（填問卷時請照抄）</footer>
+  <footer>遊戲代號：SG-2（填問卷時請照抄）・修訂 1</footer>
 </main>
-<script src="engine.js?v=4aeaa2ef"></script>
+<script src="engine.js?v=2c3a8c63"></script>
 <script>
 const E = Engine, $ = id => document.getElementById(id);
 let g, tab = 'map', view = 'home', last = null, replayInfo = null, shown = 0, timer = null, fast = false, chainNow = 0, seen, audio;
@@ -156,14 +157,18 @@ function renderMap() {
   const titleOf = id => Object.keys(E.SKILLS).find(k => E.SKILLS[k].title?.enemy === id);
   const enemy = id => {
     const e = E.ENEMIES[id], k = titleOf(id), t = k && E.SKILLS[k].title, n = g.kills[id] || 0;
-    return `<div class="enemy"><div><b>${e.name}</b> <span class="muted small">血 ${e.hp}・經驗 ${e.xp}×${E.PACK}</span>
+    const prev = g.history.filter(h => h.kind === 'hunt' && h.enemy === id).at(-1);
+    const same = prev && prev.maxHp === E.maxHpAt(g.level) && prev.loadout.join() === g.equipped.join();
+    return `<div class="enemy"><div><b>${e.name}</b> <span class="muted small">血 ${e.hp}</span>
+      <div class="small">經驗：每隻 <b>${e.xp}</b>，3 隻全倒共 <b>${e.xp * E.PACK}</b></div>
+      ${prev ? `<div class="small">上次：打倒 ${prev.kills}／${E.PACK}，得 ${prev.xp} 經驗${same ? '<br><b class="rg">配置和等級都沒變，結果會一樣。</b>' : ''}</div>` : ''}
       <div class="small">${e.note}</div><div class="small muted">${e.pattern.map(E.describe).join(' → ')}</div>
       ${t ? `<div class="small">♜ ${t.name} ${Math.min(n, t.need)}／${t.need} → <b>${E.SKILLS[k].name}</b> <span class="muted">${E.SKILLS[k].text}</span></div>` : ''}</div>
       <button data-hunt="${id}" ${E.canHunt(g, id) ? '' : 'disabled'}>出發</button></div>`;
   };
   const boss = E.ENEMIES.dragon;
   $('map').innerHTML = `<section><div class="small muted">目前裝備</div><div>${names(g.equipped)}</div></section>`
-    + Object.entries(E.AREAS).map(([k, a]) => `<section><h2>${a.name}<span>每次狩獵 ${a.days} 天</span></h2>${Object.keys(E.ENEMIES).filter(id => E.ENEMIES[id].area === k).map(enemy).join('')}</section>`).join('')
+    + Object.entries(E.AREAS).map(([k, a]) => `<section><h2>${a.name}<span>${a.tier === 1 ? '低階・' : ''}每次狩獵 ${a.days} 天</span></h2>${Object.keys(E.ENEMIES).filter(id => E.ENEMIES[id].area === k).map(enemy).join('')}</section>`).join('')
     + `<section class="rare"><h2>${boss.name}<span>血 ${boss.hp}</span></h2><div class="small">${boss.note}</div><div class="small muted">${boss.pattern.map(E.describe).join(' → ')}</div>
       <div class="row" style="margin-top:8px"><button class="go" id="boss">${g.day >= E.DAYS ? '最後決戰' : '提前挑戰'}</button><span class="small muted">${g.day >= E.DAYS ? '天數已到。' : '失敗花 3 天養傷。'}</span></div></section>`;
   $('map').querySelectorAll('[data-hunt]').forEach(b => b.onclick = () => go(b.dataset.hunt));
@@ -180,7 +185,11 @@ function renderBuild() {
     return `<div class="skill ${frame(id)}"><div>${skillText(id)}${turn}</div><button data-up="${i}" ${i ? '' : 'disabled'} aria-label="上移">↑</button><button data-down="${i}" ${i < eq.length - 1 ? '' : 'disabled'} aria-label="下移">↓</button><button data-off="${i}">卸下</button></div>`;
   }).join('');
   const bag = g.owned.filter(id => !eq.includes(id));
-  $('build').innerHTML = `<section><h2>裝備順序<span>${eq.length}／${E.SLOTS}</span></h2>${slots}</section>
+  const acts = eq.filter(id => E.SKILLS[id].type === 'act');
+  const cycle = !acts.length ? '沒有招式，每回合只會揮拳（2 傷害）。'
+    : `招式輪流施放：${names(acts)}。每個招式${acts.length > 1 ? `每 ${acts.length} 回合才輪到一次` : '每回合都會施放'}。`;
+  const hint = acts.length >= 4 && acts.length === eq.length ? '<div class="small rg">目前全是招式：招式越多，每個越慢輪到。被動不占回合。</div>' : '';
+  $('build').innerHTML = `<section><h2>裝備順序<span>${eq.length}／${E.SLOTS}</span></h2><div class="small">${cycle}</div>${hint}${slots}</section>
     <section><h2>背包<span>${bag.length} 個</span></h2>${bag.map(id => `<div class="skill ${frame(id)}"><div>${skillText(id)}</div><button data-on="${id}" ${eq.length >= E.SLOTS ? 'disabled' : ''}>裝備</button></div>`).join('') || '<div class="muted">沒有未裝備的技能。</div>'}</section>`;
   const on = (sel, fn) => $('build').querySelectorAll(sel).forEach(b => b.onclick = () => { fn(b.dataset); beep(440); renderBuild(); });
   on('[data-up]', d => { const i = +d.up; [eq[i - 1], eq[i]] = [eq[i], eq[i - 1]]; });
@@ -274,9 +283,9 @@ function damageStats(sum) {
 
 function renderResult() {
   const { res, isBoss, id } = last, e = res.entry;
-  const title = isBoss ? (g.won ? '擊敗了古龍！' : `敗給古龍（牠還剩 ${e.bossLeft} 血）`) : res.failed ? `狩獵中斷：打倒 ${res.kills}／${E.PACK} 隻，養傷 2 天` : `打倒 ${E.PACK} 隻${E.ENEMIES[id].name}`;
+  const title = isBoss ? (g.won ? '擊敗了古龍！' : `敗給古龍（牠還剩 ${e.bossLeft} 血）`) : res.failed ? `狩獵中斷：打倒 ${res.kills}／${E.PACK} 隻` : `打倒 ${E.PACK} 隻${E.ENEMIES[id].name}`;
   $('result').innerHTML = `<section><h2>${title}</h2>
-    ${isBoss ? '' : `<div>經驗 ＋${res.xp}${res.ups ? `　<b class="rg">升級 ×${res.ups}</b>` : ''}</div>`}
+    ${isBoss ? '' : `<div>經驗 ＋${res.xp}${res.partial ? `<span class="muted small">（其中 ${res.partial} 來自沒打倒的那隻）</span>` : ''}${res.ups ? `　<b class="rg">升級 ×${res.ups}</b>` : ''}</div>${res.lesson ? '<div><b class="rg">倒下的領悟：多一次三選一</b></div>' : ''}`}
     ${(res.titles || []).map(t => `<div class="skill"><div><b class="rg">♜ 稱號「${E.SKILLS[t].title.name}」</b><br>${skillText(t)}</div></div>`).join('')}
     ${damageStats(res.summary)}
     <div class="row" style="margin-top:10px">${res.fights.map((f, i) => `<button data-watch="${i}">看第 ${i + 1} 場${f.win ? '' : '（敗）'}</button>`).join('')}<button class="go" id="next">繼續</button></div></section>`;
@@ -293,8 +302,9 @@ function proceed() {
 
 function renderLevelUp() {
   const picks = E.offer(g);
-  const why = p => { const s = E.SKILLS[p.id]; return p.why === 'feat' ? `★ 壯舉：${s.feat}` : p.why === 'adv' ? `◆ 熟練解鎖：整局${E.NEEDS[s.adv.key]}達 ${s.adv.amount}` : p.why === 'exp' ? `來自你的經歷：${E.TAGS[p.tag]}` : '隨機'; };
-  $('levelup').innerHTML = `<section><h2>升級：三選一<span>還有 ${g.pending} 次</span></h2><div class="small muted">目前裝備：${names(g.equipped)}</div>
+  const why = p => { const s = E.SKILLS[p.id]; return p.why === 'feat' ? `★ 壯舉：${s.feat}` : p.why === 'adv' ? `◆ 熟練解鎖：整局${E.NEEDS[s.adv.key]}達 ${s.adv.amount}` : p.why === 'exp' ? `來自你的經歷：${E.TAGS[p.tag]}` : p.why === 'combo' ? `◇ 能搭配你拿的「${E.SKILLS[p.from].name}」` : '隨機'; };
+  const src = g.queue[0];
+  $('levelup').innerHTML = `<section><h2>${src.kind === 'level' ? `升到 Lv ${src.level}：三選一` : `敗給${E.ENEMIES[src.enemy].name}的領悟：三選一`}<span>還有 ${g.pending} 次</span></h2><div class="small muted">目前裝備：${names(g.equipped)}</div>
     ${picks.map(p => `<button class="choice ${frame(p.id)}" data-pick="${p.id}"><span class="why w-${p.why}">${why(p)}</span><br>${skillText(p.id)}</button>`).join('') || '<div class="muted">已經沒有新技能了。</div>'}
     <button id="pass" style="margin-top:8px">都不拿</button></section>`;
   const choose = id => { E.take(g, id); beep(660, .15); proceed(); };
