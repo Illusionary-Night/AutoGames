@@ -4,7 +4,7 @@
 const fs = require('fs');
 const [file, show] = process.argv.slice(2);
 // 依紀錄標頭的版本代號選引擎（沒有標頭時用最新版）
-const version = (fs.readFileSync(file, 'utf8').match(/SG-([0-9]+)】/) || [0, 5])[1];
+const version = (fs.readFileSync(file, 'utf8').match(/SG-([0-9]+)/) || [0, 5])[1];
 const E = require(`../games/skill-growth/v${version}/engine.js`);
 const byName = n => Object.keys(E.SKILLS).find(id => E.SKILLS[id].name === n);
 let total = 0, ok = 0;

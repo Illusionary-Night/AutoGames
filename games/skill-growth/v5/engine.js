@@ -61,7 +61,7 @@
   pas('bloodpool', '血池', ['hurt', 'heal'], '被自己的招式或被動扣血時，回復一半（毒傷不算）。', 'selfhurt', (b, n) => b.heal(Math.ceil(n / 2)));
   pas('wrath', '怒火', ['rage', 'combo'], '招式命中傷害加上目前的怒氣。');
   pas('ragevenom', '怒毒', ['rage', 'poison'], '得到怒氣時，上 2 層毒。', 'rage', b => b.poison(2));
-  pas('holyshield', '聖盾', ['heal', 'shield'], '實際回血時，獲得回血量一半的護盾。', 'healed', (b, n) => b.shield(Math.floor(n / 2)));
+  pas('holyshield', '聖盾', ['heal', 'shield'], '實際回血時，獲得回血量一半的護盾（無條件進位）。', 'healed', (b, n) => b.shield(Math.ceil(n / 2)));
   pas('venomedge', '毒血刃', ['poison', 'combo'], '招式命中傷害加上自身毒層數的 3 倍。');
   pas('shards', '碎盾飛濺', ['shield'], '護盾消散時，把消散的量打向敵人。', 'decay', (b, n) => b.damage(n), 'blunt');
   pas('bulwark', '堅守', ['shield'], '你的護盾每回合只消散四分之一（原本一半）。');
@@ -113,7 +113,7 @@
   // 稀有技能：單場達成壯舉才會出現
   const rare = (feat, check) => ({ rare: true, feat, check });
   pas('undying', '不滅', ['hurt', 'rage'], '每場一次，致命傷時保留 1 血並得 5 怒氣。', null, null, null, rare('以 8 血以下獲勝', s => s.win && s.endHp <= 8));
-  pas('saint', '溢流聖者', ['heal', 'shield'], '治療超出上限時，超出量的一半轉為護盾。', 'overheal', (b, n) => b.shield(Math.floor(n / 2)), null, rare('單場溢出治療達 20', s => s.overheal >= 20));
+  pas('saint', '溢流聖者', ['heal', 'shield'], '治療超出上限時，超出量的一半轉為護盾（無條件進位）。', 'overheal', (b, n) => b.shield(Math.ceil(n / 2)), null, rare('單場溢出治療達 20', s => s.overheal >= 20));
   pas('plague', '瘟疫', ['poison'], '敵人的毒每回合只消散 1 層（原本消散五分之一）。', null, null, null, rare('讓敵人累積 14 層毒', s => s.maxPoison >= 14));
   pas('untouched', '無瑕', ['combo'], '血量全滿時，每次攻擊再追加一半傷害。', null, null, null, rare('對草原以外的敵人無傷獲勝', s => s.win && s.lost === 0 && s.tier > 1));
 
@@ -578,7 +578,7 @@
     const nm = id => id === 'punch' ? '揮拳' : id === 'tick' ? '敵毒發' : SKILLS[id].name, WHY = { exp: '經', random: '隨', feat: '壯', adv: '進', combo: '配' };
     const dmg = d => Object.entries(DAMAGE).filter(([k]) => d[k]).map(([k, v]) => v + d[k]).join(' ') || '無';
     const skills = e => e.loadout.map(id => { const x = e.by[id] || { n: 0, dmg: 0, shield: 0, heal: 0 }; return `${nm(id)}${x.n}次${x.dmg ? `/傷${x.dmg}` : ''}${x.shield ? `/盾${x.shield}` : ''}${x.heal ? `/回${x.heal}` : ''}`; }).join(' ');
-    const lines = [`【經歷成技紀錄 SG-5】種子 ${g.seed}`, `出征 ${g.runs} 次・Lv${g.level}・古龍擊敗 ${g.won} 次・最長連鎖 ${g.bestChain}`];
+    const lines = [`【經歷成技紀錄 SG-5 修訂1】種子 ${g.seed}`, `出征 ${g.runs} 次・Lv${g.level}・古龍擊敗 ${g.won} 次・最長連鎖 ${g.bestChain}`];
     for (let i = 0; i < g.history.length; i++) {
       const e = g.history[i];
       if (e.kind === 'pick') { lines.push(`  ${e.source.kind === 'level' ? `升級 Lv${e.source.level}` : `敗給${ENEMIES[e.source.enemy].name}的領悟`}：${e.options.map(p => `[${WHY[p.why]}]${nm(p.id)}`).join(' / ')} → ${e.chosen ? nm(e.chosen) : '不拿'}`); continue; }
