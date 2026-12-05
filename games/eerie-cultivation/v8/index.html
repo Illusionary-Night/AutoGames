@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>腹中諸物：孽緣</title>
+<style>
+  :root { color-scheme:dark; --bg:#070505; --fg:#e2d6c0; --muted:#a8978a; --card:#110c0c; --line:#2e1d1c; --blood:#9c201a; --hot:#e0463a; --bile:#8a9a5b; --candle:#c8903f; --flesh:#1c1010; --paper:#c9b687;
+    --serif:"Noto Serif TC","PMingLiU","MingLiU",serif; }
+  * { box-sizing:border-box; }
+  html, body { background:var(--bg); }
+  body { margin:0; color:var(--fg); font:14px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; overflow-x:hidden; }
+  button { font:inherit; color:var(--fg); cursor:pointer; border:1px solid var(--line); background:#170f0f; border-radius:3px; padding:5px 11px; }
+  button:hover:not(:disabled) { border-color:var(--blood); }
+  button:disabled { opacity:.45; cursor:default; }
+  button.on { border-color:var(--hot); box-shadow:0 0 12px #9c201a99, inset 0 0 10px #9c201a55; }
+  button.guide { animation:guide 1.1s ease-in-out infinite; }
+  @keyframes guide { 50% { box-shadow:0 0 0 3px var(--candle), 0 0 18px var(--candle); } }
+  h1 { font:700 20px var(--serif); margin:0; letter-spacing:.35em; color:var(--paper); }
+  a.feedback { border:1px solid var(--candle); color:var(--candle); border-radius:3px; padding:5px 11px; text-decoration:none; }
+  a.feedback.ready { background:var(--candle); color:#140c04; font-weight:700; }
+  h2 { font:700 14px var(--serif); margin:0 0 6px; letter-spacing:.2em; color:var(--paper); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .app { height:100vh; display:grid; grid-template-rows:auto 1fr; gap:8px; padding:8px; position:relative; z-index:1; }
+  header { display:flex; gap:12px; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--line); padding:2px 4px 6px; }
+  header .right { margin-left:auto; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
+  .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
+  .panel { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:8px 11px; }
+  .grow { flex:1; min-height:60px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .bar { height:9px; background:#000; border:1px solid var(--line); overflow:hidden; margin:2px 0 8px; }
+  .bar i { display:block; height:100%; transition:width .6s; }
+  #pbar i { background:linear-gradient(90deg,#5a4116,var(--candle)); }
+  #hbar i { background:linear-gradient(90deg,#4d1210,#b8a88c); }
+  .months { display:grid; grid-template-columns:repeat(18,1fr); gap:2px; margin:4px 0; }
+  .months span { height:20px; background:#1b1212; font:11px/20px var(--serif); text-align:center; color:var(--muted); }
+  .months .drain { border-bottom:2px solid var(--blood); }
+  .months .evm { color:var(--bile); }
+  .months .rpm { background:#cbbfa6; color:#3a0b09; font-weight:900; }
+  .months .trial { background:var(--blood); color:#f0e2c4; }
+  .months .past { opacity:.3; }
+  .months .now { outline:1px solid var(--paper); opacity:1; }
+  #stage { align-items:center; overflow:hidden; }
+  #coach { flex:none; min-height:52px; font-size:15px; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
+  #coach:empty { visibility:hidden; }
+  #boardwrap { flex:1 1 0; min-height:0; width:100%; container-type:size; display:flex; align-items:center; justify-content:center; }
+  #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
+  #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #grid { position:absolute; inset:0; }
+  .vein { fill:none; stroke:#241211; stroke-width:3; stroke-linecap:round; transition:stroke .4s; }
+  .vein.live { stroke:#7e201b; stroke-width:5; stroke-dasharray:14 7; animation:flow 2.4s linear infinite; }
+  .vein.bond { stroke:var(--bile); stroke-width:11; stroke-dasharray:6 5; animation:flow .7s linear infinite; }
+  .vein.prey { stroke:var(--hot); stroke-width:9; stroke-dasharray:3 9; animation:flow .9s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset:-42; } }
+  #hand { opacity:0; transition:top .8s, opacity .8s; position:absolute; left:-13%; width:13%; text-align:center; pointer-events:none; z-index:2; font:900 11cqw/1.4 var(--serif); color:#d8cdb4; text-shadow:0 0 16px var(--hot), 3px 3px 0 #000; }
+  #hand.show { opacity:.9; animation:creep 2.6s ease-in-out infinite; }
+  @keyframes creep { 50% { transform:translateX(22%) rotate(7deg); } }
+  .cell { position:absolute; width:19.4%; height:19.4%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+    border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
+  .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
+  .cell .g { font:900 8.2cqw/1.05 var(--serif); margin-bottom:1px; color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; }
+  .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
+  .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
+  @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
+  .cell .n { font-size:clamp(9px,2.6cqw,11px); line-height:1.2; color:var(--muted); }
+  .cell .out { position:absolute; top:6%; right:14%; z-index:1; color:var(--candle); font:700 13px var(--serif); }
+  .cell .cd { white-space:nowrap; font-size:clamp(9px,2.3cqw,10px); line-height:1.2; color:var(--muted); }
+  .cell .pos { position:absolute; top:8%; left:17%; font-size:10px; color:#4d3b37; }
+  .cell.soon { border-color:var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
+  .cell.soon .cd { color:var(--hot); font-weight:700; }
+  .cell.bond { border:2px solid var(--bile); box-shadow:0 0 14px #8a9a5b88; animation:throb 1.2s ease-in-out infinite; }
+  @keyframes throb { 50% { box-shadow:0 0 4px #8a9a5b44; transform:scale(.97); } }
+  .cell.blight { border:2px solid #a3478a; box-shadow:0 0 16px #7a1f66, inset 0 0 18px #3a0a30; animation:throb .7s ease-in-out infinite; }
+  .cell.rot .g { color:#d8b4cf; text-shadow:0 0 16px #b0439a, 3px 1px 0 #000; animation:jitter 1.3s steps(3) infinite; }
+  .entry.rot .mark, .entry.rot h4 { color:#cf8fc0; text-shadow:0 0 12px #7a1f66; }
+  .blightc { color:#cf8fc0; } .knownc { color:var(--candle); }
+  .ties { display:block; font-size:11px; line-height:1.5; color:#8f9b6d; }
+  .cell .n.to { color:var(--candle); font-weight:700; white-space:nowrap; } .cell .n.to.bad { color:#e6a8d6; }
+  .card.scene.rot .big, .card.scene.rot h3 { color:#d8b4cf; text-shadow:0 0 30px #b0439a; }
+  .overlay:has(.card.scene.rot) { background:radial-gradient(ellipse at 50% 35%,#1d0719,#030202 70%); }
+  .cell.prey { border:2px dashed var(--hot); }
+  .cell.ghost { border:2px dashed var(--candle); } .cell.ghost .g { opacity:.5; }
+  .cell.scar { background:repeating-linear-gradient(45deg,#2b1514,#2b1514 3px,#100808 3px,#100808 9px); }
+  .cell.hit { animation:hit .75s; }
+  .cell.reach { border:2px solid #d8cdb4; box-shadow:0 0 16px #e0463a, inset 0 0 20px #000; }
+  .cell.victim { background:radial-gradient(circle,#5d1511,#150606 76%); }
+  .cell.next { border-style:dotted; border-color:#8a7c68; }
+  .cell.twitch { animation:twitch .5s steps(5); }
+  @keyframes twitch { 25% { transform:translate(2px,-2px) rotate(4deg); } 55% { transform:translate(-3px,1px) rotate(-5deg) scale(1.08); } 80% { transform:translate(1px,2px); } }
+  .cell.asleep { opacity:.55; border-color:#6d7f9e; box-shadow:inset 0 0 22px #1c2c4a; }
+  .cell.asleep .g { animation:breathe 7s ease-in-out infinite; filter:grayscale(1); }
+  .cell.fake .g { filter:hue-rotate(150deg) brightness(.8); }
+  /* 少數詭物的字本身會動 */
+  .cell .g.o-eye, .cell .g.o-eyes { animation:wink 4.6s infinite; }
+  .cell .g.o-mouth, .cell .g.o-face { animation:chew 3.1s ease-in-out infinite; }
+  .cell .g.o-tongue { animation:sway 2.4s ease-in-out infinite; }
+  @keyframes wink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.08); } }
+  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } 84% { transform:scale(1.05,.9); } }
+  @keyframes sway { 30% { transform:rotate(9deg) scaleY(1.1); } 70% { transform:rotate(-9deg); } }
+  @keyframes hit { 0% { background:var(--hot); transform:scale(1.12) rotate(-3deg); } 40% { background:#4d100d; transform:scale(.94) rotate(2deg); } }
+  .cell .dying { position:absolute; font:900 7cqw var(--serif); color:var(--hot); animation:die .75s forwards; }
+  @keyframes die { to { transform:translateY(24px) scale(.3) rotate(40deg); opacity:0; } }
+  #say { flex:none; width:100%; max-width:660px; height:128px; overflow:auto; scrollbar-width:none; text-align:center; font-family:var(--serif); padding:6px; }
+  #say .line { font-size:15px; letter-spacing:.04em; animation:rise .35s; }
+  #say .line.omen, #say .line.fuse { font-size:17px; text-shadow:0 0 12px currentColor; }
+  #say .bad { color:var(--hot); } #say .good { color:#d9ceb5; } #say .omen { color:var(--bile); } #say .fuse { color:var(--candle); }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+  .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
+  .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; background:linear-gradient(100deg,#1d1312,#0f0a0a); }
+  .offer span.g { width:34px; text-align:center; font:900 30px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); }
+  .offer b { font-family:var(--serif); margin-right:8px; letter-spacing:.1em; }
+  .offer small { display:block; color:var(--muted); font-size:12px; line-height:1.5; }
+  .row { display:flex; gap:6px; } .row button { flex:1; }
+  #log div { font-size:12px; border-top:1px solid var(--line); padding:3px 0; color:var(--muted); }
+  #log b { color:var(--fg); }
+  .overlay { position:fixed; inset:0; z-index:10; background:#030202ee; display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .7s; }
+  .overlay[hidden] { display:none; }
+  @keyframes fade { from { opacity:0; } }
+  .card { max-width:560px; max-height:100%; overflow:hidden auto; padding:0 24px; text-align:center; font-family:var(--serif); }
+  .card .big { font:900 84px/1.2 var(--serif); color:var(--paper); text-shadow:0 0 30px var(--hot); animation:breathe 3s infinite; }
+  .card h3 { font:900 28px var(--serif); letter-spacing:.3em; color:var(--paper); margin:8px 0 12px; }
+  .card p { margin:8px 0; font-size:16px; }
+  .choices { display:flex; gap:10px; margin-top:18px; justify-content:center; flex-wrap:wrap; }
+  .choices button { padding:10px 18px; min-width:200px; font-family:var(--serif); }
+  .choices small { display:block; color:var(--muted); font-size:12px; font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+  /* 劇情演出 */
+  .overlay:has(.card.scene), .overlay:has(.card.book) { background:radial-gradient(ellipse at 50% 35%,#150707,#030202 70%); }
+  .card.scene { max-width:640px; width:100%; }
+  .card .kicker { font-size:13px; letter-spacing:.5em; color:var(--blood); margin:0 0 4px; filter:brightness(1.7); }
+  .story { margin:6px auto 0; max-width:32em; text-align:left; }
+  .story p { font:19px/2.05 var(--serif); margin:10px 0; color:#eadfc8; }
+  .story i { font-style:normal; opacity:0; animation:ink .5s forwards; }
+  .card.done .story i { animation:none; opacity:1; }
+  @keyframes ink { from { opacity:0; filter:blur(5px); } to { opacity:1; filter:none; } }
+  .effect { font-size:13px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; }
+  /* 異聞錄 */
+  .card.book { max-width:760px; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; }
+  .tabs { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .pages { flex:1; min-height:0; overflow:auto; text-align:left; margin-top:10px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .entry { display:grid; grid-template-columns:48px 1fr; gap:12px; border-top:1px solid var(--line); padding:10px 4px; }
+  .entry .mark { font:900 32px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 12px var(--blood); text-align:center; }
+  .entry h4 { margin:0; font:700 16px var(--serif); letter-spacing:.15em; color:var(--paper); }
+  .entry p { margin:3px 0; font:15px/1.85 var(--serif); }
+  .entry small { color:var(--muted); font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+  .entry.locked { opacity:.55; } .entry.locked .mark { color:var(--muted); text-shadow:none; }
+  .book .choices { margin-top:10px; }
+  #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
+  #whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
+  #whisper.show { animation:whisper 3.4s; }
+  @keyframes whisper { 30%,60% { opacity:.55; } }
+  body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
+  body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
+  @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-2; } main > .col:last-child { order:-1; } #say { height:96px; } #boardwrap { flex:none; height:min(96vw,460px); } #hand { left:-6%; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>腹中諸物</h1><span class="muted small">孽緣</span>
+    <div class="right">
+      <a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a>
+      <span class="muted small">代號 <span id="code">EC-8</span> · <span id="mode"></span> · 種子 <span id="seed"></span></span>
+      <button id="codexbtn">異聞錄</button>
+      <button id="help">觀規</button>
+      <button id="sound">聲音：開</button>
+      <button id="copy">複製遊玩紀錄</button>
+      <button id="menu">回山門</button>
+    </div>
+  </header>
+  <main>
+    <div class="col">
+      <div class="panel">
+        <h2>第 <span id="month"></span> 月</h2>
+        <div class="months" id="months"></div>
+        <div class="small muted" id="trialtext"></div>
+      </div>
+      <div class="panel">
+        <div>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
+        <div class="bar" id="pbar"><i></i></div>
+        <div>人性 <b id="human"></b><span class="muted small"> / 12</span> <span class="small" id="humanstate"></span></div>
+        <div class="bar" id="hbar"><i></i></div>
+      </div>
+      <div class="panel grow"><h2>體內紀事</h2><div id="log"></div></div>
+    </div>
+    <div class="col" id="stage">
+      <div id="coach"></div>
+      <div id="boardwrap"><div id="body">
+        <svg viewBox="70 109 460 460" aria-hidden="true"><g id="veins"></g></svg>
+        <div id="grid"></div>
+        <div id="hand">手</div>
+      </div></div>
+      <div id="say"></div>
+    </div>
+    <div class="col">
+      <div class="panel grow">
+        <h2>送到嘴邊的東西</h2>
+        <div id="offers"></div>
+        <div class="row"><button id="gorge">狂吞</button></div>
+        <div class="row" style="margin-top:6px"><button id="rest">靜坐 +2</button><button id="lull">靜坐哄睡</button><button id="cut">剜除 −1</button></div>
+        <p class="small muted" id="hint"></p>
+        <div id="detail" class="small"></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="vignette"></div><div id="whisper"></div>
+<div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
+
+<script src="engine.js?v=9a8c2f62"></script>
+<script src="lore.js?v=e7672df3"></script>
+<script>
+const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v8', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let g = null, sel = null, mode = null, hover = null, busy = false, timers = [], mute = false;
+
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
+const L = LORE, BOOK = 'eerie-cultivation-lore';
+const book = Object.assign({ organs: [], events: {}, endings: [], tales: [], seen: [], unread: false }, store.get(BOOK) || {});
+// 舊版已發現的糾纏與應劫一併帶入
+codex.forEach(id => { if (!book.organs.includes(id)) book.organs.push(id); });
+if (store.get('eerie-cultivation-proxy') && !book.endings.includes('proxy')) book.endings.push('proxy');
+const saveBook = () => store.set(BOOK, book);
+function mark(list, id) { if (list.includes(id)) return false; list.push(id); book.unread = true; saveBook(); return true; }
+function tale(id, out) { if (mark(book.tales, id)) { const t = L.TALES.find(x => x[0] === id); out.push({ kicker: '異聞錄 · 觀中舊事', glyph: '錄', title: t[1], text: t[3], button: '記下了' }); } }
+
+let echo = [];
+// 依本次結算找出要演出的劇情
+function story(a, eventId) {
+  echo = [];
+  const out = [], full = (key, x) => { if (mark(book.seen, key)) out.push(x); else echo.push(x.text[0]); }, ev = g.last.events, has = t => ev.some(e => e.text.includes(t));
+  g.cells.forEach(o => { if (o && E.isOrgan(o)) mark(book.organs, o.id); });
+  if (a.type === 'eat' || a.type === 'gorge') { const id = g.history.at(-1).offers[a.offer]; mark(book.organs, id); }
+  if (a.type === 'event') {
+    const got = book.events[eventId] = book.events[eventId] || [];
+    mark(got, a.pick);
+    full(`${eventId}-${a.pick}`, { kicker: E.EVENTS[eventId].title, glyph: '異', title: E.EVENTS[eventId][a.pick][0], text: L.AFTER[eventId][a.pick], effect: E.EVENTS[eventId][a.pick][1], button: '……' });
+  }
+  const scene = (key, effect) => { const x = L.SCENES[key]; full(key, { kicker: x[0], glyph: x[1], title: x[2], text: x[3], effect, button: '繼續' }); };
+  const hand = ev.find(e => e.row !== undefined);
+  if (hand) {
+    const choked = has('嘔出黑血');
+    scene(choked ? 'choke' : hand.cell === undefined ? 'empty' : 'harvest', ev.filter(e => e.row !== undefined).map(e => e.text).join('　'));
+    tale('t4', out); if (choked) tale('t5', out);
+  }
+  const month = g.history.at(-1).month, kind = a.type !== 'event' && a.type !== 'gorge' && g.trials[month], passed = kind && (!g.over || g.over.win);
+  if (passed && month === 6) { scene('thunder'); tale('t2', out); }
+  if (passed && month === 12) { scene(kind); tale('t3', out); }
+  if (has('紙替身替你燒了')) tale('t6', out);
+  if (ev.some(e => e.proxy)) scene('proxy');
+  if (g.cells.some((o, i) => o && o.id === 'keep' && E.fakeKeep(g.cells, i))) tale('t7', out);
+  if (g.human <= E.LOST && !g.over) tale('t8', out);
+  if (g.cells.some(o => o && o.id === 'elder')) tale('t9', out);
+  if (g.cells.some(o => o && E.BLIGHTS.includes(o.id))) tale('t13', out);
+  if (g.over) { mark(book.endings, g.over.why); tale(g.over.win ? 't11' : 't10', out); }
+  if (E.RECIPES.every(x => codex.includes(x[2]))) tale('t12', out);
+  return out;
+}
+
+function showScene(x, after) {
+  cue({ kind: 'omen' });
+  let n = 0;
+  const ink = p => `<p>${Array.from(p, c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p>`;
+  overlay(`<p class="kicker">${x.kicker}</p><div class="big">${x.glyph}</div><h3>${x.title}</h3><div class="story">${x.text.map(ink).join('')}</div>${x.effect ? `<p class="effect">${x.effect}</p>` : ''}`, 'scene');
+  choices([[x.button || '繼續', '', () => { hide(); after(); }]]);
+}
+function scenes(list, after) { if (!list.length) return after(); showScene(list[0], () => scenes(list.slice(1), after)); }
+
+// 回饋表單用的遊戲代號：尾碼 T 引導局、S 淺修、D 深修
+const gameCode = () => 'EC-8' + (!g ? '' : g.tutorial ? 'T' : g.deep ? 'D' : 'S');
+const copyCode = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('hint').textContent = `已複製遊戲代號 ${gameCode()}`; }, () => {});
+const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
+const newSeed = () => (Math.random() * 1e9) >>> 0;
+
+// 認得出的孽緣：發現過那件孽物之後，纏上時才會標出來
+const knownBad = id => E.BLIGHTS.includes(id) && codex.includes(id);
+// 認得的配方：提示糾纏時一併寫出結果；沒發現過的仍保密
+const known = id => codex.includes(id);
+const outcome = id => `<b class="${E.BLIGHTS.includes(id) ? 'blightc' : 'knownc'}">${E.ORGANS[id].name}</b>`;
+// 一件詭物能纏什麼：認得的寫出對象與結果，其餘只告訴數量
+function ties(id) {
+  const all = E.RECIPES.filter(r => r[0] === id || r[1] === id);
+  if (!all.length) return '不與任何東西糾纏';
+  const got = all.filter(r => known(r[2])).map(r => `＋${E.ORGANS[r[0] === id ? r[1] : r[0]].name}→${outcome(r[2])}`);
+  const left = all.length - got.length;
+  return `糾纏：${got.join('　')}${left ? `${got.length ? '　' : ''}還有 ${left} 種沒見過` : '（全認得了）'}`;
+}
+const price = n => (n > 0 ? '人性 −' + n : n < 0 ? '人性 +' + -n : '無代價');
+const art = id => `<span class="g o-${id}">${E.ORGANS[id].glyph}</span>`;
+
+/* ── 聲音：全部即時合成 ── */
+let ac = null, master = null, beatTimer = null;
+function audio() {
+  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  try {
+    ac = new AudioContext(); master = ac.createGain(); master.gain.value = mute ? 0 : 1; master.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 190; lp.connect(master);
+    const amp = ac.createGain(); amp.gain.value = .05; amp.connect(lp);
+    [55, 55.7, 82.9].forEach(f => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(amp); o.start(); });
+    const lfo = ac.createOscillator(), depth = ac.createGain(); lfo.frequency.value = .09; depth.gain.value = .03; lfo.connect(depth).connect(amp.gain); lfo.start();
+    heartbeat();
+  } catch (e) {}
+}
+function tone(f, dur, vol = .12, type = 'sine', delay = 0, end = f) {
+  if (!ac || mute) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, end), t + dur);
+  v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(v).connect(master); o.start(t); o.stop(t + dur);
+}
+function squelch(dur = .22, vol = .2, freq = 700) {
+  if (!ac || mute) return;
+  const n = (ac.sampleRate * dur) | 0, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) * (Math.sin(i / 260) > 0 ? 1 : .25);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(), t = ac.currentTime;
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq / 4, t + dur); v.gain.value = vol;
+  s.connect(f).connect(v).connect(master); s.start();
+}
+function heartbeat() {
+  clearTimeout(beatTimer);
+  const h = g && !g.over ? Math.max(0, g.human) : 12;
+  if (g && !g.over && h <= 8) { const v = .08 + (8 - h) * .025; tone(62, .16, v, 'sine', 0, 40); tone(55, .18, v * .7, 'sine', .2, 36); }
+  beatTimer = setTimeout(heartbeat, 650 + h * 110);
+}
+function cue(e) {
+  if (e.kind === 'fuse') { squelch(.7, .3, 1200); tone(98, 1.4, .14, 'sawtooth', .1, 49); tone(740, 1.2, .04, 'sine', .3, 1100); }
+  else if (e.kind === 'eat' || e.kind === 'gorge') { squelch(.25, .25, 800); tone(150, .2, .1, 'triangle', .05, 60); }
+  else if (e.kind === 'bad') { squelch(.18, .18, 1600); tone(220, .5, .05, 'sawtooth', 0, 207); }
+  else if (e.kind === 'omen') { tone(392, 1.1, .07, 'sine'); tone(415, 1.1, .06, 'sine', .04); }
+  else if (e.kind === 'good') { tone(523, .9, .06); tone(784, .9, .035, 'sine', .08); }
+  else tone(120, .12, .06, 'triangle');
+}
+
+/* 每種詭物自己的聲音 */
+function formant(f0, f1, f2, dur, vol, delay = 0) {
+  if (!ac || mute) return;
+  const t = ac.currentTime + delay, o = ac.createOscillator(), f = ac.createBiquadFilter(), v = ac.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * .82, t + dur);
+  f.type = 'bandpass'; f.Q.value = 7; f.frequency.setValueAtTime(f1, t); f.frequency.linearRampToValueAtTime(f2, t + dur * .6); f.frequency.linearRampToValueAtTime(f1, t + dur);
+  v.gain.setValueAtTime(.001, t); v.gain.linearRampToValueAtTime(vol, t + dur * .25); v.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(f).connect(v).connect(master); o.start(t); o.stop(t + dur);
+}
+const wetClick = (v, d = 0) => { tone(1500, .05, v, 'sine', d, 300); tone(420, .07, v, 'sine', d + .06, 130); };
+const VOICE = {
+  eye: v => wetClick(v), eyes: v => [0, .11, .19, .34].forEach(d => wetClick(v * .8, d)),
+  mouth: v => [0, .22, .4].forEach(d => formant(105, 350, 1100, .2, v * 3, d)),
+  tumor: v => squelch(.5, v * 3, 220), devil: v => { tone(70, .14, v * 2); formant(300, 1400, 2000, .5, v * 2, .2); },
+  pus: v => [0, .16, .4].forEach(d => squelch(.1, v * 2, 1100 - d * 900)), blank: v => { tone(880, .5, v * .4); tone(466, .9, v * .4, 'sine', .3); },
+  hungry: v => [0, .09, .18, .27, .36].forEach(d => tone(1900, .04, v, 'square', d, 500)), curse: v => { squelch(.45, v * 1.5, 3800); tone(233, .9, v * .5, 'sawtooth', .1, 220); },
+  face: v => { formant(250, 700, 1300, .45, v * 3); formant(250, 600, 900, .7, v * 3, .5); },
+  tongue: v => { squelch(.35, v * 3, 500); tone(90, .35, v, 'triangle', .1, 210); },
+  maw: v => { formant(48, 200, 420, .9, v * 5); squelch(.3, v * 2, 300); },
+  bud: v => { squelch(.12, v * 2.5, 900); tone(180, .15, v, 'sine', .1, 320); },
+  demon: v => { formant(70, 1700, 2600, .8, v * 2.4); squelch(.6, v, 3200); },
+  bone: v => { tone(660, 1.4, v * .6); tone(663, 1.4, v * .6); },
+  idol: v => { tone(330, 1.2, v * .6); tone(349, 1.2, v * .6); formant(150, 500, 800, .5, v * 2, .2); },
+  keep: v => { tone(880, .6, v * .5); tone(784, .8, v * .45, 'sine', .35); },
+  self: v => { tone(523, .8, v * .5); tone(527, .8, v * .5, 'sine', .3); },
+  embryo: v => { tone(70, .14, v * 1.6); tone(70, .14, v, 'sine', .18); },
+  ghost: v => { formant(520, 900, 1500, .6, v * 2); },
+  elder: v => formant(82, 420, 620, 1, v * 3.4), corpse: v => { tone(60, .5, v * 1.5, 'sine', 0, 110); },
+};
+Object.assign(VOICE, { zhi: VOICE.ghost, fungus: VOICE.bud, slander: VOICE.mouth, infant: VOICE.ghost, shadow: VOICE.self, whisper: VOICE.demon, relic: VOICE.bone, masks: VOICE.face, truth: VOICE.idol, usurp: VOICE.elder });
+const voice = (id, v = .05) => VOICE[id] && VOICE[id](v);
+let lastVoice = 0;
+// 腹中的東西偶爾自己動一下
+setInterval(() => {
+  if (!g || g.over || busy || document.hidden || !$('overlay').hidden) return;
+  const list = g.cells.map((o, i) => (o && VOICE[o.id] ? i : -1)).filter(i => i >= 0);
+  if (!list.length || Math.random() > .75) return;
+  const i = list[(Math.random() * list.length) | 0], b = $('grid').children[i];
+  b.classList.add('twitch'); setTimeout(() => b.classList.remove('twitch'), 520); voice(g.cells[i].id, .03);
+}, 5200);
+
+/* ── 低語 ── */
+const WHISPERS = ['張嘴', '還餓', '你是誰', '種下去', '娘在這裡', '別回頭', '再吃一個', '我們是你'];
+setInterval(() => {
+  if (!g || g.over || g.human > 7 || !$('overlay').hidden || Math.random() > (12 - g.human) / 14) return;
+  const w = $('whisper'); w.textContent = WHISPERS[(Math.random() * WHISPERS.length) | 0];
+  w.style.left = (Math.random() < .5 ? 2 + Math.random() * 18 : 74 + Math.random() * 20) + 'vw'; w.style.top = 12 + Math.random() * 55 + 'vh';
+  w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
+}, 4200);
+
+/* ── 引導 ── */
+const guideStep = () => (g && g.tutorial && !g.over && !g.event ? { 1: { offer: 0, cell: 5 }, 2: { offer: 0, cell: 6 } }[g.month] : null);
+function coachText() {
+  if (!g || !g.tutorial || g.over) return '';
+  return {
+    1: '師父：「徒兒，張嘴。」　點右邊發亮的<b>鬼眼</b>，再點發亮的那一格。鬼眼喜歡周圍空著。',
+    2: '師父：「一個太寂寞了。」　把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。',
+    3: '它們纏住了。這次運轉後會長成別的東西。本月隨你：<b>娘的髮簪</b>要放在空曠處，才能幫你記住自己是誰。',
+    4: '異事會自己找上門，不答不行。之後照舊挑一件事做：吞食、靜坐或剜除。',
+    5: '左上角的紅格是<b>天劫</b>。下個月結束時修為要達標。餓急了可以按<b>狂吞</b>，同一個月多吞一口。',
+    6: '今夜雷劫。把滑鼠停在空格上，能看出這一步之後修為夠不夠。',
+    7: '你撐過來了。從現在起，更凶的東西會送上門；下個月開始，道行會慢慢啃掉你的人性。',
+  }[g.month] || '';
+}
+
+/* ── 流程 ── */
+function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function start(seed, tutorial, deep) {
+  const first = !book.tales.includes('t1'), intro = [];
+  if (first) { const x = L.SCENES.prologue; intro.push({ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }); tale('t1', intro); }
+  begin(seed, tutorial, deep); scenes(intro, () => {});
+}
+function begin(seed, tutorial, deep) { clearTimers(); busy = false; g = E.create(seed, tutorial, deep); sel = mode = hover = null; store.set(SAVE, g); hide(); $('say').innerHTML = '<div class="line muted">丹田裡很黑，也很安靜。</div>'; render(); }
+
+function act(a) {
+  if (busy || !g || !E.legal(g, a)) return;
+  const old = g.cells, eventId = g.event;
+  g = E.step(g, a); store.set(SAVE, g);
+  sel = hover = null; mode = null;
+  const fresh = g.last.events.filter(e => e.fused && !codex.includes(e.fused)).map(e => e.fused);
+  if (fresh.length) { codex.push(...fresh); store.set(CODEX, codex); }
+  const told = story(a, eventId);
+  hide(); play(old, fresh, told);
+}
+
+function play(old, fresh, told) {
+  if (g.last.events.some(e => e.proxy)) store.set(PROXY, true);
+  const events = g.last.events.slice(); busy = true; render();
+  const total = `<div class="small muted">修為 <span class="gain">${signed(g.last.dp)}</span>　人性 <span class="${g.last.dh < 0 ? 'down' : 'up'}">${signed(g.last.dh)}</span></div>`;
+  const lines = [];
+  const show = e => {
+    lines.push(e); cue(e);
+    const who = e.cell !== undefined && (g.cells[e.cell] || old[e.cell]);
+    if (who) voice(who.id, .06);
+    if (e.row !== undefined) { const h = $('hand'); h.style.top = handTop(e.row); h.className = 'show'; }
+    $('say').innerHTML = lines.slice(-3).map((x, k, a) => `<div class="line ${x.kind || ''}" style="opacity:${(k + 4 - a.length) / 3}">${x.text}${x.result && known(x.result) ? `（會長成${outcome(x.result)}）` : ''}</div>`).join('');
+    if (e.cell === undefined) return;
+    const b = $('grid').children[e.cell];
+    b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+    if (old[e.cell] && E.isOrgan(old[e.cell]) && !g.cells[e.cell]) { const s = document.createElement('span'); s.className = 'dying'; s.textContent = E.ORGANS[old[e.cell].id].glyph; b.appendChild(s); setTimeout(() => s.remove(), 800); }
+  };
+  const done = () => {
+    clearTimers(); busy = false;
+    $('say').insertAdjacentHTML('beforeend', total); render();
+    if (echo.length) $('say').innerHTML = echo.map(t => `<div class="line omen">${t}</div>`).join('') + total;
+    const rest = () => scenes(told, next);
+    if (fresh.length) reveal(fresh, rest); else rest();
+  };
+  if (still) { events.forEach(show); return done(); }
+  let t = 0;
+  events.forEach(e => { timers.push(setTimeout(() => show(e), t)); t += e.kind === 'fuse' ? 1100 : 520; });
+  timers.push(setTimeout(done, t + 100));
+  play.skip = () => { clearTimers(); events.slice(lines.length).forEach(show); done(); };
+}
+
+function next() { $('codexbtn').classList.toggle('fresh', book.unread); if (g.over) ending(); else if (g.event) showEvent(); }
+
+function overlay(html, kind = '') { $('card').className = 'card ' + kind; $('card').innerHTML = html; $('overlay').hidden = false; $('overlay').style.animation = 'none'; void $('overlay').offsetWidth; $('overlay').style.animation = ''; }
+function hide() { $('overlay').hidden = true; }
+function choices(list) {
+  const box = document.createElement('div'); box.className = 'choices';
+  list.forEach(([title, sub, fn]) => { const b = document.createElement('button'); b.innerHTML = title + (sub ? `<small>${sub}</small>` : ''); b.onclick = () => { audio(); fn(); }; box.appendChild(b); });
+  $('card').appendChild(box);
+}
+
+function reveal(list, after) {
+  const id = list.shift(), o = E.ORGANS[id];
+  let n = 0;
+  const rot = E.BLIGHTS.includes(id);
+  overlay(`<p class="kicker">${rot ? '孽緣' : '糾纏'}</p><div class="big">${o.glyph}</div><h3>${o.name}</h3><div class="story"><p>${Array.from(L.ORGANS[id], c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p></div><p class="effect">${o.text}　${rot ? '　師父吞了它會嘔血。' : ''}（已記入異聞錄）</p>`, rot ? 'scene rot' : 'scene');
+  choices([['看著它', '', () => { hide(); if (list.length) reveal(list, after); else after(); }]]);
+}
+
+function showEvent() {
+  const e = E.EVENTS[g.event]; cue({ kind: 'omen' });
+  overlay(`<p class="small muted">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p>${e.text}</p><p class="small muted">修為 ${g.power}　人性 ${g.human}</p>`);
+  const deadly = k => { const t = E.step(g, { type: 'event', pick: k }); return t.over && !t.over.win; };
+  choices(['a', 'b'].map(k => [e[k][0], e[k][1] + (deadly(k) ? '<br><b class="down">選了會當場化詭</b>' : ''), () => act({ type: 'event', pick: k })]));
+}
+
+function ending() {
+  const t = L.ENDINGS[g.over.why];
+  cue({ kind: g.over.win ? 'omen' : 'fuse' });
+  overlay(`<p class="kicker">結局</p><div class="big">${t[0]}</div><h3>${t[1]}</h3><div class="story"><p>${t[2]}</p></div><p class="small muted">${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}</p>`, 'scene');
+  choices([['給回饋', `遊戲代號 ${gameCode()}（點了會複製）`, () => { copyCode(); window.open($('feedback').href, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('tales', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+}
+
+function title() {
+  clearTimers(); busy = false;
+  const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.need && !saved.over;
+  overlay(`<div class="big">觀</div><h3>腹中諸物</h3>
+    <p>山上只有一座觀、一個師父，和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
+    <p class="small muted">吞下的東西會在你體內活著，挨在一起還會長成別的。撐過三次天劫，別讓人性歸零。<br>養肥了，師父會來收。</p>`);
+  const list = [['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)], ['淺修', '門檻較低', () => start(newSeed(), false, false)], ['深修', '門檻高，後期腹中太擠會互啃', () => start(newSeed(), false, true)], ['異聞錄', progress(), () => showCodex('tales', title)]];
+  if (ok) list.unshift(['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }]);
+  choices(list);
+}
+
+const eventKeys = () => Object.keys(E.EVENTS).flatMap(id => ['a', 'b'].map(k => [id, k]));
+function counts() {
+  const organs = Object.keys(E.ORGANS), seen = book.events;
+  return {
+    tales: [L.TALES.filter(t => book.tales.includes(t[0])).length, L.TALES.length],
+    organs: [organs.filter(id => book.organs.includes(id)).length, organs.length],
+    fusions: [E.RECIPES.filter(x => codex.includes(x[2])).length, E.RECIPES.length],
+    events: [eventKeys().filter(([id, k]) => (seen[id] || []).includes(k)).length, eventKeys().length],
+    endings: [Object.keys(L.ENDINGS).filter(id => book.endings.includes(id)).length, Object.keys(L.ENDINGS).length],
+  };
+}
+function progress() { const c = Object.values(counts()); return `${c.reduce((s, x) => s + x[0], 0)}／${c.reduce((s, x) => s + x[1], 0)}`; }
+const entry = (open, mark, title, body, extra = '') => `<div class="entry${open ? '' : ' locked'}${extra}"><div class="mark">${open ? mark : '？'}</div><div><h4>${title}</h4>${body}</div></div>`;
+const PAGES = {
+  tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
+  organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
+  fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused && E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
+  events: ['異事', () => eventKeys().map(([id, k]) => { const open = (book.events[id] || []).includes(k), met = (book.events[id] || []).length; return entry(open, '異', `${met ? E.EVENTS[id].title : '？？？'}　· ${open ? E.EVENTS[id][k][0] : '另一個選擇'}`, open ? L.AFTER[id][k].map(p => `<p>${p}</p>`).join('') : '<small>還沒這樣選過</small>'); }).join('')],
+  endings: ['結局', () => Object.entries(L.ENDINGS).map(([id, [g1, title, text]]) => { const open = book.endings.includes(id); return entry(open, g1, open ? title : '？？？', open ? `<p>${text}</p>` : '<small>尚未走到</small>'); }).join('')],
+};
+function showCodex(tab = 'tales', back = null) {
+  book.unread = false; saveBook(); $('codexbtn').classList.remove('fresh');
+  const c = counts();
+  overlay(`<h3>異聞錄</h3><div class="tabs">${Object.entries(PAGES).map(([k, [name]]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${name} ${c[k][0]}／${c[k][1]}</button>`).join('')}</div><div class="pages">${PAGES[tab][1]()}</div>`, 'book');
+  $('card').querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => showCodex(b.dataset.tab, back); });
+  choices([['合上', '', () => { if (back) return back(); hide(); if (!g) title(); else if (!busy) next(); }]]);
+}
+
+function showHelp() {
+  overlay(`<h3>觀規</h3>
+  <p>每月做一件事：<b>吞食</b>（放進空格）、<b>靜坐</b>、<b>剜除</b>。之後腹中諸物一起運轉。</p>
+  <p>靜坐時可以<b>哄睡</b>一件：本月它不產修為、不發作、不糾纏，倒數暫停；劫火、師父、長舌都找不到它。</p>
+  <p>第 14、16、17 月<b>師父收成</b>：摘走指定那一排最晚吞下或長出的東西。他嫌肉芽小、也摸不到睡著的；沒東西可摘就扣 3 人性。他吞到心魔、屍丹、前人或任何孽物會受傷，最後一劫門檻 −40。</p>
+  <p>有些東西<b>相鄰會纏在一起</b>，兩次運轉後合而為一。不是每一種都是好事：纏上時若有不祥的徵兆，趁還沒長成，剜掉其中一件。</p>
+  <p><b>深修</b>第 13 月起，腹中詭物達 10 件，每月再扣 1 人性。合成出來的東西有些還能再合一次。</p>
+  <p><b>娘的髮簪</b>只有一支是真的，而且只能纏一次。<b>屍丹</b>炸開時會把旁邊的孽物和死肉一起炸掉。每樣東西下方寫著它認得哪些糾纏、還有幾種沒見過。</p>
+  <p><b>狂吞</b>：同一個月先多吞一口，額外扣 2 人性。</p>
+  <p>第 6、12、18 月末有天劫。第 4、9、15 月有異事。月份格的紅底線表示該月道行侵蝕，人性 −1。</p>
+  <p>人性 4 以下為<b>失守</b>：修為產出多兩成，但最能幹的那件會自己爬動。歸零即化詭。</p>
+  <p class="small muted">格子紅光：下次運轉會發動。紅虛線：長舌的獵物。綠光：兩件東西纏住了。紫光：你認得出的孽緣。纏住的格子寫著「→結果」，發現過的配方才會寫出名字。<br>同一種子、同一難度，每月送上門的東西固定。</p>`);
+  choices([['知道了', '', () => { hide(); if (g && !busy) next(); }]]);
+}
+
+/* ── 畫面 ── */
+function pending() {
+  if (!g || g.over || g.event || busy) return null;
+  if (hover === 'rest') return { type: 'rest' };
+  if (typeof hover !== 'number') return null;
+  if (mode === 'cut') return E.isOrgan(g.cells[hover]) ? { type: 'cut', cell: hover } : null;
+  if (mode === 'lull') return E.isOrgan(g.cells[hover]) ? { type: 'rest', sleep: hover } : null;
+  if (sel !== null && !g.cells[hover]) return { type: mode === 'gorge' ? 'gorge' : 'eat', offer: sel, cell: hover };
+  return null;
+}
+
+function describe(a) {
+  const t = E.step(g, a), l = t.last, trial = g.trials[g.month] && a.type !== 'gorge';
+  const hidden = l.events.some(e => e.fused && !codex.includes(e.fused));
+  const warn = [];
+  const taken = l.events.find(e => e.row !== undefined);
+  if (taken) warn.push(`<span class="down">${taken.cell === undefined ? '師父會摸個空' : taken.text.replace('師父伸手進來，摘走了', '師父會摘走')}</span>`);
+  const bonding = l.events.filter(e => e.other !== undefined), recalled = bonding.filter(e => known(e.result));
+  recalled.forEach(e => warn.push(`${knownBad(e.result) ? '<span class="blightc">會纏上孽緣</span>' : '<span style="color:var(--bile)">會纏在一起</span>'} → ${outcome(e.result)}`));
+  if (bonding.length > recalled.length) warn.push('<span style="color:var(--bile)">有東西會纏在一起 → ？</span>');
+  const effects = recalled.map(e => `<div class="small muted">${E.ORGANS[e.result].name}：${E.ORGANS[e.result].text}</div>`).join('');
+  l.events.filter(e => e.fused).forEach(e => warn.push(known(e.fused) ? `會長成${outcome(e.fused)}` : '<span style="color:var(--candle)">會長成你沒見過的東西</span>'));
+  if (t.over && !t.over.win) warn.push('<span class="down">這一步之後，你會死</span>');
+  else if (trial) warn.push('<span class="up">撐得過本月天劫</span>');
+  return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${hidden ? '？' : signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${hidden ? '？' : signed(l.dh)}</span></div><div>${warn.join('　')}</div>${effects}`;
+}
+
+const ROW_Y = [185, 285, 385, 485], ROW_W = [102, 118, 120, 106], BEND = [8, 2, -2, -8];
+const handTop = r => ((ROW_Y[r] - 109) / 4.6 - 8) + '%';
+const spot = i => { const r = (i / 4) | 0, c = i % 4; return [300 + (c - 1.5) * ROW_W[r], ROW_Y[r] + (c === 0 || c === 3 ? BEND[r] : 0)]; };
+const veins = [];
+for (let i = 0; i < 16; i++) for (const j of E.neighbors(i)) if (j > i) {
+  const [x1, y1] = spot(i), [x2, y2] = spot(j), k = ((i * 7 + j) % 5 - 2) * 9, p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', `M${x1} ${y1} Q${(x1 + x2) / 2 + (y1 === y2 ? 0 : k)} ${(y1 + y2) / 2 + (y1 === y2 ? k : 0)} ${x2} ${y2}`);
+  $('veins').appendChild(p); veins.push([i, j, p]);
+}
+
+function renderGrid() {
+  const grid = $('grid');
+  if (!grid.children.length) for (let i = 0; i < 16; i++) {
+    const b = document.createElement('button');
+    const [x, y] = spot(i); b.style.left = ((x - 70) / 4.6 - 9.7) + '%'; b.style.top = ((y - 109) / 4.6 - 9.7) + '%';
+    b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; renderGrid(); renderSay(); if (g.cells[i] && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, .045); } };
+    b.onmouseleave = () => { if (busy) return; hover = null; delete grid.dataset.armed; renderGrid(); renderSay(); };
+    b.onclick = ev => {
+      ev.stopPropagation(); audio();
+      if (busy) return play.skip();
+      if (!g || g.over || g.event) return;
+      hover = i;
+      const a = pending(), guide = guideStep();
+      if (!a || (guide && (a.type !== 'eat' || a.offer !== guide.offer || a.cell !== guide.cell))) { renderGrid(); renderSay(); return; }
+      // 觸控裝置沒有滑入，第一次點先預覽
+      if (matchMedia('(hover: none)').matches && grid.dataset.armed !== String(i)) { grid.dataset.armed = i; renderGrid(); renderSay(); return; }
+      delete grid.dataset.armed; act(a);
+    };
+    grid.appendChild(b);
+  }
+  const a = pending(), cells = g.cells.map(o => o && { ...o });
+  if (a && (a.type === 'eat' || a.type === 'gorge')) { const id = E.offers(g)[a.offer]; cells[a.cell] = { id, age: 0, eaten: 0, boost: 0, born: 1e9, fake: id === 'keep' && g.spent }; }
+  if (a && a.sleep !== undefined) cells[a.sleep].asleep = true;
+  const out = E.outputs(cells), prey = new Set(), bond = new Set(), guide = guideStep();
+  const doom = new Set(), preyLinks = new Set(), bondLinks = new Set(), link = (i, j) => Math.min(i, j) + '-' + Math.max(i, j);
+  cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) { prey.add(j); preyLinks.add(link(i, j)); } } });
+  const into = {};
+  E.pairs(cells).forEach(([i, j, result]) => { into[i] = into[j] = result; const set = knownBad(result) ? doom : bond; set.add(i); set.add(j); bondLinks.add(link(i, j)); });
+  veins.forEach(([i, j, p]) => p.setAttribute('class', 'vein' + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : '')));
+  const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
+  const hand = $('hand'), handRow = reach !== undefined ? reach : nextReach;
+  hand.className = reach !== undefined ? 'show' : '';
+  if (handRow !== undefined) hand.style.top = handTop(handRow);
+  cells.forEach((o, i) => {
+    const b = grid.children[i];
+    let cls = 'cell', html = `<span class="pos">${E.at(i)}</span>`;
+    if (o && o.id === 'scar') { cls += ' scar'; html += '<span class="cd">疤</span>'; }
+    else if (o) {
+      const d = E.ORGANS[o.id];
+      const fake = o.id === 'keep' && E.fakeKeep(cells, i);
+      html += `<span class="out">+${out[i]}</span>${art(o.id)}${into[i] ? `<span class="n to${knownBad(into[i]) ? ' bad' : ''}">→${known(into[i]) ? E.ORGANS[into[i]].name : '？'}</span>` : `<span class="n">${fake ? '另一支簪' : d.name}</span>`}`;
+      if (fake) cls += ' fake';
+      if (d.blight) cls += ' rot'; else if (d.fused) cls += ' fused';
+      if (o.asleep) { cls += ' asleep'; html += '<span class="cd">眠</span>'; }
+      else if (d.every) { const left = d.every - (o.age % d.every); html += `<span class="cd">${left === 1 ? '即將' : left - 1 + ' 月後'}${fake ? '作祟' : d.verb}</span>`; if (left === 1 && !g.over) cls += ' soon'; }
+    }
+    if (doom.has(i)) cls += ' blight'; else if (bond.has(i)) cls += ' bond';
+    if (reach === ((i / 4) | 0)) cls += ' reach'; else if (nextReach === ((i / 4) | 0)) cls += ' next';
+    if (i === victim) cls += ' victim';
+    if (prey.has(i)) cls += ' prey';
+    if (a && a.cell === i && (a.type === 'eat' || a.type === 'gorge')) cls += ' ghost';
+    if (guide && guide.cell === i && sel === guide.offer) cls += ' guide';
+    if (b.classList.contains('hit')) cls += ' hit';
+    if (b.classList.contains('twitch')) cls += ' twitch';
+    if (b.className !== cls) b.className = cls;
+    if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
+  });
+  const o = typeof hover === 'number' && g.cells[hover];
+  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${E.ORGANS[o.id].text}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : '';
+}
+
+function renderSay() {
+  if (busy || !g) return;
+  const a = pending();
+  if (a) $('say').innerHTML = describe(a);
+  else if (sel !== null) $('say').innerHTML = '<div class="line muted">把它放到哪裡？停在空格上看看。</div>';
+  else if (mode === 'cut') $('say').innerHTML = '<div class="line muted">剜哪一個？</div>';
+  else if (mode === 'lull') $('say').innerHTML = '<div class="line muted">哄哪一件睡？睡著的這個月不產修為、不發作，劫火和師父也找不到它。</div>';
+}
+
+function render() {
+  if (!g) return;
+  $('seed').textContent = g.seed; $('code').textContent = gameCode(); $('feedback').classList.toggle('ready', !!g.over); $('mode').textContent = g.deep ? '深修' : '淺修';
+  $('month').textContent = `${g.month} / 18`;
+  $('months').innerHTML = Array.from({ length: 18 }, (_, k) => { const m = k + 1, tr = g.trials[m], ev = g.events[m], rp = g.reap[m] !== undefined; return `<span title="第 ${m} 月${tr ? '：' + E.TRIALS[tr].name : ev ? '：異事' : rp ? '：師父收成' : ''}" class="${E.drain(m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
+  const nm = E.nextTrial(g.month), need = g.need[nm], tr = E.TRIALS[g.trials[nm]];
+  $('trialtext').innerHTML = E.TRIAL_MONTHS.map(m => `<div style="${m === nm ? 'color:var(--fg)' : 'opacity:.55'}">第 ${m} 月 <b>${E.TRIALS[g.trials[m]].name}</b> ${g.need[m]}${m === nm ? '：' + tr.text : ''}</div>`).join('');
+  $('power').textContent = g.power;
+  $('need').textContent = `／ ${need}（還有 ${Math.max(0, nm - g.month + (g.over ? 0 : 1))} 次運轉）`;
+  $('pbar').firstChild.style.width = Math.min(100, 100 * g.power / need) + '%';
+  $('human').textContent = g.human;
+  const lost = g.human <= E.LOST;
+  $('humanstate').innerHTML = lost ? '<span class="down">失守：產出 +20%，詭物會自己爬</span>' : g.human <= 7 ? '<span class="muted">耳邊有聲音</span>' : '';
+  const filled = g.cells.filter(E.isOrgan).length;
+  if (g.deep && g.month >= 13 && !g.over) $('humanstate').innerHTML += ` <span class="${filled >= E.CROWD ? 'down' : 'muted'}">腹中 ${filled} 件${filled >= E.CROWD ? '，太擠：每月再 −1' : `（滿 ${E.CROWD} 件會互啃）`}</span>`;
+  $('hbar').firstChild.style.width = Math.max(0, 100 * g.human / 12) + '%';
+  document.body.classList.toggle('lost', lost);
+  $('vignette').style.boxShadow = `inset 0 0 ${60 + (12 - g.human) * 12}px ${(12 - g.human) * 2}px ${lost ? '#4a0502cc' : '#000d'}`;
+  const idle = !busy && !g.over && !g.event, guide = guideStep();
+  const box = $('offers'); box.innerHTML = '';
+  if (!g.over) E.offers(g).forEach((id, k) => {
+    const o = E.ORGANS[id], b = document.createElement('button');
+    b.className = 'offer' + (sel === k ? ' on' : '') + (guide && guide.offer === k && sel !== k ? ' guide' : '');
+    b.disabled = !idle || g.gorged === k || (!!guide && guide.offer !== k);
+    b.innerHTML = `${art(id)}<span><b>${o.name}</b><span class="${o.cost + (mode === 'gorge' ? 2 : 0) > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(o.cost + (mode === 'gorge' ? 2 : 0))}</span><small>${id === 'keep' && g.spent ? '<span class="down">娘的記憶纏過了，這支是假的。</span>' : ''}${o.text}</small><span class="ties">${ties(id)}</span></span>`;
+    b.onclick = () => { audio(); sel = sel === k ? null : k; if (mode === 'cut' || mode === 'lull') mode = null; render(); };
+    box.appendChild(b);
+  });
+  $('gorge').disabled = !idle || !!guide || g.gorged !== null;
+  $('gorge').className = mode === 'gorge' ? 'on' : '';
+  $('gorge').textContent = g.gorged !== null ? '本月已狂吞' : mode === 'gorge' ? '狂吞中：下一口額外 −2 人性' : '狂吞（本月多吞一口，額外 −2）';
+  $('rest').disabled = !idle || !!guide;
+  $('cut').disabled = !idle || !!guide || !g.cells.some(E.isOrgan);
+  $('cut').className = mode === 'cut' ? 'on' : '';
+  $('lull').disabled = !idle || !!guide || !g.cells.some(E.isOrgan);
+  $('lull').className = mode === 'lull' ? 'on' : '';
+  $('hint').textContent = '吞食：先點一樣東西，再點空格。';
+  const reach = g.over ? undefined : g.reap[g.month];
+  $('coach').innerHTML = reach !== undefined ? `<b class="down">師父的手伸向${'甲乙丙丁'[reach]}排。</b>本月運轉後，他摘走那一排<b>最晚出現</b>的東西（亮紅底）。肉芽他嫌小，睡著的摸不到；沒得摘就扯你的腸子。有些東西他吞了會吐血。`
+    : g.reap[g.month + 1] !== undefined && !g.over ? `下個月，師父要來收成<b>${'甲乙丙丁'[g.reap[g.month + 1]]}排</b>（虛線）。` : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : L.MONTHLY[g.month] || '');
+  $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
+  renderGrid(); renderSay();
+}
+
+function record() {
+  const head = `腹中諸物 EC-8　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
+  const rows = g.history.map(h => {
+    const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
+    const what = a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
+    return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${h.events.join('；')}`;
+  });
+  return [head, ...rows].join('\n');
+}
+
+$('gorge').onclick = () => { audio(); mode = mode === 'gorge' ? null : 'gorge'; render(); };
+$('feedback').onclick = copyCode;
+$('lull').onclick = () => { audio(); mode = mode === 'lull' ? null : 'lull'; sel = null; render(); };
+$('cut').onclick = () => { audio(); mode = mode === 'cut' ? null : 'cut'; sel = null; render(); };
+$('rest').onclick = ev => { audio(); ev.stopPropagation(); hover = null; act({ type: 'rest' }); };
+$('rest').onmouseenter = () => { if (!busy) { hover = 'rest'; renderSay(); } };
+$('rest').onmouseleave = () => { if (!busy) { hover = null; renderSay(); } };
+$('sound').onclick = () => { mute = !mute; audio(); if (master) master.gain.value = mute ? 0 : 1; $('sound').textContent = '聲音：' + (mute ? '關' : '開'); };
+$('codexbtn').onclick = () => { if (!busy) showCodex(); };
+// 點一下讓文字立刻浮現完
+$('card').addEventListener('click', e => { if (!e.target.closest('button')) $('card').classList.add('done'); });
+$('help').onclick = () => { if (!busy) showHelp(); };
+$('menu').onclick = title;
+$('copy').onclick = () => g && navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; setTimeout(() => { $('copy').textContent = '複製遊玩紀錄'; }, 1500); }, () => {});
+// 運轉中點中間區域可快轉
+$('stage').addEventListener('click', () => { if (busy) play.skip(); });
+
+title();
+</script>
+</body>
+</html>
