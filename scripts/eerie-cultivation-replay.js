@@ -1,4 +1,4 @@
-// 重播《腹中諸物》v2／v3 遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
+// 重播《腹中諸物》v2 起的遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
 const fs = require('fs');
 let E;
 const cellOf = t => '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1);
@@ -11,6 +11,7 @@ function parse(line) {
 function action(s, what) {
   let m;
   if (what === '靜坐') return { type: 'rest' };
+  if ((m = what.match(/^靜坐 眠 (..)$/))) return { type: 'rest', sleep: cellOf(m[1]) };
   if ((m = what.match(/^剜 (..)$/))) return { type: 'cut', cell: cellOf(m[1]) };
   if ((m = what.match(/^異事 .+→(.+)$/))) return { type: 'event', pick: E.EVENTS[s.event].a[0] === m[1] ? 'a' : 'b' };
   m = what.match(/^(狂吞|吞) (.+) @(..)$/);
