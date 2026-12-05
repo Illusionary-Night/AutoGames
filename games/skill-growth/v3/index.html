@@ -141,7 +141,7 @@
 </div>
 <div id="modal" hidden><div id="modalbody"></div></div>
 
-<script src="engine.js?v=ea4be5c4"></script>
+<script src="engine.js?v=673e0763"></script>
 <script>
 const E = Engine, $ = id => document.getElementById(id), SAVE = 'skill-growth-v3';
 let g, view = 'map', selected = 'slime', filter = null, last = null, replayInfo = null, shown = 0, timer = null, fast = false, chainNow = 0, modal = null, audio;
@@ -177,6 +177,8 @@ function start(saved) {
   clearTimeout(timer);
   g = saved || E.newGame(Math.floor(Math.random() * 1e9));
   view = 'map'; selected = 'slime'; last = null; modal = null; filter = null;
+  const late = E.grant(g);
+  $('note').textContent = late.length ? `補發進階技能：${late.map(nm).join('、')}（在背包）` : '';
   save(); render();
   if (!saved) showHelp();
 }
@@ -273,9 +275,9 @@ function renderGrowth() {
   const exp = Object.entries(E.TAGS).map(([t, name]) => `<div class="exp"><span>${name}</span><div class="bar thin"><i style="width:${Math.min(100, (g.weights[t] || 0) / 3 * 100)}%"></i></div><span></span></div>`).join('');
   const goals = Object.entries(E.SKILLS).filter(([, s]) => s.adv).map(([id, s]) => {
     const have = g.totals[s.adv.key], done = have >= s.adv.amount;
-    return `<div class="goal"><b>◆ ${s.name}</b>${g.owned.includes(id) ? '（已取得）' : done ? '（已解鎖）' : ''} <span class="muted">${s.text}</span><br>${E.NEEDS[s.adv.key]} ${Math.min(have, s.adv.amount)}／${s.adv.amount}<div class="bar thin"><i style="width:${Math.min(100, have / s.adv.amount * 100)}%;background:var(--sh)"></i></div></div>`;
+    return `<div class="goal"><b>◆ ${s.name}</b>${done ? '（已取得，在裝備欄或背包）' : ''} <span class="muted">${s.text}</span><br>${E.NEEDS[s.adv.key]} ${Math.min(have, s.adv.amount)}／${s.adv.amount}<div class="bar thin"><i style="width:${Math.min(100, have / s.adv.amount * 100)}%;background:var(--sh)"></i></div></div>`;
   }).join('');
-  $('growth').innerHTML = `<h2>最近經歷<span>影響三選一</span></h2>${exp}<h2 style="margin-top:10px">進階技能進度<span>整局累積</span></h2>${goals}`;
+  $('growth').innerHTML = `<h2>最近經歷<span>影響三選一</span></h2>${exp}<h2 style="margin-top:10px">進階技能進度<span>累積達標立即取得</span></h2>${goals}`;
 }
 
 function render() {
@@ -359,6 +361,7 @@ function renderResult() {
     ${isBoss ? (e.win ? '<div>可以繼續狩獵，試試用別的流派再打贏一次。</div>' : '<div class="muted">沒有任何懲罰，調整配置後可以再試。</div>') : `<div>經驗 ＋${res.xp}${res.partial ? `<span class="muted small">（其中 ${res.partial} 來自沒打倒的那隻）</span>` : ''}${res.ups ? `　<b class="rg">升級 ×${res.ups}</b>` : ''}</div>`}
     ${res.lesson ? '<div><b class="rg">倒下的領悟：多一次三選一</b></div>' : ''}
     ${(res.titles || []).map(t => `<div class="skill rare"><div><b class="rg">♜ 稱號「${E.SKILLS[t].title.name}」</b><br>${skillText(t)}</div></div>`).join('')}
+    ${(res.advs || []).map(t => `<div class="skill adv"><div><b class="sh">◆ 熟練達標，取得進階技能（已放進背包）</b><br>${skillText(t)}</div></div>`).join('')}
     <h2 style="margin-top:12px">各技能表現<span>紅色＝一次都沒發揮</span></h2>
     <table><tr><th>技能</th><th>觸發次數</th><th>傷害</th><th>護盾</th><th>回血</th></tr>${rows}</table>
     <div class="two"><div><h2>傷害類型<span>共 ${total}</span></h2>${types}</div><div><h2>失血來源<span>共 ${all}</span></h2>${taken}</div></div>
@@ -393,7 +396,7 @@ function showHelp() {
     <li>在地圖點選對手，右側按「出發」（或雙擊節點）。一次連打 3 隻，場間回復 35% 血量。<b>沒有期限</b>，想打幾次都行；目標是用 5 個技能打倒右上角的古龍。</li>
     <li><span class="kind act">招式</span>每回合依裝備順序施放一個；<span class="kind pas">被動</span>在時機到了自動觸發。戰鬥沒有亂數。</li>
     <li><b>護盾會消散</b>：每回合開始流失一半（敵人的也是）。同一個被動每回合最多觸發 6 次。</li>
-    <li>升級時三選一，多半依你<b>最近的經歷</b>抽。整局累積達標解鎖<b>進階技能</b>；單場壯舉出現<b>稀有技能</b>；同一種怪打夠數量得到<b>稱號技能</b>。</li>
+    <li>升級時三選一，多半依你<b>最近的經歷</b>抽。累積傷害或承傷達標立即取得<b>進階技能</b>；單場壯舉出現<b>稀有技能</b>；同一種怪打夠數量得到<b>稱號技能</b>。</li>
     <li><b>倒下也是經歷</b>：沒打倒的那隻按削掉的血量給部分經驗；同一種怪第一次打敗你（至少削掉四分之一血量）多一次三選一。</li>
     <li>左側會標出沒有觸發來源的技能，並顯示上次戰鬥各技能的表現。進度會自動存在這台電腦的瀏覽器。</li></ul>`;
   renderModal();

@@ -377,6 +377,14 @@
     return sum;
   }
 
+  // 進階技能：累積達標立即取得（舊存檔讀入時也會補發）
+  function grant(g) {
+    const got = Object.keys(SKILLS).filter(id => SKILLS[id].adv && !g.owned.includes(id) && unlocked(g, id));
+    g.owned.push(...got);
+    if (g.picks && g.picks.some(p => got.includes(p.id))) g.picks = null;
+    return got;
+  }
+
   // 第一次敗給某敵人（且至少削掉牠 LESSON 比例的血）：多一次三選一
   function learn(g, enemyId, dealt) {
     if (dealt < LESSON || g.defeated.includes(enemyId)) return false;
@@ -410,7 +418,7 @@
     }
     g.runs++;
     const failed = kills < PACK, dealt = failed ? dealtTo(fights.at(-1)) : 0;
-    const sum = absorb(g, fights);
+    const sum = absorb(g, fights), advs = grant(g);
     const lesson = failed && learn(g, enemyId, dealt);
     g.kills[enemyId] = (g.kills[enemyId] || 0) + kills;
     const titles = Object.keys(SKILLS).filter(id => { const t = SKILLS[id].title; return t && !g.owned.includes(id) && (g.kills[t.enemy] || 0) >= t.need; });
@@ -418,9 +426,9 @@
     const partial = Math.floor(dealt * def.xp), xp = kills * def.xp + partial;
     const ups = gain(g, xp);
     g.pending = g.queue.length;
-    const entry = { kind: 'hunt', n: g.runs, enemy: enemyId, kills, loadout, turns: fights.map(f => f.stats.turns), endHp: fights.at(-1).stats.endHp, maxHp, damage: sum.damage, taken: sum.taken, by: sum.by, chain: sum.chain, level: g.level, titles, xp };
+    const entry = { kind: 'hunt', n: g.runs, enemy: enemyId, kills, loadout, turns: fights.map(f => f.stats.turns), endHp: fights.at(-1).stats.endHp, maxHp, damage: sum.damage, taken: sum.taken, by: sum.by, chain: sum.chain, level: g.level, titles, advs, xp };
     record(g, entry);
-    return { fights, kills, failed, xp, partial, lesson, ups, titles, summary: sum, entry };
+    return { fights, kills, failed, xp, partial, lesson, ups, titles, advs, summary: sum, entry };
   }
 
   // 首領戰：隨時可挑戰，輸了沒有懲罰；贏了之後仍可繼續嘗試
@@ -429,13 +437,13 @@
     const maxHp = maxHpAt(g.level), loadout = g.equipped.slice();
     const f = battle(loadout, 'dragon', { hp: maxHp, maxHp });
     g.runs++;
-    const sum = absorb(g, [f]);
+    const sum = absorb(g, [f]), advs = grant(g);
     const lesson = !f.win && learn(g, 'dragon', dealtTo(f));
     if (f.win) g.won++;
     g.pending = g.queue.length;
-    const entry = { kind: 'boss', n: g.runs, enemy: 'dragon', win: f.win, loadout, turns: [f.stats.turns], endHp: f.stats.endHp, maxHp, bossLeft: Math.max(0, f.log.at(-1).ehp), damage: sum.damage, taken: sum.taken, by: sum.by, chain: sum.chain, level: g.level, titles: [] };
+    const entry = { kind: 'boss', n: g.runs, enemy: 'dragon', win: f.win, loadout, turns: [f.stats.turns], endHp: f.stats.endHp, maxHp, bossLeft: Math.max(0, f.log.at(-1).ehp), damage: sum.damage, taken: sum.taken, by: sum.by, chain: sum.chain, level: g.level, titles: [], advs };
     record(g, entry);
-    return { fights: [f], lesson, summary: sum, entry };
+    return { fights: [f], lesson, advs, summary: sum, entry };
   }
 
   const unlocked = (g, id) => !SKILLS[id].adv || g.totals[SKILLS[id].adv.key] >= SKILLS[id].adv.amount;
@@ -451,20 +459,19 @@
     if (!g.pending) return null;
     if (g.picks) return g.picks;
     const picks = [], R = () => random(g);
-    const left = () => Object.keys(SKILLS).filter(id => { const s = SKILLS[id]; return !s.rare && !s.title && unlocked(g, id) && !g.owned.includes(id) && !picks.some(p => p.id === id); });
+    const left = () => Object.keys(SKILLS).filter(id => { const s = SKILLS[id]; return !s.rare && !s.title && !s.adv && !g.owned.includes(id) && !picks.some(p => p.id === id); });
     if (g.promise && !g.owned.includes(g.promise.id)) picks.push({ id: g.promise.id, why: 'combo', from: g.promise.from });
     const feats = g.feats.filter(id => !g.owned.includes(id));
     if (feats.length) picks.push({ id: feats[R() * feats.length | 0], why: 'feat' });
-    const score = id => SKILLS[id].tags.reduce((a, t) => a + (g.weights[t] || 0) ** 2, 0) + (SKILLS[id].adv ? 3 : 0);
+    const score = id => SKILLS[id].tags.reduce((a, t) => a + (g.weights[t] || 0) ** 2, 0);
     while (picks.length < 2) {
       const pool = left().filter(id => score(id) > 0.04);
       if (!pool.length) break;
       const id = pickWeighted(pool, score, R);
       const tag = SKILLS[id].tags.reduce((a, t) => (g.weights[t] || 0) > (g.weights[a] || 0) ? t : a);
-      picks.push(SKILLS[id].adv ? { id, why: 'adv' } : { id, why: 'exp', tag });
+      picks.push({ id, why: 'exp', tag });
     }
-    const basic = () => left().filter(id => !SKILLS[id].adv);
-    while (picks.length < 3 && basic().length) { const pool = basic(); picks.push({ id: pool[R() * pool.length | 0], why: 'random' }); }
+    while (picks.length < 3 && left().length) { const pool = left(); picks.push({ id: pool[R() * pool.length | 0], why: 'random' }); }
     return g.picks = picks;
   }
 
@@ -488,18 +495,18 @@
     const dmg = d => Object.entries(DAMAGE).filter(([k]) => d[k]).map(([k, v]) => v + d[k]).join(' ') || '無';
     const skills = e => e.loadout.map(id => { const x = e.by[id] || { n: 0, dmg: 0, shield: 0, heal: 0 }; return `${nm(id)}${x.n}次${x.dmg ? `/傷${x.dmg}` : ''}${x.shield ? `/盾${x.shield}` : ''}${x.heal ? `/回${x.heal}` : ''}`; }).join(' ');
     const lines = [`【經歷成技紀錄 SG-3】種子 ${g.seed}`, `出征 ${g.runs} 次・Lv${g.level}・古龍擊敗 ${g.won} 次・最長連鎖 ${g.bestChain}`];
-    const same = (a, b) => a && b && a.kind === 'hunt' && b.kind === 'hunt' && a.enemy === b.enemy && a.maxHp === b.maxHp && a.loadout.join() === b.loadout.join() && !b.titles.length;
+    const same = (a, b) => a && b && a.kind === 'hunt' && b.kind === 'hunt' && a.enemy === b.enemy && a.maxHp === b.maxHp && a.loadout.join() === b.loadout.join() && !b.titles.length && !(b.advs || []).length;
     for (let i = 0; i < g.history.length; i++) {
       const e = g.history[i];
       if (e.kind === 'pick') { lines.push(`  ${e.source.kind === 'level' ? `升級 Lv${e.source.level}` : `敗給${ENEMIES[e.source.enemy].name}的領悟`}：${e.options.map(p => `[${WHY[p.why]}]${nm(p.id)}`).join(' / ')} → ${e.chosen ? nm(e.chosen) : '不拿'}`); continue; }
       let times = 1;
       while (same(e, g.history[i + 1])) { i++; times++; }
-      lines.push(`#${e.n} ${ENEMIES[e.enemy].name}${e.kind === 'boss' ? (e.win ? ' 勝' : ` 敗（龍剩 ${e.bossLeft}）`) : ` ${e.kills}/${PACK}`}${times > 1 ? ` ×${times}` : ''}｜配置 ${e.loadout.map(nm).join('>')}｜回合 ${e.turns.join(',')}｜剩血 ${e.endHp}/${e.maxHp}｜傷害 ${dmg(e.damage)}｜失血 攻${e.taken.attack} 毒${e.taken.poison} 自${e.taken.self}｜技能 ${skills(e)}${e.titles.length ? `｜稱號技 ${e.titles.map(nm).join('、')}` : ''}`);
+      lines.push(`#${e.n} ${ENEMIES[e.enemy].name}${e.kind === 'boss' ? (e.win ? ' 勝' : ` 敗（龍剩 ${e.bossLeft}）`) : ` ${e.kills}/${PACK}`}${times > 1 ? ` ×${times}` : ''}｜配置 ${e.loadout.map(nm).join('>')}｜回合 ${e.turns.join(',')}｜剩血 ${e.endHp}/${e.maxHp}｜傷害 ${dmg(e.damage)}｜失血 攻${e.taken.attack} 毒${e.taken.poison} 自${e.taken.self}｜技能 ${skills(e)}${e.titles.length ? `｜稱號技 ${e.titles.map(nm).join('、')}` : ''}${(e.advs || []).length ? `｜進階技 ${e.advs.map(nm).join('、')}` : ''}`);
     }
     lines.push(`目前裝備：${g.equipped.map(nm).join('>')}`, `持有：${g.owned.map(nm).join('、')}`);
     return lines.join('\n');
   }
 
-  const api = { LESSON, SLOTS, MAX_LEVEL, PACK, REST, TAGS, DAMAGE, NEEDS, SKILLS, AREAS, ENEMIES, WANT_TEXT, provides, missing, describe, battle, experience, newGame, hunt, challenge, canHunt, offer, take, unlocked, xpNeed, maxHpAt, exportText, rng };
+  const api = { grant, LESSON, SLOTS, MAX_LEVEL, PACK, REST, TAGS, DAMAGE, NEEDS, SKILLS, AREAS, ENEMIES, WANT_TEXT, provides, missing, describe, battle, experience, newGame, hunt, challenge, canHunt, offer, take, unlocked, xpNeed, maxHpAt, exportText, rng };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
