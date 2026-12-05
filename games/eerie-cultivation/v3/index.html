@@ -38,37 +38,31 @@
   .months .trial { background:var(--blood); color:#f0e2c4; }
   .months .past { opacity:.3; }
   .months .now { outline:1px solid var(--paper); opacity:1; }
-  #stage { align-items:center; overflow:auto; }
-  #coach { width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
+  #stage { align-items:center; overflow:hidden; }
+  #coach { flex:none; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
   #coach:empty { visibility:hidden; }
-  #body { position:relative; flex:none; width:min(100%, calc(100vh - 222px)); min-width:340px; aspect-ratio:1; container-type:inline-size; }
+  #boardwrap { flex:1 1 0; min-height:0; width:100%; container-type:size; display:flex; align-items:center; justify-content:center; }
+  #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
   #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   #grid { position:absolute; inset:0; }
-  .torso { fill:url(#skin); stroke:#4a2523; stroke-width:2; }
-  .bone { fill:none; stroke:#2f1a19; stroke-width:3; stroke-linecap:round; }
-  #belly { transform-origin:300px 340px; animation:belly 5.5s ease-in-out infinite; }
-  @keyframes belly { 50% { transform:scale(1.018,1.008); } }
-  .vein { fill:none; stroke:#2a1514; stroke-width:3; stroke-linecap:round; transition:stroke .4s; }
+  .vein { fill:none; stroke:#241211; stroke-width:3; stroke-linecap:round; transition:stroke .4s; }
   .vein.live { stroke:#7e201b; stroke-width:5; stroke-dasharray:14 7; animation:flow 2.4s linear infinite; }
   .vein.bond { stroke:var(--bile); stroke-width:11; stroke-dasharray:6 5; animation:flow .7s linear infinite; }
   .vein.prey { stroke:var(--hot); stroke-width:9; stroke-dasharray:3 9; animation:flow .9s linear infinite; }
   @keyframes flow { to { stroke-dashoffset:-42; } }
-  #headeyes .shut { stroke:#6b4540; stroke-width:3; fill:none; } #headeyes .open { opacity:0; fill:#e0463a; }
-  body.lost #headeyes .shut { opacity:0; } body.lost #headeyes .open { opacity:1; animation:blink 3s infinite; transform-box:fill-box; transform-origin:center; }
-  #hand { opacity:0; transition:top .8s, opacity .8s; position:absolute; left:-9%; width:21%; height:13%; pointer-events:none; z-index:2; }
+  #hand { opacity:0; transition:top .8s, opacity .8s; position:absolute; left:-13%; width:13%; text-align:center; pointer-events:none; z-index:2; font:900 11cqw/1.4 var(--serif); color:#d8cdb4; text-shadow:0 0 16px var(--hot), 3px 3px 0 #000; }
   #hand.show { opacity:.9; animation:creep 2.6s ease-in-out infinite; }
-  #hand svg { width:100%; height:100%; overflow:visible; }
-  @keyframes creep { 50% { transform:translateX(14%) rotate(3deg); } }
-  .cell { position:absolute; width:15%; height:15%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+  @keyframes creep { 50% { transform:translateX(22%) rotate(7deg); } }
+  .cell { position:absolute; width:19.4%; height:19.4%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
     border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
   .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
-  .cell .g { font:900 6.2cqw/1.05 var(--serif); margin-bottom:1px; color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; }
+  .cell .g { font:900 8.2cqw/1.05 var(--serif); margin-bottom:1px; color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; }
   .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
   .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
   @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
-  .cell .n { font-size:clamp(9px,2cqw,11px); line-height:1.2; color:var(--muted); }
+  .cell .n { font-size:clamp(9px,2.6cqw,11px); line-height:1.2; color:var(--muted); }
   .cell .out { position:absolute; top:6%; right:14%; z-index:1; color:var(--candle); font:700 13px var(--serif); }
-  .cell .cd { white-space:nowrap; font-size:clamp(9px,1.8cqw,10px); line-height:1.2; color:var(--muted); }
+  .cell .cd { white-space:nowrap; font-size:clamp(9px,2.3cqw,10px); line-height:1.2; color:var(--muted); }
   .cell .pos { position:absolute; top:8%; left:17%; font-size:10px; color:#4d3b37; }
   .cell.soon { border-color:var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
   .cell.soon .cd { color:var(--hot); font-weight:700; }
@@ -84,27 +78,18 @@
   .cell.twitch { animation:twitch .5s steps(5); }
   @keyframes twitch { 25% { transform:translate(2px,-2px) rotate(4deg); } 55% { transform:translate(-3px,1px) rotate(-5deg) scale(1.08); } 80% { transform:translate(1px,2px); } }
   .cell.fake .g { filter:hue-rotate(150deg) brightness(.8); }
-  /* 活物 */
-  .art { width:58%; height:46%; overflow:visible; flex:none; }
-  .offer .art { width:34px; height:34px; margin-top:4px; }
-  .lid { transform-box:fill-box; transform-origin:center; animation:blink 4.6s infinite; }
-  .lid:nth-of-type(2n) { animation-duration:6.1s; animation-delay:-1.7s; } .lid:nth-of-type(3n) { animation-duration:3.9s; animation-delay:-.6s; }
-  @keyframes blink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.06); } }
-  .pupil { transform:translate(var(--px,0px), var(--py,0px)); transition:transform .12s; }
-  .jaw { transform-box:fill-box; transform-origin:center; animation:chew 2.8s ease-in-out infinite; }
-  @keyframes chew { 0%,55%,100% { transform:scaleY(.62); } 66% { transform:scaleY(1.1); } 74% { transform:scaleY(.6); } 84% { transform:scaleY(1); } }
-  .lick { transform-origin:50px 38px; animation:lick 2.2s ease-in-out infinite; }
-  @keyframes lick { 30% { transform:rotate(22deg) scaleY(1.15); } 70% { transform:rotate(-24deg) scaleY(.9); } }
-  .spin { transform-origin:50px 50px; animation:spin 9s linear infinite; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  .blob { transform-box:fill-box; transform-origin:center; animation:blob 2.1s ease-in-out infinite; }
-  .blob:nth-of-type(2) { animation-delay:-.7s; } .blob:nth-of-type(3) { animation-delay:-1.4s; }
-  @keyframes blob { 50% { transform:scale(1.22); } }
+  /* 少數詭物的字本身會動 */
+  .cell .g.o-eye, .cell .g.o-eyes { animation:wink 4.6s infinite; }
+  .cell .g.o-mouth, .cell .g.o-face { animation:chew 3.1s ease-in-out infinite; }
+  .cell .g.o-tongue { animation:sway 2.4s ease-in-out infinite; }
+  @keyframes wink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.08); } }
+  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } 84% { transform:scale(1.05,.9); } }
+  @keyframes sway { 30% { transform:rotate(9deg) scaleY(1.1); } 70% { transform:rotate(-9deg); } }
   @keyframes hit { 0% { background:var(--hot); transform:scale(1.12) rotate(-3deg); } 40% { background:#4d100d; transform:scale(.94) rotate(2deg); } }
   .cell .dying { position:absolute; font:900 7cqw var(--serif); color:var(--hot); animation:die .75s forwards; }
   @keyframes die { to { transform:translateY(24px) scale(.3) rotate(40deg); opacity:0; } }
-  #say { width:100%; max-width:620px; min-height:84px; text-align:center; font-family:var(--serif); padding:6px; }
-  #say .line { font-size:17px; animation:rise .35s; }
+  #say { flex:none; width:100%; max-width:660px; height:128px; overflow:auto; scrollbar-width:none; text-align:center; font-family:var(--serif); padding:6px; }
+  #say .line { font-size:15px; animation:rise .35s; }
   #say .bad { color:var(--hot); } #say .good { color:#d9ceb5; } #say .omen { color:var(--bile); } #say .fuse { color:var(--candle); }
   @keyframes rise { from { opacity:0; transform:translateY(8px); } }
   .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
@@ -130,10 +115,10 @@
   #whisper.show { animation:whisper 3.4s; }
   @keyframes whisper { 30%,60% { opacity:.55; } }
   body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
-  body.lost .torso { stroke:#a02a22; }
+  body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
   @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
-  @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-1; } #body { width:min(92vw,460px); } #hand { left:-3%; } }
+  @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-1; } #boardwrap { flex:none; height:min(96vw,460px); } #hand { left:-6%; } }
 </style>
 </head>
 <body>
@@ -166,19 +151,11 @@
     </div>
     <div class="col" id="stage">
       <div id="coach"></div>
-      <div id="body">
-        <svg viewBox="0 0 600 600" aria-hidden="true">
-          <defs><radialGradient id="skin" cx="50%" cy="55%" r="62%"><stop offset="0" stop-color="#2b1413"/><stop offset="1" stop-color="#0e0808"/></radialGradient></defs>
-          <path class="torso" d="M30 578 C40 530 130 522 190 548 C250 520 350 520 410 548 C470 522 560 530 570 578 C470 604 130 604 30 578 Z"/>
-          <g id="belly"><path class="torso" d="M262 100 C262 118 250 126 222 130 C130 144 78 190 62 270 C48 340 30 420 62 470 C84 500 100 470 100 430 C96 500 120 545 190 560 C250 574 350 574 410 560 C480 545 504 500 500 430 C500 470 516 500 538 470 C570 420 552 340 538 270 C522 190 470 144 378 130 C350 126 338 118 338 100 Z"/>
-          <path class="bone" d="M300 130 L300 148 M236 150 Q270 162 292 152 M364 150 Q330 162 308 152"/></g>
-          <path class="torso" d="M300 8 C340 8 356 38 352 70 C348 100 326 116 300 116 C274 116 252 100 248 70 C244 38 260 8 300 8 Z"/>
-          <g id="headeyes"><path class="shut" d="M270 60 q10 7 20 0 M310 60 q10 7 20 0"/><ellipse class="open" cx="280" cy="61" rx="9" ry="6"/><ellipse class="open" cx="320" cy="61" rx="9" ry="6"/><path class="shut" style="opacity:1" d="M284 90 q16 6 32 0"/></g>
-          <g id="veins"></g>
-        </svg>
+      <div id="boardwrap"><div id="body">
+        <svg viewBox="70 109 460 460" aria-hidden="true"><g id="veins"></g></svg>
         <div id="grid"></div>
-        <div id="hand"><svg viewBox="0 0 120 70"><path fill="#cbbfa6" stroke="#2a1a16" stroke-width="2" d="M-10 22 L40 18 C52 8 64 6 92 4 C104 3 104 13 92 14 L66 18 L108 20 C120 21 120 31 108 31 L68 30 L112 36 C124 38 121 48 110 47 L66 41 L96 52 C106 56 100 66 90 62 L52 50 C44 56 20 54 -10 52 Z"/><path stroke="#7e201b" stroke-width="3" fill="none" d="M96 9 l10 -1 M112 25 l10 1 M113 42 l10 3"/></svg></div>
-      </div>
+        <div id="hand">手</div>
+      </div></div>
       <div id="say"></div>
     </div>
     <div class="col">
@@ -207,24 +184,7 @@ let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
 const newSeed = () => (Math.random() * 1e9) >>> 0;
 
-/* ── 活物 ── */
-const eye = (x, y, k) => `<g class="lid"><path d="M${x - 40 * k} ${y} Q${x} ${y - 34 * k} ${x + 40 * k} ${y} Q${x} ${y + 34 * k} ${x - 40 * k} ${y}Z" fill="#e6dcc6" stroke="#8e1f1b" stroke-width="${3 * k + 1}"/><g class="pupil"><circle cx="${x}" cy="${y}" r="${15 * k}" fill="#8e1f1b"/><circle cx="${x}" cy="${y}" r="${7 * k}" fill="#0a0303"/></g></g>`;
-const teeth = (y, d) => [24, 36, 48, 60, 72].map(x => `<path d="M${x - 5} ${y} L${x + 1} ${y + d} L${x + 7} ${y}Z" fill="#e2d6bd"/>`).join('');
-const jaws = y => `<g class="jaw"><path d="M8 ${y} Q50 ${y - 34} 92 ${y} Q50 ${y + 40} 8 ${y}Z" fill="#1a0303" stroke="#a02a22" stroke-width="7"/>${teeth(y - 15, 14)}${teeth(y + 18, -14)}</g>`;
-const ART = {
-  eye: () => eye(50, 50, 1.15),
-  eyes: () => eye(27, 28, .55) + eye(72, 22, .45) + eye(52, 55, .7) + eye(18, 72, .4) + eye(80, 76, .5),
-  mouth: () => jaws(50),
-  face: () => `<ellipse cx="50" cy="50" rx="40" ry="48" fill="#b9a893" stroke="#5a1a16" stroke-width="3"/>${eye(31, 36, .36)}${eye(69, 36, .36)}<g transform="translate(22 48) scale(.56)">${jaws(50)}</g>`,
-  tongue: () => `<g class="lick"><path d="M38 36 C34 62 30 82 46 96 C58 106 72 92 66 80 C58 66 64 52 62 36Z" fill="#b8342b" stroke="#5a0f0c" stroke-width="3"/><path d="M50 40 Q46 66 54 88" stroke="#6e1612" stroke-width="3" fill="none"/></g><path d="M10 34 Q50 8 90 34 Q50 52 10 34Z" fill="#1a0303" stroke="#a02a22" stroke-width="6"/>`,
-  maw: () => `<circle cx="50" cy="50" r="46" fill="#140202" stroke="#a02a22" stroke-width="6"/><g class="spin">${Array.from({ length: 11 }, (_, i) => `<path transform="rotate(${i * 360 / 11} 50 50)" d="M43 6 L50 34 L57 6Z" fill="#e2d6bd"/>`).join('')}</g><circle cx="50" cy="50" r="11" fill="#000"/>`,
-  bud: () => '<circle class="blob" cx="38" cy="60" r="24" fill="#8d3b36"/><circle class="blob" cx="66" cy="46" r="19" fill="#a85249"/><circle class="blob" cx="44" cy="28" r="14" fill="#c07166"/>',
-};
-const art = id => ART[id] ? `<svg class="g art" viewBox="0 0 100 100" aria-label="${E.ORGANS[id].name}">${ART[id]()}</svg>` : `<span class="g">${E.ORGANS[id].glyph}</span>`;
-addEventListener('pointermove', e => {
-  const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
-  document.documentElement.style.setProperty('--px', (x * 20).toFixed(1) + 'px'); document.documentElement.style.setProperty('--py', (y * 14).toFixed(1) + 'px');
-});
+const art = id => `<span class="g o-${id}">${E.ORGANS[id].glyph}</span>`;
 
 /* ── 聲音：全部即時合成 ── */
 let ac = null, master = null, beatTimer = null;
@@ -352,7 +312,7 @@ function play(old, fresh) {
     lines.push(e); cue(e);
     const who = e.cell !== undefined && (g.cells[e.cell] || old[e.cell]);
     if (who) voice(who.id, .06);
-    if (e.row !== undefined) { const h = $('hand'); h.style.top = (ROW_Y[e.row] / 6 - 6.5) + '%'; h.className = 'show'; }
+    if (e.row !== undefined) { const h = $('hand'); h.style.top = handTop(e.row); h.className = 'show'; }
     $('say').innerHTML = lines.slice(-3).map((x, k, a) => `<div class="line ${x.kind || ''}" style="opacity:${(k + 4 - a.length) / 3}">${x.text}</div>`).join('');
     if (e.cell === undefined) return;
     const b = $('grid').children[e.cell];
@@ -390,7 +350,8 @@ function reveal(list) {
 function showEvent() {
   const e = E.EVENTS[g.event]; cue({ kind: 'omen' });
   overlay(`<p class="small muted">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p>${e.text}</p><p class="small muted">修為 ${g.power}　人性 ${g.human}</p>`);
-  choices(['a', 'b'].map(k => [e[k][0], e[k][1], () => act({ type: 'event', pick: k })]));
+  const deadly = k => { const t = E.step(g, { type: 'event', pick: k }); return t.over && !t.over.win; };
+  choices(['a', 'b'].map(k => [e[k][0], e[k][1] + (deadly(k) ? '<br><b class="down">選了會當場化詭</b>' : ''), () => act({ type: 'event', pick: k })]));
 }
 
 function ending() {
@@ -462,6 +423,7 @@ function describe(a) {
 }
 
 const ROW_Y = [185, 285, 385, 485], ROW_W = [102, 118, 120, 106], BEND = [8, 2, -2, -8];
+const handTop = r => ((ROW_Y[r] - 109) / 4.6 - 8) + '%';
 const spot = i => { const r = (i / 4) | 0, c = i % 4; return [300 + (c - 1.5) * ROW_W[r], ROW_Y[r] + (c === 0 || c === 3 ? BEND[r] : 0)]; };
 const veins = [];
 for (let i = 0; i < 16; i++) for (const j of E.neighbors(i)) if (j > i) {
@@ -474,7 +436,7 @@ function renderGrid() {
   const grid = $('grid');
   if (!grid.children.length) for (let i = 0; i < 16; i++) {
     const b = document.createElement('button');
-    const [x, y] = spot(i); b.style.left = (x / 6 - 7.5) + '%'; b.style.top = (y / 6 - 7.5) + '%';
+    const [x, y] = spot(i); b.style.left = ((x - 70) / 4.6 - 9.7) + '%'; b.style.top = ((y - 109) / 4.6 - 9.7) + '%';
     b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; renderGrid(); renderSay(); if (g.cells[i] && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, .045); } };
     b.onmouseleave = () => { if (busy) return; hover = null; delete grid.dataset.armed; renderGrid(); renderSay(); };
     b.onclick = ev => {
@@ -500,7 +462,7 @@ function renderGrid() {
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
   const hand = $('hand'), handRow = reach !== undefined ? reach : nextReach;
   hand.className = reach !== undefined ? 'show' : '';
-  if (handRow !== undefined) hand.style.top = (ROW_Y[handRow] / 6 - 6.5) + '%';
+  if (handRow !== undefined) hand.style.top = handTop(handRow);
   cells.forEach((o, i) => {
     const b = grid.children[i];
     let cls = 'cell', html = `<span class="pos">${E.at(i)}</span>`;
