@@ -39,7 +39,7 @@
   .months .past { opacity:.3; }
   .months .now { outline:1px solid var(--paper); opacity:1; }
   #stage { align-items:center; overflow:hidden; }
-  #coach { flex:none; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
+  #coach { flex:none; min-height:52px; font-size:15px; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
   #coach:empty { visibility:hidden; }
   #boardwrap { flex:1 1 0; min-height:0; width:100%; container-type:size; display:flex; align-items:center; justify-content:center; }
   #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
@@ -91,7 +91,8 @@
   .cell .dying { position:absolute; font:900 7cqw var(--serif); color:var(--hot); animation:die .75s forwards; }
   @keyframes die { to { transform:translateY(24px) scale(.3) rotate(40deg); opacity:0; } }
   #say { flex:none; width:100%; max-width:660px; height:128px; overflow:auto; scrollbar-width:none; text-align:center; font-family:var(--serif); padding:6px; }
-  #say .line { font-size:15px; animation:rise .35s; }
+  #say .line { font-size:15px; letter-spacing:.04em; animation:rise .35s; }
+  #say .line.omen, #say .line.fuse { font-size:17px; text-shadow:0 0 12px currentColor; }
   #say .bad { color:var(--hot); } #say .good { color:#d9ceb5; } #say .omen { color:var(--bile); } #say .fuse { color:var(--candle); }
   @keyframes rise { from { opacity:0; transform:translateY(8px); } }
   .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
@@ -112,6 +113,28 @@
   .choices { display:flex; gap:10px; margin-top:18px; justify-content:center; flex-wrap:wrap; }
   .choices button { padding:10px 18px; min-width:200px; font-family:var(--serif); }
   .choices small { display:block; color:var(--muted); font-size:12px; font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+  /* 劇情演出 */
+  .overlay:has(.card.scene), .overlay:has(.card.book) { background:radial-gradient(ellipse at 50% 35%,#150707,#030202 70%); }
+  .card.scene { max-width:640px; width:100%; }
+  .card .kicker { font-size:13px; letter-spacing:.5em; color:var(--blood); margin:0 0 4px; filter:brightness(1.7); }
+  .story { margin:6px auto 0; max-width:32em; text-align:left; }
+  .story p { font:19px/2.05 var(--serif); margin:10px 0; color:#eadfc8; }
+  .story i { font-style:normal; opacity:0; animation:ink .5s forwards; }
+  .card.done .story i { animation:none; opacity:1; }
+  @keyframes ink { from { opacity:0; filter:blur(5px); } to { opacity:1; filter:none; } }
+  .effect { font-size:13px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; }
+  /* 異聞錄 */
+  .card.book { max-width:760px; width:100%; height:100%; display:flex; flex-direction:column; overflow:hidden; }
+  .tabs { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; }
+  .pages { flex:1; min-height:0; overflow:auto; text-align:left; margin-top:10px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .entry { display:grid; grid-template-columns:48px 1fr; gap:12px; border-top:1px solid var(--line); padding:10px 4px; }
+  .entry .mark { font:900 32px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 12px var(--blood); text-align:center; }
+  .entry h4 { margin:0; font:700 16px var(--serif); letter-spacing:.15em; color:var(--paper); }
+  .entry p { margin:3px 0; font:15px/1.85 var(--serif); }
+  .entry small { color:var(--muted); font-family:system-ui,"Microsoft JhengHei",sans-serif; }
+  .entry.locked { opacity:.55; } .entry.locked .mark { color:var(--muted); text-shadow:none; }
+  .book .choices { margin-top:10px; }
+  #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
   #whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
   #whisper.show { animation:whisper 3.4s; }
@@ -176,6 +199,7 @@
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
 <script src="engine.js?v=fbf57255"></script>
+<script src="lore.js?v=96b8121d"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v4', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -183,6 +207,56 @@ let g = null, sel = null, mode = null, hover = null, busy = false, timers = [], 
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
+const L = LORE, BOOK = 'eerie-cultivation-lore';
+const book = Object.assign({ organs: [], events: {}, endings: [], tales: [], seen: [], unread: false }, store.get(BOOK) || {});
+// 舊版已發現的糾纏與應劫一併帶入
+codex.forEach(id => { if (!book.organs.includes(id)) book.organs.push(id); });
+if (store.get('eerie-cultivation-proxy') && !book.endings.includes('proxy')) book.endings.push('proxy');
+const saveBook = () => store.set(BOOK, book);
+function mark(list, id) { if (list.includes(id)) return false; list.push(id); book.unread = true; saveBook(); return true; }
+function tale(id, out) { if (mark(book.tales, id)) { const t = L.TALES.find(x => x[0] === id); out.push({ kicker: '異聞錄 · 觀中舊事', glyph: '錄', title: t[1], text: t[3], button: '記下了' }); } }
+
+let echo = [];
+// 依本次結算找出要演出的劇情
+function story(a, eventId) {
+  echo = [];
+  const out = [], full = (key, x) => { if (mark(book.seen, key)) out.push(x); else echo.push(x.text[0]); }, ev = g.last.events, has = t => ev.some(e => e.text.includes(t));
+  g.cells.forEach(o => { if (o && E.isOrgan(o)) mark(book.organs, o.id); });
+  if (a.type === 'eat' || a.type === 'gorge') { const id = g.history.at(-1).offers[a.offer]; mark(book.organs, id); }
+  if (a.type === 'event') {
+    const got = book.events[eventId] = book.events[eventId] || [];
+    mark(got, a.pick);
+    full(`${eventId}-${a.pick}`, { kicker: E.EVENTS[eventId].title, glyph: '異', title: E.EVENTS[eventId][a.pick][0], text: L.AFTER[eventId][a.pick], effect: E.EVENTS[eventId][a.pick][1], button: '……' });
+  }
+  const scene = (key, effect) => { const x = L.SCENES[key]; full(key, { kicker: x[0], glyph: x[1], title: x[2], text: x[3], effect, button: '繼續' }); };
+  const hand = ev.find(e => e.row !== undefined);
+  if (hand) {
+    const choked = has('嘔出黑血');
+    scene(choked ? 'choke' : hand.cell === undefined ? 'empty' : 'harvest', ev.filter(e => e.row !== undefined).map(e => e.text).join('　'));
+    tale('t4', out); if (choked) tale('t5', out);
+  }
+  const month = g.history.at(-1).month, kind = a.type !== 'event' && a.type !== 'gorge' && g.trials[month], passed = kind && (!g.over || g.over.win);
+  if (passed && month === 6) { scene('thunder'); tale('t2', out); }
+  if (passed && month === 12) { scene(kind); tale('t3', out); }
+  if (has('紙替身替你燒了')) tale('t6', out);
+  if (ev.some(e => e.proxy)) scene('proxy');
+  if (g.cells.some((o, i) => o && o.id === 'keep' && E.fakeKeep(g.cells, i))) tale('t7', out);
+  if (g.human <= E.LOST && !g.over) tale('t8', out);
+  if (g.cells.some(o => o && o.id === 'elder')) tale('t9', out);
+  if (g.over) { mark(book.endings, g.over.why); tale(g.over.win ? 't11' : 't10', out); }
+  if (E.RECIPES.every(x => codex.includes(x[2]))) tale('t12', out);
+  return out;
+}
+
+function showScene(x, after) {
+  cue({ kind: 'omen' });
+  let n = 0;
+  const ink = p => `<p>${Array.from(p, c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p>`;
+  overlay(`<p class="kicker">${x.kicker}</p><div class="big">${x.glyph}</div><h3>${x.title}</h3><div class="story">${x.text.map(ink).join('')}</div>${x.effect ? `<p class="effect">${x.effect}</p>` : ''}`, 'scene');
+  choices([[x.button || '繼續', '', () => { hide(); after(); }]]);
+}
+function scenes(list, after) { if (!list.length) return after(); showScene(list[0], () => scenes(list.slice(1), after)); }
+
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
 const newSeed = () => (Math.random() * 1e9) >>> 0;
 
@@ -294,19 +368,25 @@ function coachText() {
 
 /* ── 流程 ── */
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+function start(seed, tutorial, deep) {
+  const first = !book.tales.includes('t1'), intro = [];
+  if (first) { const x = L.SCENES.prologue; intro.push({ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }); tale('t1', intro); }
+  begin(seed, tutorial, deep); scenes(intro, () => {});
+}
 function begin(seed, tutorial, deep) { clearTimers(); busy = false; g = E.create(seed, tutorial, deep); sel = mode = hover = null; store.set(SAVE, g); hide(); $('say').innerHTML = '<div class="line muted">丹田裡很黑，也很安靜。</div>'; render(); }
 
 function act(a) {
   if (busy || !g || !E.legal(g, a)) return;
-  const old = g.cells;
+  const old = g.cells, eventId = g.event;
   g = E.step(g, a); store.set(SAVE, g);
   sel = hover = null; mode = null;
   const fresh = g.last.events.filter(e => e.fused && !codex.includes(e.fused)).map(e => e.fused);
   if (fresh.length) { codex.push(...fresh); store.set(CODEX, codex); }
-  hide(); play(old, fresh);
+  const told = story(a, eventId);
+  hide(); play(old, fresh, told);
 }
 
-function play(old, fresh) {
+function play(old, fresh, told) {
   if (g.last.events.some(e => e.proxy)) store.set(PROXY, true);
   const events = g.last.events.slice(); busy = true; render();
   const total = `<div class="small muted">修為 <span class="gain">${signed(g.last.dp)}</span>　人性 <span class="${g.last.dh < 0 ? 'down' : 'up'}">${signed(g.last.dh)}</span></div>`;
@@ -325,7 +405,9 @@ function play(old, fresh) {
   const done = () => {
     clearTimers(); busy = false;
     $('say').insertAdjacentHTML('beforeend', total); render();
-    if (fresh.length) reveal(fresh); else next();
+    if (echo.length) $('say').innerHTML = echo.map(t => `<div class="line omen">${t}</div>`).join('') + total;
+    const rest = () => scenes(told, next);
+    if (fresh.length) reveal(fresh, rest); else rest();
   };
   if (still) { events.forEach(show); return done(); }
   let t = 0;
@@ -334,9 +416,9 @@ function play(old, fresh) {
   play.skip = () => { clearTimers(); events.slice(lines.length).forEach(show); done(); };
 }
 
-function next() { if (g.over) ending(); else if (g.event) showEvent(); }
+function next() { $('codexbtn').classList.toggle('fresh', book.unread); if (g.over) ending(); else if (g.event) showEvent(); }
 
-function overlay(html) { $('card').innerHTML = html; $('overlay').hidden = false; $('overlay').style.animation = 'none'; void $('overlay').offsetWidth; $('overlay').style.animation = ''; }
+function overlay(html, kind = '') { $('card').className = 'card ' + kind; $('card').innerHTML = html; $('overlay').hidden = false; $('overlay').style.animation = 'none'; void $('overlay').offsetWidth; $('overlay').style.animation = ''; }
 function hide() { $('overlay').hidden = true; }
 function choices(list) {
   const box = document.createElement('div'); box.className = 'choices';
@@ -344,10 +426,11 @@ function choices(list) {
   $('card').appendChild(box);
 }
 
-function reveal(list) {
+function reveal(list, after) {
   const id = list.shift(), o = E.ORGANS[id];
-  overlay(`<div class="big">${o.glyph}</div><h3>${o.name}</h3><p>它不是你吞下的任何一樣東西。</p><p class="small muted">${o.text}　（已記入異聞錄）</p>`);
-  choices([['看著它', '', () => { hide(); if (list.length) reveal(list); else next(); }]]);
+  let n = 0;
+  overlay(`<p class="kicker">糾纏</p><div class="big">${o.glyph}</div><h3>${o.name}</h3><div class="story"><p>${Array.from(L.ORGANS[id], c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p></div><p class="effect">${o.text}　（已記入異聞錄）</p>`, 'scene');
+  choices([['看著它', '', () => { hide(); if (list.length) reveal(list, after); else after(); }]]);
 }
 
 function showEvent() {
@@ -358,19 +441,10 @@ function showEvent() {
 }
 
 function ending() {
-  const t = {
-    beast: ['化', '化詭', '人性歸零。你仍在打坐，嘴角一直咧到耳根。師父很滿意。'],
-    thunder: ['劫', '身死劫下', '修為不足。劫雷把你和腹中諸物一起劈進了土裡。來年那裡長出了點什麼。'],
-    heart: ['心', '心魔反噬', '修為夠了，可是劫問你是誰，你答不上來。'],
-    host: ['空', '腹中空虛', '萬身劫要一具住滿了東西的身子。你太空了。'],
-    human: ['人', '飛升 · 仍為人', '三劫已過。你還記得娘梳頭的樣子。天門外，你回頭看了一眼那座觀。'],
-    half: ['半', '半人半詭', '你上去了。有些部分是你，有些部分正替你說話。'],
-    husk: ['仙', '仙形詭心', '天門開了。走進去的東西，長得很像你。'],
-    proxy: ['替', '替身應劫', '劫問你是誰，紙灰替你答了。上天門的名冊寫著它的名字。你跟在後面，沒有人攔。'],
-  }[g.over.why];
+  const t = L.ENDINGS[g.over.why];
   cue({ kind: g.over.win ? 'omen' : 'fuse' });
-  overlay(`<div class="big">${t[0]}</div><h3>${t[1]}</h3><p>${t[2]}</p><p class="small muted">${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞 ${codex.length}/${E.RECIPES.length}</p>`);
-  choices([['回看丹田', '', hide], ['重來同一局', '', () => begin(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+  overlay(`<p class="kicker">結局</p><div class="big">${t[0]}</div><h3>${t[1]}</h3><div class="story"><p>${t[2]}</p></div><p class="small muted">${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}</p>`, 'scene');
+  choices([['翻開異聞錄', '', () => showCodex('tales', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
 }
 
 function title() {
@@ -379,18 +453,37 @@ function title() {
   overlay(`<div class="big">觀</div><h3>腹中諸物</h3>
     <p>山上只有一座觀、一個師父，和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
     <p class="small muted">吞下的東西會在你體內活著，挨在一起還會長成別的。撐過三次天劫，別讓人性歸零。<br>養肥了，師父會來收。</p>`);
-  const list = [['拜入觀中', '有引導的第一局（淺修）', () => begin(newSeed(), true, false)], ['淺修', '門檻較低', () => begin(newSeed(), false, false)], ['深修', '門檻高，需要提早佈局', () => begin(newSeed(), false, true)]];
+  const list = [['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)], ['淺修', '門檻較低', () => start(newSeed(), false, false)], ['深修', '門檻高，需要提早佈局', () => start(newSeed(), false, true)], ['異聞錄', progress(), () => showCodex('tales', title)]];
   if (ok) list.unshift(['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }]);
   choices(list);
 }
 
-function showCodex() {
-  const rows = E.RECIPES.map(([a, b, r]) => codex.includes(r)
-    ? `<p><b>${E.ORGANS[r].name}</b> ＝ ${E.ORGANS[a].name}＋${E.ORGANS[b].name}<br><span class="small muted">${E.ORGANS[r].text}</span></p>`
-    : `<p class="muted">？？？ ＝ ${codex.length ? E.ORGANS[a].name + '＋……' : '……'}</p>`).join('');
-  const proxy = store.get(PROXY) ? '<p><b>替身應劫</b><br><span class="small muted">心劫之月，紙替身燒掉的那一刻，劫認錯了人。</span></p>' : '<p class="muted">？？？（與劫有關）</p>';
-  overlay(`<h3>異聞錄</h3>${rows}${proxy}<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。</p>`);
-  choices([['合上', '', () => { hide(); if (g && !busy) next(); }]]);
+const eventKeys = () => Object.keys(E.EVENTS).flatMap(id => ['a', 'b'].map(k => [id, k]));
+function counts() {
+  const organs = Object.keys(E.ORGANS), seen = book.events;
+  return {
+    tales: [L.TALES.filter(t => book.tales.includes(t[0])).length, L.TALES.length],
+    organs: [organs.filter(id => book.organs.includes(id)).length, organs.length],
+    fusions: [E.RECIPES.filter(x => codex.includes(x[2])).length, E.RECIPES.length],
+    events: [eventKeys().filter(([id, k]) => (seen[id] || []).includes(k)).length, eventKeys().length],
+    endings: [Object.keys(L.ENDINGS).filter(id => book.endings.includes(id)).length, Object.keys(L.ENDINGS).length],
+  };
+}
+function progress() { const c = Object.values(counts()); return `${c.reduce((s, x) => s + x[0], 0)}／${c.reduce((s, x) => s + x[1], 0)}`; }
+const entry = (open, mark, title, body) => `<div class="entry${open ? '' : ' locked'}"><div class="mark">${open ? mark : '？'}</div><div><h4>${title}</h4>${body}</div></div>`;
+const PAGES = {
+  tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
+  organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`); }).join('')],
+  fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。</p>'],
+  events: ['異事', () => eventKeys().map(([id, k]) => { const open = (book.events[id] || []).includes(k), met = (book.events[id] || []).length; return entry(open, '異', `${met ? E.EVENTS[id].title : '？？？'}　· ${open ? E.EVENTS[id][k][0] : '另一個選擇'}`, open ? L.AFTER[id][k].map(p => `<p>${p}</p>`).join('') : '<small>還沒這樣選過</small>'); }).join('')],
+  endings: ['結局', () => Object.entries(L.ENDINGS).map(([id, [g1, title, text]]) => { const open = book.endings.includes(id); return entry(open, g1, open ? title : '？？？', open ? `<p>${text}</p>` : '<small>尚未走到</small>'); }).join('')],
+};
+function showCodex(tab = 'tales', back = null) {
+  book.unread = false; saveBook(); $('codexbtn').classList.remove('fresh');
+  const c = counts();
+  overlay(`<h3>異聞錄</h3><div class="tabs">${Object.entries(PAGES).map(([k, [name]]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${name} ${c[k][0]}／${c[k][1]}</button>`).join('')}</div><div class="pages">${PAGES[tab][1]()}</div>`, 'book');
+  $('card').querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => showCodex(b.dataset.tab, back); });
+  choices([['合上', '', () => { if (back) return back(); hide(); if (!g) title(); else if (!busy) next(); }]]);
 }
 
 function showHelp() {
@@ -545,7 +638,7 @@ function render() {
   $('hint').textContent = '吞食：先點一樣東西，再點空格。';
   const reach = g.over ? undefined : g.reap[g.month];
   $('coach').innerHTML = reach !== undefined ? `<b class="down">師父的手伸向${'甲乙丙丁'[reach]}排。</b>本月運轉後，他摘走那一排<b>最晚出現</b>的東西（亮紅底）。肉芽他嫌小，睡著的摸不到；沒得摘就扯你的腸子。有些東西他吞了會吐血。`
-    : g.reap[g.month + 1] !== undefined && !g.over ? `下個月，師父要來收成<b>${'甲乙丙丁'[g.reap[g.month + 1]]}排</b>（虛線）。` : coachText();
+    : g.reap[g.month + 1] !== undefined && !g.over ? `下個月，師父要來收成<b>${'甲乙丙丁'[g.reap[g.month + 1]]}排</b>（虛線）。` : coachText() || (g.over ? '' : L.MONTHLY[g.month] || '');
   $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
   renderGrid(); renderSay();
 }
@@ -568,6 +661,8 @@ $('rest').onmouseenter = () => { if (!busy) { hover = 'rest'; renderSay(); } };
 $('rest').onmouseleave = () => { if (!busy) { hover = null; renderSay(); } };
 $('sound').onclick = () => { mute = !mute; audio(); if (master) master.gain.value = mute ? 0 : 1; $('sound').textContent = '聲音：' + (mute ? '關' : '開'); };
 $('codexbtn').onclick = () => { if (!busy) showCodex(); };
+// 點一下讓文字立刻浮現完
+$('card').addEventListener('click', e => { if (!e.target.closest('button')) $('card').classList.add('done'); });
 $('help').onclick = () => { if (!busy) showHelp(); };
 $('menu').onclick = title;
 $('copy').onclick = () => g && navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; setTimeout(() => { $('copy').textContent = '複製遊玩紀錄'; }, 1500); }, () => {});
