@@ -5,7 +5,7 @@
   // 孽物：纏壞了的組合。師父吞了同樣會受傷
   const BLIGHTS = ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], CURSE = 25;
   const BAIT = ['demon', 'elder', 'corpse', 'shadow', ...BLIGHTS], CHOKE = 40;   // 師父吞到這些會傷到自己
-  const NEEDS = { shallow: { 6: 55, 12: 250, 18: 580 }, deep: { 6: 70, 12: 330, 18: 800 } };
+  const NEEDS = { shallow: { 6: 55, 12: 250, 18: 580 }, deep: { 6: 70, 12: 330, 18: 820 } };
   // 深修：第 13 月起，運轉後腹中詭物達 CROWD 件，再扣 1 人性
   const CROWD = 10, crowded = (deep, month, cells) => deep && month >= 13 && cells.filter(o => o && o.id !== 'scar').length >= CROWD;
   // 道行流失：第 8–12 月逢雙月、第 13 月起每月，人性 −1
@@ -111,6 +111,7 @@
     REAP_MONTHS.forEach(m => { reap[m] = nodes.splice((rr() * nodes.length) | 0, 1)[0]; });   // 師父瞄準的節點
     const s = { seed, tutorial, deep, month: 1, power: 0, human: HSTART, graph, cells: withGraph(Array(CELLS).fill(null), graph), reap, need: { ...NEEDS[deep ? 'deep' : 'shallow'] }, trials, events,
       event: null, gorged: null, spent: false, shield: false, bonds: {}, serial: 0, over: null, history: [] };
+    if (tutorial) { const hub = graph.adj.reduce((k, a, i) => (a.length > graph.adj[k].length ? i : k), 0); s.guide = { 1: hub, 2: graph.adj[hub][0] }; }
     // 引導局：第一次異事固定且不會拿走詭物，第一劫門檻放低
     if (tutorial) {
       const other = EVENT_MONTHS.find(m => events[m] === 'ash');
@@ -124,34 +125,40 @@
   const D2 = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
   function cross(a, b, c, d) { const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
   function makeGraph(seed) {
-    const r = sub(seed, 300), pts = [];
-    for (let tries = 0; pts.length < CELLS && tries < 5000; tries++) {
-      const a = r() * 2 * Math.PI, rad = Math.sqrt(r()), p = [50 + 46 * rad * Math.cos(a), 50 + 46 * rad * Math.sin(a)];
-      if (pts.every(q => D2(p, q) > 15 * 15 - Math.min(tries, 1500) / 10)) pts.push(p);
+    const r = sub(seed, 300), R = 42, MIN = 19, pts = [];
+    for (let k = 0; k < CELLS; k++) { const ang = r() * 2 * Math.PI, rad = Math.sqrt(r()); pts.push([50 + R * rad * Math.cos(ang), 50 + R * rad * Math.sin(ang)]); }
+    // 互相推開，讓圓球不重疊也不擠成一團
+    for (let it = 0; it < 120; it++) {
+      for (let i = 0; i < CELLS; i++) for (let j = i + 1; j < CELLS; j++) {
+        const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1], d = Math.hypot(dx, dy) || .01;
+        if (d < MIN) { const k = (MIN - d) / 2 / d; pts[i][0] -= dx * k; pts[i][1] -= dy * k; pts[j][0] += dx * k; pts[j][1] += dy * k; }
+      }
+      for (const p of pts) { const d = Math.hypot(p[0] - 50, p[1] - 50); if (d > R) { p[0] = 50 + (p[0] - 50) * R / d; p[1] = 50 + (p[1] - 50) * R / d; } }
     }
-    while (pts.length < CELLS) pts.push([50 + (r() - .5) * 80, 50 + (r() - .5) * 80]);
     // 編號：先依高度分成四列，每列由左到右，讓編號大致有閱讀順序
     pts.sort((p, q) => p[1] - q[1]);
-    const ordered = []; for (let k = 0; k < 4; k++) ordered.push(...pts.slice(k * 4, k * 4 + 4).sort((p, q) => p[0] - q[0]));
-    const adj = ordered.map(() => new Set()), link = (i, j) => { adj[i].add(j); adj[j].add(i); };
-    const ok = (i, j) => ordered.every((m, k) => k === i || k === j || D2(ordered[i], m) + D2(ordered[j], m) >= D2(ordered[i], ordered[j]));
-    for (let i = 0; i < CELLS; i++) for (let j = i + 1; j < CELLS; j++) if (ok(i, j)) link(i, j);
-    const crossing = (i, j) => { for (let a = 0; a < CELLS; a++) for (const b of adj[a]) if (a < b && a !== i && a !== j && b !== i && b !== j && cross(ordered[i], ordered[j], ordered[a], ordered[b])) return true; return false; };
-    const near = i => ordered.map((_, j) => j).filter(j => j !== i && !adj[i].has(j)).sort((a, b) => D2(ordered[i], ordered[a]) - D2(ordered[i], ordered[b]));
-    for (let i = 0; i < CELLS; i++) for (const j of near(i)) { if (adj[i].size >= 2) break; if (!crossing(i, j)) link(i, j); }
-    // 連通：把最近的不同分量接起來
-    for (;;) {
-      const seen = new Set([0]), stack = [0]; while (stack.length) for (const j of adj[stack.pop()]) if (!seen.has(j)) { seen.add(j); stack.push(j); }
-      if (seen.size === CELLS) break;
-      let best = null; for (const i of seen) for (let j = 0; j < CELLS; j++) if (!seen.has(j) && (!best || D2(ordered[i], ordered[j]) < best[0])) best = [D2(ordered[i], ordered[j]), i, j];
-      link(best[1], best[2]);
+    const P = []; for (let k = 0; k < 4; k++) P.push(...pts.slice(k * 4, k * 4 + 4).sort((p, q) => p[0] - q[0]));
+    const adj = P.map(() => new Set()), link = (i, j) => { adj[i].add(j); adj[j].add(i); }, unlink = (i, j) => { adj[i].delete(j); adj[j].delete(i); };
+    const edgeCount = () => adj.reduce((n, s) => n + s.size, 0) / 2;
+    const connected = () => { const seen = new Set([0]), st = [0]; while (st.length) for (const j of adj[st.pop()]) if (!seen.has(j)) { seen.add(j); st.push(j); } return seen.size === CELLS; };
+    // 只連兩點之間沒有第三點擋住的點對（Gabriel 圖：連線不交叉）
+    for (let i = 0; i < CELLS; i++) for (let j = i + 1; j < CELLS; j++) if (P.every((m, k) => k === i || k === j || D2(P[i], m) + D2(P[j], m) >= D2(P[i], P[j]))) link(i, j);
+    const edges = () => { const e = []; adj.forEach((s, i) => s.forEach(j => { if (i < j) e.push([i, j]); })); return e; };
+    const shuffle = l => { for (let k = l.length - 1; k > 0; k--) { const m = (r() * (k + 1)) | 0; [l[k], l[m]] = [l[m], l[k]]; } return l; };
+    // 拆到目標邊數（26–28，平均度數約 3.25–3.5）；每點至少 2、至多 5 個鄰居，保持連通
+    const target = 26 + ((r() * 3) | 0);
+    for (const [i, j] of shuffle(edges())) {
+      if (edgeCount() <= target && adj.every(s => s.size <= 5)) break;
+      const over = adj[i].size > 5 || adj[j].size > 5;
+      if (edgeCount() <= target && !over) continue;
+      if (adj[i].size <= 2 || adj[j].size <= 2) continue;
+      unlink(i, j); if (!connected()) link(i, j);
     }
-    // 度數上限 5：從最長的邊拆起，不能拆到對方少於 2 個鄰居
-    for (let i = 0; i < CELLS; i++) while (adj[i].size > 5) {
-      const j = [...adj[i]].filter(j => adj[j].size > 2).sort((a, b) => D2(ordered[i], ordered[b]) - D2(ordered[i], ordered[a]))[0];
-      if (j === undefined) break; adj[i].delete(j); adj[j].delete(i);
-    }
-    return { pos: ordered.map(p => p.map(v => +v.toFixed(1))), adj: adj.map(s => [...s].sort((a, b) => a - b)) };
+    const crossing = (i, j) => edges().some(([a, b]) => a !== i && a !== j && b !== i && b !== j && cross(P[i], P[j], P[a], P[b]));
+    const pairs = []; for (let i = 0; i < CELLS; i++) for (let j = i + 1; j < CELLS; j++) if (!adj[i].has(j)) pairs.push([D2(P[i], P[j]), i, j]);
+    pairs.sort((x, y) => x[0] - y[0]);
+    for (const [, i, j] of pairs) { if (edgeCount() >= target && adj.every(s => s.size >= 2)) break; if (adj[i].size < 5 && adj[j].size < 5 && (edgeCount() < target || adj[i].size < 2 || adj[j].size < 2) && !crossing(i, j)) link(i, j); }
+    return { pos: P.map(p => p.map(v => +v.toFixed(1))), adj: adj.map(s => [...s].sort((x, y) => x - y)) };
   }
   const withGraph = (cells, g) => { cells.g = g; return cells; };
   const nb = (cells, i) => cells.g.adj[i];

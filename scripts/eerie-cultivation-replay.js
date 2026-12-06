@@ -1,7 +1,7 @@
 // 重播《腹中諸物》v2 起的遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
 const fs = require('fs');
 let E;
-const cellOf = t => '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1);
+const cellOf = t => (/[A-P]/.test(t[0]) ? 'ABCDEFGHIJKLMNOP'.indexOf(t[0]) : '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1));
 
 function parse(line) {
   const m = line.match(/^M(\d+) \[[^\]]*\] (.+?) → 修為(\d+) 人性(\d+)/);
@@ -11,10 +11,10 @@ function parse(line) {
 function action(s, what) {
   let m;
   if (what === '靜坐') return { type: 'rest' };
-  if ((m = what.match(/^靜坐 眠 (..)$/))) return { type: 'rest', sleep: cellOf(m[1]) };
-  if ((m = what.match(/^剜 (..)$/))) return { type: 'cut', cell: cellOf(m[1]) };
+  if ((m = what.match(/^靜坐 眠 (\S+)$/))) return { type: 'rest', sleep: cellOf(m[1]) };
+  if ((m = what.match(/^剜 (\S+)$/))) return { type: 'cut', cell: cellOf(m[1]) };
   if ((m = what.match(/^異事 .+→(.+)$/))) return { type: 'event', pick: E.EVENTS[s.event].a[0] === m[1] ? 'a' : 'b' };
-  m = what.match(/^(狂吞|吞) (.+) @(..)$/);
+  m = what.match(/^(狂吞|吞) (.+) @(\S+)$/);
   return { type: m[1] === '狂吞' ? 'gorge' : 'eat', offer: E.offers(s).findIndex(id => E.ORGANS[id].name === m[2]), cell: cellOf(m[3]) };
 }
 function replay(text, skip = () => false) {
