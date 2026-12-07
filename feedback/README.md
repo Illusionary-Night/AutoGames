@@ -2,6 +2,7 @@
 
 - `notice.md`：給測試者的告知文字。
 - Google Forms 匯出的 CSV 放在此目錄。表單是所有遊戲共用，檔名不限。
+- `collect.gs`、`telemetry.md`：遊玩紀錄自動蒐集的接收端與統計規則（`node scripts/stats.js`）。
 - `summary/`：整理後可公開的摘要，由 `scripts/feedback.js` 產生，不含暱稱。
 
 ## 處理流程
