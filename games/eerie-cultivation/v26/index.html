@@ -181,9 +181,9 @@
   @media (max-height:700px) { .card.home h3 { margin:2px 0 6px; font-size:23px; } .card.home .lore { font-size:14px; line-height:1.7; } .card.home .choices { margin-top:10px; gap:6px; } .card.home .choices button { padding:6px 8px; } .card.home .foot { margin-top:8px; padding-top:6px; } }
   #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
-  #whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
-  #whisper.show { animation:whisper 3.4s; }
-  @keyframes whisper { 30%,60% { opacity:.55; } }
+  #whisper { position:fixed; pointer-events:none; z-index:6; font:900 34px var(--serif); color:#ff4a3a; text-shadow:0 0 6px #000, 0 0 12px #000, 0 0 26px #c2251c; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
+  #whisper.show { animation:whisper 3.8s, jitter .45s 6 .5s; }
+  @keyframes whisper { 15%,75% { opacity:1; } }
   body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
   body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
   @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
@@ -413,7 +413,9 @@ const WHISPERS = ['張嘴', '還餓', '你是誰', '種下去', '娘在這裡', 
 setInterval(() => {
   if (!g || g.over || g.human > 7 || !$('overlay').hidden || Math.random() > (12 - g.human) / 14) return;
   const w = $('whisper'); w.textContent = WHISPERS[(Math.random() * WHISPERS.length) | 0];
-  w.style.left = (Math.random() < .5 ? 2 + Math.random() * 18 : 74 + Math.random() * 20) + 'vw'; w.style.top = 12 + Math.random() * 55 + 'vh';
+  // 出現在盤面左右兩側的空處，不疊到側欄的文字
+  const r = $('boardwrap').getBoundingClientRect(), edge = Math.random() * r.width * .1;
+  w.style.left = (Math.random() < .5 ? r.left + 8 + edge : r.right - 48 - edge) + 'px'; w.style.top = r.top + Math.random() * Math.max(0, r.height - 190) + 'px';
   w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
 }, 4200);
 
