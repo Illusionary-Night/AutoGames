@@ -114,8 +114,15 @@
   .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
   .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; background:linear-gradient(100deg,#1d1312,#0f0a0a); }
   .offer span.g { width:34px; text-align:center; font:900 30px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); }
-  .offer b { font-family:var(--serif); margin-right:8px; letter-spacing:.1em; }
-  .offer small { display:block; color:var(--muted); font-size:12px; line-height:1.5; }
+  .offer { height:90px; overflow:hidden; padding-top:6px; padding-bottom:6px; }
+  .offer .info { flex:1; min-width:0; display:block; }
+  .offer .head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; }
+  .offer b { font-family:var(--serif); letter-spacing:.1em; }
+  .offer small { display:block; height:36px; overflow:hidden; margin-top:2px; color:var(--muted); font-size:12.5px; line-height:18px; }
+  .offer .ties { white-space:nowrap; overflow:hidden; line-height:16px; }
+  .feed { display:flex; flex-direction:column; } .feed > * { flex:none; }
+  .feed > #detail { flex:1; min-height:70px; border-top:1px solid var(--line); padding-top:6px; }
+  #detail { overflow:auto; line-height:1.7; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .row { display:flex; gap:6px; } .row button { flex:1; }
   #log div { font-size:12px; border-top:1px solid var(--line); padding:3px 0; color:var(--muted); }
   #log b { color:var(--fg); }
@@ -231,7 +238,7 @@
       <div id="say"></div>
     </div>
     <div class="col">
-      <div class="panel grow">
+      <div class="panel grow feed">
         <h2>送到嘴邊的東西</h2>
         <div id="offers"></div>
         <div class="row"><button id="gorge">狂吞</button></div>
@@ -372,6 +379,37 @@ function ties(id) {
   const got = all.filter(r => known(r[2])).map(r => `＋${E.ORGANS[r[0] === id ? r[1] : r[0]].name}→${outcome(r[2])}`);
   const left = all.length - got.length;
   return `糾纏：${got.join('　')}${left ? `${got.length ? '　' : ''}還有 ${left} 種沒見過` : '（全認得了）'}`;
+}
+// 卡片上的兩行重點；完整說明在下方
+const BRIEF = {
+  grass: '修為 2，越養越高（最多 5）。<br>吞下時人性 +1。',
+  eye: '修為 1。<br>旁邊每個空位再 +1.5。',
+  mouth: '每個相鄰詭物 +3。<br>每 4 月人性 −1。',
+  bud: '修為 2。<br>每 3 月分出一個新芽。',
+  embryo: '修為隨在體內的月數成長，<br>最多 9。',
+  keep: '修為 1。周圍空曠時，<br>每 2 月人性 +2。',
+  demon: '修為 6。<br>每 2 月人性 −1。',
+  mirror: '修為照抄鄰居中最高的。',
+  corpse: '第 3 月炸開，修為 +36，<br>然後消失。',
+  bone: '鄰居 +1，發作不扣人性。<br>每 3 月人性 +1。',
+  tongue: '每 2 月吃掉一個鄰居，<br>永久吸收它的修為。',
+  paper: '修為 1。人性將歸零時，<br>燒掉它救你一次。',
+  bowl: '每 2 月人性 +1。<br>相鄰詭物修為 −1。',
+  thread: '鄰居越多修為越高。<br>身旁的糾纏快一倍。',
+  stink: '修為 3。<br>每月把鄰居熏到別處。',
+};
+const oldPin = id => (id === 'keep' && g.spent ? '<span class="down">舊簪：修為 1，沒有回憶。<br>但還能糾纏。</span>' : '');
+function tieCount(id) {
+  const all = E.RECIPES.filter(r => r[0] === id || r[1] === id), got = all.filter(r => known(r[2])).length;
+  return all.length ? `糾纏 ${all.length} 種，${got ? `認得 ${got}` : '都沒見過'}` : '不與任何東西糾纏';
+}
+// 滑到卡片上（或已選取）時的完整說明
+let peek = null;
+function offerDetail() {
+  const k = peek ?? sel;
+  if (k === null || !g || g.over) return '';
+  const id = E.offers(g)[k], o = E.ORGANS[id];
+  return `<b>${o.name}</b><br>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支只是普通的舊簪。</span><br>' : ''}${o.text}<span class="ties">${ties(id)}</span>`;
 }
 const price = n => (n > 0 ? '人性 −' + n : n < 0 ? '人性 +' + -n : '無代價');
 const art = id => `<span class="g o-${id}">${E.ORGANS[id].glyph}</span>`;
@@ -811,7 +849,7 @@ function renderGrid() {
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   });
   const o = typeof hover === 'number' && g.cells[hover];
-  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${E.ORGANS[o.id].text}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : '';
+  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${E.ORGANS[o.id].text}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
 }
 
 function renderSay() {
@@ -869,12 +907,15 @@ function render() {
   document.body.classList.toggle('lost', lost);
   $('vignette').style.boxShadow = `inset 0 0 ${60 + (12 - g.human) * 12}px ${(12 - g.human) * 2}px ${lost ? '#4a0502cc' : '#000d'}`;
   const idle = !busy && !g.over && !g.event, guide = guideStep();
-  const box = $('offers'); box.innerHTML = '';
+  const box = $('offers'); box.innerHTML = ''; peek = null;
   if (!g.over) E.offers(g).forEach((id, k) => {
     const o = E.ORGANS[id], b = document.createElement('button');
     b.className = 'offer' + (sel === k ? ' on' : '') + (guide && guide.offer === k && sel !== k ? ' guide' : '');
     b.disabled = !idle || g.gorged === k || (!!guide && guide.offer !== k);
-    b.innerHTML = `${art(id)}<span><b>${o.name}</b><span class="${o.cost + (mode === 'gorge' ? 2 : 0) > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(o.cost + (mode === 'gorge' ? 2 : 0))}</span><small>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支只是普通的舊簪（修為 1，沒有回憶），但還能纏。</span>' : ''}${o.text}</small><span class="ties">${ties(id)}</span></span>`;
+    const cost = o.cost + (mode === 'gorge' ? 2 : 0);
+    b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span class="${cost > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(cost)}</span></span><small>${oldPin(id) || BRIEF[id]}</small><span class="ties">${tieCount(id)}</span></span>`;
+    b.onmouseenter = b.onfocus = () => { peek = k; $('detail').innerHTML = offerDetail(); };
+    b.onmouseleave = b.onblur = () => { peek = null; $('detail').innerHTML = offerDetail(); };
     b.onclick = () => { audio(); tick(); sel = sel === k ? null : k; if (mode === 'cut' || mode === 'lull') mode = null; render(); };
     box.appendChild(b);
   });
@@ -886,7 +927,7 @@ function render() {
   $('cut').className = mode === 'cut' ? 'on' : '';
   $('lull').disabled = !idle || !!guide || !g.cells.some(E.isOrgan);
   $('lull').className = mode === 'lull' ? 'on' : '';
-  $('hint').textContent = '吞食：先點一樣東西，再點空格。';
+  $('hint').textContent = '先點一樣東西，再點空格。滑到卡片上看完整說明。';
   const reach = g.over ? undefined : g.reap[g.month];
   const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>本月運轉後，那裡有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。`
     : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() + (g.tutorial ? `<br>${coachText()}` : '') : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
