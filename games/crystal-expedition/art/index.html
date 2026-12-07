@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生物造型試驗</title>
+<style>
+  body { margin:0; background:#0c121b; color:#e6edf5; font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:16px; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  figure { margin:12px 0; background:linear-gradient(#1b2a3d,#111a27); border:1px solid #2e3f55; border-radius:12px; overflow:hidden; }
+  svg { display:block; width:100%; height:auto; }
+  figcaption { padding:8px 12px; border-top:1px solid #2e3f55; }
+  figcaption span { color:#93a5ba; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>生物造型試驗（程式繪製）</h1>
+  <div id="list"></div>
+</main>
+<script src="creatures.js"></script>
+<script>
+  document.getElementById('list').innerHTML = [
+    ['rabbit', '獨角兔', '深灰毛皮、血紅雙眸、額上寒光尖角'],
+    ['squirrel', '躍隱鼯', '銀灰混淡棕、大眼、身後拖著底片般的殘影'],
+    ['falcon', '幽風隼', '半透明淡青晶羽、體型修長、頭部一對向後的晶角'],
+  ].map(([k, name, desc]) => `<figure id="${k}">${Creatures[k]()}<figcaption>${name}<br><span>原設定：${desc}</span></figcaption></figure>`).join('');
+</script>
+</body>
+</html>
