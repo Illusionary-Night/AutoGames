@@ -26,6 +26,7 @@ games/               遊戲與版本
 rubric.md            評分標準
 evaluation.md        評分流程與決策規則
 open-questions.md    未決事項
+todo.md              待辦事項
 ```
 
 ## 核心原則
