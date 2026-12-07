@@ -42,11 +42,13 @@
   .mid .go { margin-top:10px; }
 
   /* 丙：左印右文 */
-  .page { display:grid; grid-template-columns:120px minmax(0,26em); gap:28px; padding:30px 36px; background:#120b0a; border:1px solid var(--line); box-shadow:0 0 60px #000; }
+  .page { display:grid; grid-template-columns:110px auto; gap:28px; width:max-content; max-width:100%; padding:30px 36px; background:#120b0a; border:1px solid var(--line); box-shadow:0 0 60px #000; }
   .page .side { text-align:center; border-right:1px solid var(--line); padding-right:24px; }
   .page .big { font:900 72px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 22px var(--hot); }
   .page h3 { font-size:23px; margin-bottom:16px; }
-  .page p.t { font-size:18px; line-height:2; margin:0 0 12px; text-align:justify; }
+  .page p.t { font-size:18px; line-height:2; margin:0 0 12px; }
+  /* 句子是不可拆的單位：放得下就整段一行，放不下只在句與句之間換行 */
+  .page p.t span { display:inline-block; }
   .page .go { float:right; margin-top:10px; }
   @media (max-width:640px) { .page { grid-template-columns:1fr; padding:20px; } .page .side { border-right:0; padding:0; } }
 </style>
@@ -61,19 +63,23 @@ const NOTES = {
   now: '目前的版型，拿來對照。',
   vert: '甲・直書：像翻一頁舊筆記，最有味道。缺點是讀起來比橫書慢；視窗很窄時要往左捲。',
   mid: '乙・置中短句：一句一行、拿掉大字，最清爽、讀得最快。缺點是氣氛最淡。',
-  page: '丙・左印右文：像一張書頁，大字收到旁邊，文字寬度固定。介於兩者之間。',
+  page: '丙・左印右文：大字收到旁邊，每段盡量一行，只在句與句之間換行。',
 };
 const NAMES = { now: '目前', vert: '甲 直書', mid: '乙 置中短句', page: '丙 左印右文' };
 const texts = [{ kicker: '第一夜', glyph: '觀', title: '山上的規矩', text: LORE.SCENES.prologue[3] },
-  ...LORE.STORY.slice(1).map(x => ({ kicker: '身世', glyph: '禾', title: x[1], text: x[3] }))];
-let layout = location.hash.slice(1) in NAMES ? location.hash.slice(1) : 'vert', pick = 0;
+  ...LORE.STORY.slice(1).map(x => ({ kicker: '身世', glyph: '禾', title: x[1], text: x[3] })),
+  ...Object.entries(LORE.SCENES).filter(([k]) => k !== 'prologue').map(([, x]) => ({ kicker: x[0], glyph: x[1], title: x[2], text: x[3] })),
+  ...LORE.TALES.map(x => ({ kicker: '觀中舊事', glyph: '錄', title: x[1], text: x[3] })),
+  ...Object.entries(LORE.AFTER).flatMap(([k, v]) => ['a', 'b'].map(c => ({ kicker: '異事', glyph: '異', title: `${k} ${c === 'a' ? '甲' : '乙'}`, text: v[c] })))];
+let layout = location.hash.slice(1) in NAMES ? location.hash.slice(1) : 'page', pick = 0;
 const ps = t => t.map(p => `<p class="t">${p}</p>`).join('');
+const sentences = p => (p.match(/[^。？！]*[。？！]+[」』）]*|[^。？！]+$/g) || [p]).map(s => `<span>${s}</span>`).join('');
 const VIEWS = {
   now: x => `<div class="card now"><p class="kicker">${x.kicker}</p><div class="big">${x.glyph}</div><h3>${x.title}</h3><div class="text">${ps(x.text)}</div><button class="go">繼續</button></div>`,
   vert: x => `<div class="card vert"><div class="sheet"><h3>${x.title}</h3>${ps(x.text)}<p class="kicker">${x.kicker}</p></div><button class="go">繼續</button></div>`,
   // 依句號分行
   mid: x => `<div class="card mid"><p class="kicker">${x.kicker}</p><h3>${x.title}</h3><hr>${x.text.map(p => `<p class="t">${p.match(/[^。？！]+[。？！」）]*/g).map(s => `<span>${s}</span>`).join('')}</p>`).join('')}<button class="go">繼續</button></div>`,
-  page: x => `<div class="card page"><div class="side"><div class="big">${x.glyph}</div><p class="kicker">${x.kicker}</p></div><div><h3>${x.title}</h3>${ps(x.text)}<button class="go">繼續</button></div></div>`,
+  page: x => `<div class="card page"><div class="side"><div class="big">${x.glyph}</div><p class="kicker">${x.kicker}</p></div><div><h3>${x.title}</h3>${x.text.map(p => `<p class="t">${sentences(p)}</p>`).join('')}<button class="go">繼續</button></div></div>`,
 };
 function draw() {
   nav.innerHTML = Object.entries(NAMES).map(([k, v]) => `<button data-k="${k}" class="${k === layout ? 'on' : ''}">${v}</button>`).join('')
