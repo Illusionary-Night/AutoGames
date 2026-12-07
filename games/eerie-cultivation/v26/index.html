@@ -43,12 +43,8 @@
   #stage { align-items:center; overflow:hidden; }
   #coach { flex:none; min-height:52px; font-size:15px; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
   #coach:empty { visibility:hidden; }
-  /* 換了一句話時閃一下，讓人注意到 */
-  #coach { font-size:17px; line-height:1.7; color:#f0e2c4; border:1px solid #6b4a22; border-left:5px solid var(--candle); box-shadow:0 0 14px #c8903f22; }
-  #coach.fresh { animation:notice 1.6s ease-out; }
-  @keyframes notice { 0% { background:#6a4516; box-shadow:0 0 28px #c8903f; transform:scale(1.025); } 100% { background:#191108; box-shadow:0 0 14px #c8903f22; transform:none; } }
   #coach.mad { border-color:#7a2430; border-left-color:var(--hot); color:#f3c9c2; }
-  #coach .raving { display:block; color:#ff9d8f; font-style:italic; animation:jitter .45s 4 .2s; }
+  #coach .raving { display:block; color:#ff9d8f; font-style:italic; }
   #boardwrap { flex:1 1 0; min-height:0; width:100%; container-type:size; display:flex; align-items:center; justify-content:center; }
   #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
   #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
@@ -181,9 +177,9 @@
   @media (max-height:700px) { .card.home h3 { margin:2px 0 6px; font-size:23px; } .card.home .lore { font-size:14px; line-height:1.7; } .card.home .choices { margin-top:10px; gap:6px; } .card.home .choices button { padding:6px 8px; } .card.home .foot { margin-top:8px; padding-top:6px; } }
   #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
-  #whisper { position:fixed; pointer-events:none; z-index:6; font:900 34px var(--serif); color:#ff4a3a; text-shadow:0 0 6px #000, 0 0 12px #000, 0 0 26px #c2251c; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
-  #whisper.show { animation:whisper 3.8s, jitter .45s 6 .5s; }
-  @keyframes whisper { 15%,75% { opacity:1; } }
+  .whisper { position:fixed; pointer-events:none; z-index:6; font-family:var(--serif); font-weight:900; color:#ff4a3a; text-shadow:0 0 6px #000, 0 0 12px #000, 0 0 26px #c2251c; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; white-space:nowrap; animation:whisper 3.8s forwards, jitter .45s 6 .5s; }
+  @keyframes whisper { 0%,100% { opacity:0; } 15%,75% { opacity:1; } }
+  .story p.red, .entry p.red { color:#ff5a48; text-shadow:0 0 12px #8f1a12; }
   body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
   body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
   @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
@@ -241,13 +237,13 @@
     </div>
   </main>
 </div>
-<div id="vignette"></div><div id="whisper"></div>
+<div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
 <script src="engine.js?v=719313b4"></script>
 <script src="telemetry.js?v=13c8156c"></script>
 <script src="audio.js?v=f7f6decf"></script>
-<script src="lore.js?v=52866ec3"></script>
+<script src="lore.js?v=7bfa7575"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v26', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -331,6 +327,7 @@ function story(a, eventId) {
 }
 
 const LINE = 34;
+const red = p => (L.RED.includes(p) ? ' class="red"' : '');
 function lines(s) {
   const out = [];
   for (const part of s.match(/[^。？！]*[。？！]+[」』）]*|[^。？！]+$/g) || [s]) {
@@ -341,7 +338,7 @@ function lines(s) {
 // 劇情頁：左邊是大字與出處，右邊是標題與逐字浮現的內文
 function page({ kicker, glyph, title, text, effect }, kind = '') {
   let n = 0;
-  const ink = p => `<p>${Array.from(p, c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p>`;
+  const ink = p => `<p${red(p)}>${Array.from(p, c => `<i style="animation-delay:${(n++ * .034).toFixed(2)}s">${c}</i>`).join('')}</p>`;
   overlay(`<div class="side"><div class="big">${glyph}</div><p class="kicker">${kicker}</p></div><div class="body"><h3>${title}</h3><div class="story">${text.map(ink).join('')}</div>${effect ? `<p class="effect">${effect}</p>` : ''}</div>`, ('scene ' + kind).trim());
 }
 
@@ -410,14 +407,37 @@ setInterval(() => {
 
 /* ── 低語 ── */
 const WHISPERS = ['張嘴', '還餓', '你是誰', '種下去', '娘在這裡', '別回頭', '再吃一個', '我們是你'];
+// 紅字：直書，散在盤面各處，盡量避開圓球；不蓋到兩側欄位、上方訊息與下方預覽
+function whisper(text) {
+  if (!g || !$('overlay').hidden || document.querySelectorAll('.whisper').length >= 9) return;
+  const area = $('boardwrap').getBoundingClientRect(), taken = [...$('grid').children, ...document.querySelectorAll('.whisper')].map(x => x.getBoundingClientRect());
+  if ([...document.querySelectorAll('.whisper')].some(x => x.textContent === text)) return;
+  const w = document.createElement('div'); w.className = 'whisper'; w.textContent = text;
+  w.style.fontSize = (text.length > 5 ? 20 + Math.random() * 8 : 24 + Math.random() * 20) + 'px';
+  document.body.appendChild(w);
+  const size = w.getBoundingClientRect();
+  let best = null;
+  for (let k = 0; k < 24; k++) {   // 試幾個位置，挑重疊最少的
+    const x = area.left + Math.random() * Math.max(0, area.width - size.width), y = area.top + Math.random() * Math.max(0, Math.min(area.bottom, innerHeight) - area.top - size.height);
+    const over = taken.reduce((s, r) => s + Math.max(0, Math.min(x + size.width, r.right) - Math.max(x, r.left)) * Math.max(0, Math.min(y + size.height, r.bottom) - Math.max(y, r.top)), 0);
+    if (!best || over < best.over) best = { x, y, over };
+    if (!over) break;
+  }
+  w.style.left = best.x + 'px'; w.style.top = best.y + 'px';
+  setTimeout(() => w.remove(), 3900);
+}
+const pick = list => list[(Math.random() * list.length) | 0];
+// 人性 5–7：偶爾一句；3–4：頻繁、一兩句；1–2：幾乎不停
+let quiet = 0;
 setInterval(() => {
-  if (!g || g.over || g.human > 7 || !$('overlay').hidden || Math.random() > (12 - g.human) / 14) return;
-  const w = $('whisper'); w.textContent = WHISPERS[(Math.random() * WHISPERS.length) | 0];
-  // 出現在盤面左右兩側的空處，不疊到側欄的文字
-  const r = $('boardwrap').getBoundingClientRect(), edge = Math.random() * r.width * .1;
-  w.style.left = (Math.random() < .5 ? r.left + 8 + edge : r.right - 48 - edge) + 'px'; w.style.top = r.top + Math.random() * Math.max(0, r.height - 190) + 'px';
-  w.classList.remove('show'); void w.offsetWidth; w.classList.add('show');
-}, 4200);
+  if (!g || g.over || g.human > 7 || !$('overlay').hidden) return;
+  const level = g.human <= 2 ? 2 : g.human <= E.LOST ? 1 : 0;
+  if (++quiet < [4, 2, 1][level]) return;
+  quiet = 0;
+  if (!level && Math.random() > (12 - g.human) / 14) return;
+  const count = level === 2 ? 2 + (Math.random() < .5 ? 1 : 0) : level === 1 ? 1 + (Math.random() < .5 ? 1 : 0) : 1;
+  for (let k = 0; k < count; k++) setTimeout(() => whisper(pick(level && Math.random() < .6 ? L.RAVE : WHISPERS)), k * 320);
+}, 1100);
 
 /* ── 引導 ── */
 const guideStep = () => (g && g.tutorial && !g.over && !g.event ? { 1: { offer: 0, cell: g.guide[1] }, 2: { offer: 0, cell: g.guide[2] } }[g.month] : null);
@@ -463,7 +483,8 @@ function play(old, fresh, told) {
     lines.push(e); cue(e);
     const who = e.cell !== undefined && (g.cells[e.cell] || old[e.cell]);
     if (who) voice(who.id, 1.2);
-    if (e.row !== undefined) { const h = $('hand'); placeHand(e.row); h.className = 'show'; }
+    if (e.row !== undefined) { const h = $('hand'); placeHand(e.row); h.className = 'show'; if (!g.over) whisper(pick(['張嘴', '養得不錯', '別動'])); }
+    if (e.blight) ['配壞了', pick(WHISPERS)].forEach(whisper);
     $('say').innerHTML = lines.slice(-3).map((x, k, a) => `<div class="line ${x.kind || ''}" style="opacity:${(k + 4 - a.length) / 3}">${x.text}${x.result && known(x.result) ? `（會長成${outcome(x.result)}）` : ''}</div>`).join('');
     if (e.cell === undefined) return;
     const b = $('grid').children[e.cell];
@@ -565,13 +586,13 @@ const entry = (open, mark, title, body, extra = '') => `<div class="entry${open 
 // 失守中：敘事開始不可靠（規則說明、預覽、數值與警告一律照常）
 const raving = () => !!g && !g.over && g.human <= E.LOST;
 const PAGES = {
-  story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id), text = raving() ? L.WARP[id] : plain; return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
-  tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
+  story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id), text = raving() ? L.WARP[id] : plain; return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p${red(p)}>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
+  tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p${red(p)}>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
   organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
   fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused || E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
   events: ['異事', () => eventKeys().map(([id, k]) => { const open = (book.events[id] || []).includes(k), met = (book.events[id] || []).length; return entry(open, '異', `${met ? E.EVENTS[id].title : '？？？'}　· ${open ? E.EVENTS[id][k][0] : '另一個選擇'}`, open ? L.AFTER[id][k].map(p => `<p>${p}</p>`).join('') : '<small>還沒這樣選過</small>'); }).join('')],
   endings: ['結局', () => {
-    const para = pages => pages.flat().map(p => `<p>${p}</p>`).join('');
+    const para = pages => pages.flat().map(p => `<p${red(p)}>${p}</p>`).join('');
     const rows = Object.entries(L.ENDINGS).map(([id, [g1, title, text]]) => {
       const open = book.endings.includes(id), full = book.long.includes(id), tag = L.HIDDEN.includes(id) ? '　· 隱藏' : '';
       return entry(open, g1, (open ? title : '？？？') + tag, !open ? `<small>${L.CLUES[id]}</small>` : full ? para(L.LONG[id]) : `<p>${text}</p><small>再走到一次，可讀全文。</small>`);
@@ -788,9 +809,7 @@ function coach(useful) {
   const flavor = g.over ? '' : mad ? `<span class="raving">${list[(g.seed + g.month) % list.length]}</span>` : useful ? '' : L.MONTHLY[g.month] || '';
   const box = $('coach'), html = useful + flavor;
   box.classList.toggle('mad', mad);
-  if (box.dataset.said === html) return;
-  box.dataset.said = html; box.innerHTML = html;
-  box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh');
+  box.innerHTML = html;
 }
 
 function render() {
@@ -833,7 +852,7 @@ function render() {
   $('lull').className = mode === 'lull' ? 'on' : '';
   $('hint').textContent = '吞食：先點一樣東西，再點空格。';
   const reach = g.over ? undefined : g.reap[g.month];
-  const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>那裡有東西就摘走；沒有（或是肉芽、睡著的）改摘相連、<b>最晚出現</b>的一件；都沒有扣 3 人性。`
+  const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>本月運轉後，那裡有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。`
     : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() + (g.tutorial ? `<br>${coachText()}` : '') : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
   coach(useful);
   $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
