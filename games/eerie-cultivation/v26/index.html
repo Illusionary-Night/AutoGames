@@ -177,8 +177,8 @@
   @media (max-height:700px) { .card.home h3 { margin:2px 0 6px; font-size:23px; } .card.home .lore { font-size:14px; line-height:1.7; } .card.home .choices { margin-top:10px; gap:6px; } .card.home .choices button { padding:6px 8px; } .card.home .foot { margin-top:8px; padding-top:6px; } }
   #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
-  .whisper { position:fixed; pointer-events:none; z-index:6; font-family:var(--serif); font-weight:900; color:#ff4a3a; text-shadow:0 0 6px #000, 0 0 12px #000, 0 0 26px #c2251c; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; white-space:nowrap; animation:whisper 3.8s forwards, jitter .45s 6 .5s; }
-  @keyframes whisper { 0%,100% { opacity:0; } 15%,75% { opacity:1; } }
+  .whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; white-space:nowrap; animation:whisper 3.4s forwards; }
+  @keyframes whisper { 0%,100% { opacity:0; } 30%,60% { opacity:.55; } }
   .story p.red, .entry p.red { color:#ff5a48; text-shadow:0 0 12px #8f1a12; }
   body.lost .cell .g { animation:jitter .45s steps(3) infinite; }
   body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
@@ -413,7 +413,6 @@ function whisper(text) {
   const area = $('boardwrap').getBoundingClientRect(), taken = [...$('grid').children, ...document.querySelectorAll('.whisper')].map(x => x.getBoundingClientRect());
   if ([...document.querySelectorAll('.whisper')].some(x => x.textContent === text)) return;
   const w = document.createElement('div'); w.className = 'whisper'; w.textContent = text;
-  w.style.fontSize = (text.length > 5 ? 20 + Math.random() * 8 : 24 + Math.random() * 20) + 'px';
   document.body.appendChild(w);
   const size = w.getBoundingClientRect();
   let best = null;
@@ -424,7 +423,7 @@ function whisper(text) {
     if (!over) break;
   }
   w.style.left = best.x + 'px'; w.style.top = best.y + 'px';
-  setTimeout(() => w.remove(), 3900);
+  setTimeout(() => w.remove(), 3500);
 }
 const pick = list => list[(Math.random() * list.length) | 0];
 // 人性 5–7：偶爾一句；3–4：頻繁、一兩句；1–2：幾乎不停
