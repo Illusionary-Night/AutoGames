@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水晶森林手記</title>
+<style>
+  body { margin:0; background:#0c121b; color:#e8eef5; font:16px/1.9 "Noto Serif TC","PMingLiU",serif; }
+  main { max-width:520px; margin:0 auto; padding:12px; }
+  .art { border-radius:12px; overflow:hidden; border:1px solid #2e3f55; }
+  .art svg { display:block; width:100%; height:auto; }
+  .art > svg { animation:fadein .8s ease; }
+  h2 { font-size:15px; margin:12px 0 4px; color:#8fd6cf; letter-spacing:.3em; font-weight:normal; }
+  .said { margin:8px 0; padding-left:12px; border-left:3px solid #8fd6cf; color:#cfe6e4; white-space:pre-line; animation:fadein .8s ease; }
+  .text { margin:8px 0 14px; white-space:pre-line; }
+  button { display:block; width:100%; text-align:left; font:inherit; color:#e8eef5; background:#182434; border:1px solid #30465f; border-radius:10px; padding:9px 14px; margin:8px 0; cursor:pointer; }
+  button:hover { border-color:#8fd6cf; }
+  .tools { display:flex; gap:8px; margin-top:16px; }
+  .tools button { margin:0; text-align:center; font-size:14px; }
+  .note { border-bottom:1px solid #26374c; padding:6px 0; font-size:15px; }
+  .note b { color:#8fd6cf; font-weight:normal; margin-right:8px; }
+  .dim { color:#8295ab; font-size:13px; }
+  footer { margin:18px 0 6px; color:#8295ab; font-size:12px; text-align:center; }
+  @keyframes fadein { from { opacity:0; } to { opacity:1; } }
+  @keyframes bob { 50% { transform:translateY(-6px); } }
+  @keyframes drift { 50% { transform:translateX(14px); } }
+  @keyframes glow { 50% { opacity:.45; } }
+  @keyframes flit { 50% { transform:scale(.45,1); } }
+  @keyframes sway { 50% { transform:translateX(5px); } }
+  .bob { animation:bob 3.2s ease-in-out infinite; }
+  .drift { animation:drift 11s ease-in-out infinite; }
+  .glow { animation:glow 2.8s ease-in-out infinite; }
+  .flit { animation:flit .42s ease-in-out infinite; }
+  .sway { animation:sway 4.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="app"></div>
+  <footer>生物設定出自作者的《魔物圖鑑》；情節為遊戲用的改編，插畫與聲音由程式產生。<br>遊戲代號 CJ-1</footer>
+</main>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="story.js"></script>
+<script>
+(function () {
+  const S = Story, KEY = 'crystal-journal-v1', app = document.getElementById('app');
+  let save = { known: [], mute: false };
+  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+  let run = S.newRun(save.known), book = false;
+
+  // ---------- 聲音：低音墊底加零星的晶音，依場景換音階 ----------
+  let ac = null, master = null, timer = null;
+  const MOODS = { gate: [293.7, 440, 587.3], tree: [523.3, 659.3, 784, 987.8], canopy: [659.3, 784, 880, 1174.7], meadow: [261.6, 311.1, 392], sky: [233.1, 246.9, 349.2], falcon: [466.2, 493.9, 698.5], feather: [784, 987.8, 1174.7] };
+  let mood = MOODS.gate;
+  function note(freq, len, vol, delay = 0) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
+  }
+  function startAudio() {
+    if (ac) { ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = save.mute ? 0 : 1; master.connect(ac.destination);
+      const tick = () => {
+        const f = mood[Math.random() * mood.length | 0];
+        note(f, 2.6, .045); note(f * 2.003, 1.4, .012, .04); note(mood[0] / 4, 3.4, .06);
+        timer = setTimeout(tick, 1500 + Math.random() * 1800);
+      };
+      tick();
+    } catch (e) { ac = null; }
+  }
+
+  const artName = () => { const a = S.SCENES[run.scene].art; return typeof a === 'function' ? a(run.flags) : a; };
+  const noteHtml = id => `<div class="note"><b>${S.NOTES[id][0]}</b>${S.NOTES[id][1]}</div>`;
+  const ids = Object.keys(S.NOTES);
+
+  function render() {
+    const sc = S.SCENES[run.scene];
+    if (book) {
+      app.innerHTML = `<h2>手記 ${save.known.length}/${ids.length}</h2>` +
+        ids.map(id => save.known.includes(id) ? noteHtml(id) : '<div class="note dim">（還沒有紀錄）</div>').join('') +
+        '<button data-a="close">闔上手記</button>';
+      return;
+    }
+    mood = MOODS[artName()];
+    let h = `<div class="art">${Scenes(artName())}</div><h2>${sc.title}</h2>`;
+    if (run.said) h += `<div class="said">${run.said}</div>`;
+    h += `<div class="text">${sc.text(run.flags)}</div>`;
+    h += S.choices(run).map(({ c, i }) => `<button data-a="${i}">${c.t}</button>`).join('');
+    if (run.scene === 'end') {
+      const got = ids.filter(id => run.notes.has(id)), missed = ids.length - save.known.length;
+      h += `<h2>這趟記下的事</h2>${got.map(noteHtml).join('')}` +
+        `<p class="dim">${missed ? `森林裡還有 ${missed} 件事你沒看到。記得的事會保留，下次可能多出新的做法。` : '手記寫滿了。'}</p>` +
+        '<button data-a="again">再走一趟</button>';
+    }
+    h += `<div class="tools"><button data-a="book">手記 ${save.known.length}/${ids.length}</button><button data-a="mute">音效：${save.mute ? '關' : '開'}</button></div>`;
+    app.innerHTML = h;
+  }
+
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (!b) return;
+    const a = b.getAttribute('data-a'), before = run.scene;
+    startAudio();
+    if (a === 'book') book = true;
+    else if (a === 'close') book = false;
+    else if (a === 'mute') { save.mute = !save.mute; if (master) master.gain.value = save.mute ? 0 : 1; persist(); }
+    else if (a === 'again') run = S.newRun(save.known);
+    else {
+      S.choose(run, +a);
+      const fresh = [...run.notes].filter(id => !save.known.includes(id));
+      if (fresh.length) {
+        save.known.push(...fresh); persist();
+        if (ac) [880, 1318.5].forEach((f, i) => note(f, .8, .06, i * .12));
+      }
+    }
+    render();
+    if ((run.scene !== before || a === 'again' || a === 'book') && window.scrollTo) window.scrollTo(0, 0);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
