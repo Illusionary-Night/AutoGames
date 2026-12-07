@@ -176,7 +176,8 @@
   .card.home { width:100%; max-width:440px; padding:12px 20px; }
   .card.home .big { font-size:clamp(48px,10vh,76px); line-height:1.1; }
   .card.home h3 { margin:6px 0 14px; padding-left:.3em; }
-  .card.home h3.name rt { font:400 11px system-ui,"Microsoft JhengHei",sans-serif; letter-spacing:0; color:var(--muted); text-align:center; }
+  .card.home .big { letter-spacing:.12em; padding-left:.12em; }
+  .card.home .read { font:13px system-ui,"Microsoft JhengHei",sans-serif; letter-spacing:.5em; padding-left:.5em; color:var(--muted); margin:6px 0 14px; }
   .card.home .lore { font-size:15px; line-height:1.9; margin:0; }
   .card.home .aim { font:12px/1.8 system-ui,"Microsoft JhengHei",sans-serif; color:var(--muted); margin:8px 0 0; text-wrap:balance; }
   .card.home .choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:18px; }
@@ -589,7 +590,7 @@ function ending() {
 function title() {
   clearTimers(); busy = false;
   const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && !saved.over;
-  overlay(`<div class="big">觀</div><h3 class="name"><ruby>飧<rt>ㄙㄨㄣ</rt>仚<rt>ㄒㄧㄢ</rt></ruby></h3>
+  overlay(`<div class="big">飧仚</div><p class="read">ㄙㄨㄣ　ㄒㄧㄢ</p>
     <p class="lore">山上只有一座觀、一個師父，<br>和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
     <p class="aim">吞下的東西會在你體內活著，挨在一起還會長成別的。<br>撐過三次天劫，別讓人性歸零。養肥了，師父會來收。</p>`, 'home');
   const tutorial = ['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)];
