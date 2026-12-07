@@ -68,7 +68,13 @@ const CITE = '<cite>李紳　憫農</cite>';
 const lit = (line, chars) => [...line].map(c => chars.includes(c) ? `<span class="lit">${c}</span>` : c).join('');
 const poem = (cls, lines) => `<div class="poem ${cls}">${lines.join('')}</div>`;
 const p = (s, cls = '', style = '') => `<p class="${cls}" style="${style}">${s}</p>`;
+// 兩句一列，中間空一格
+const pair = (x, y) => p(x + '　' + y);
 const WAYS = [
+  ['兩列・剛開始玩', '全詩排成兩列，每列兩句。灰色原詩。', () => poem('quiet', [pair(POEM[0], POEM[1]), pair(POEM[2], POEM[3]), CITE])],
+  ['兩列・想起名字後', '「禾」變紅。', () => poem('quiet', [pair(lit(POEM[0], '禾'), lit(POEM[1], '禾')), pair(POEM[2], POEM[3]), CITE])],
+  ['兩列・集滿結局後', '第三句改了一個字。', () => poem('quiet', [pair(lit(POEM[0], '禾'), lit(POEM[1], '禾')), pair(lit('誰知盤中禾', '禾'), POEM[3]), CITE])],
+  ['一列・只放後兩句', '一列兩句，紅字。', () => poem('', [pair(POEM[2], POEM[3])])],
   ['一句', '只放點題的那句。最乾淨。', () => poem('', [p(POEM[2])])],
   ['兩句', '後半首。「粒粒皆辛苦」配上收成，有點反胃。', () => poem('', [p(POEM[2]), p(POEM[3])])],
   ['全詩，點出禾與飧', '像一首普通的課本詩，只有名字和晚飯是紅的。', () => poem('quiet', [...POEM.map(s => p(lit(s, '禾飧'))), CITE])],
