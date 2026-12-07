@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雲裡有東西</title>
+<style>
+  body { margin:0; background:#0a0f17; color:#e6edf5; font:15px/1.7 "Noto Sans TC","Microsoft JhengHei",sans-serif; user-select:none; -webkit-user-select:none; }
+  main { width:min(100vw - 16px, (100vh - 130px) * .6667, 480px); min-width:280px; margin:0 auto; padding-top:8px; }
+  .stage { position:relative; }
+  canvas { display:block; width:100%; height:auto; border-radius:12px; touch-action:none; cursor:crosshair; }
+  .panel { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:24px; background:rgba(8,12,20,.86); border-radius:12px; }
+  .panel[hidden] { display:none; }
+  h1 { margin:0 0 8px; font-size:24px; letter-spacing:.2em; }
+  p { margin:6px 0; }
+  .dim { color:#93a5ba; font-size:13px; }
+  button { font:inherit; color:#e6edf5; background:#1a2a3c; border:1px solid #3c5876; border-radius:10px; padding:10px; cursor:pointer; touch-action:none; }
+  button:hover { border-color:#7fd7d0; }
+  .controls { display:flex; gap:8px; margin-top:8px; }
+  #shut { flex:1; }
+  #shut.on { background:#05070b; border-color:#7fd7d0; }
+  footer { margin:8px 0; color:#93a5ba; font-size:12px; text-align:center; }
+</style>
+</head>
+<body>
+<main>
+  <div class="stage">
+    <canvas id="c" width="800" height="1200"></canvas>
+    <div class="panel" id="panel"></div>
+  </div>
+  <div class="controls">
+    <button id="shut">閉眼（按住，或按住空白鍵）</button>
+    <button id="mute">音效：開</button>
+  </div>
+  <footer>水晶森林的生物出自作者的《魔物圖鑑》；造型與音效由程式產生。<br>遊戲代號 GZ-1</footer>
+</main>
+<script src="art.js"></script>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const G = Gaze, C = G.CFG, W = C.W, H = C.H;
+  const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+  const panel = document.getElementById('panel'), shutBtn = document.getElementById('shut'), muteBtn = document.getElementById('mute');
+
+  const sprite = svg => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i; };
+  const squirrelImg = sprite(Creatures.squirrelSprite()), falconImg = sprite(Creatures.falcon());
+
+  // ---------- 聲音：全部即時合成 ----------
+  let ac = null, master = null, wind = null, muted = false, chimeAt = 0, beatAt = 0;
+  function startAudio() {
+    if (ac) { ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = muted ? 0 : 1; master.connect(ac.destination);
+      for (const [f, v] of [[110, .035], [164.8, .022], [220.6, .012]]) {
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(master); o.start();
+      }
+      const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = buf; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 1.2; g.gain.value = .02;
+      src.connect(bp); bp.connect(g); g.connect(master); src.start();
+      wind = { bp, g };
+    } catch (e) { ac = null; }
+  }
+  function tone(freq, len, vol, type = 'sine', delay = 0, to = 0) {
+    if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
+  }
+  function ambience(lock, shut) {
+    if (!ac) return;
+    const now = ac.currentTime;
+    wind.g.gain.setTargetAtTime(.02 + lock * .12 + (shut ? .03 : 0), now, .15);
+    wind.bp.frequency.setTargetAtTime(500 + lock * 1100, now, .2);
+    if (now > chimeAt) {
+      chimeAt = now + 1.2 + Math.random() * 2.2;
+      const f = [659.3, 740, 880, 987.8, 1318.5][Math.random() * 5 | 0];
+      tone(f, 2.2, .025 * (1 - lock)  + .002); tone(f * 2.01, 1.2, .008);
+    }
+    if (lock > .3 && now > beatAt) {
+      beatAt = now + 1.05 - lock * .65;
+      tone(70, .16, .22 * lock, 'sine', 0, 45); tone(62, .14, .15 * lock, 'sine', .17, 40);
+    }
+  }
+  const SOUNDS = {
+    catch: () => [880, 1108.7, 1318.5, 1760].forEach((f, i) => tone(f, .5, .08, 'sine', i * .06)),
+    miss: () => tone(300, .18, .05, 'triangle', 0, 120),
+    dive: () => { tone(500, C.DIVE, .07, 'sawtooth', 0, 2400); tone(507, C.DIVE, .05, 'sawtooth', 0, 2440); },
+    strike: () => { tone(120, .6, .35, 'square', 0, 35); tone(1900, .3, .08, 'sawtooth', 0, 300); },
+    lost: () => tone(660, .9, .06, 'sine', 0, 330),
+  };
+
+  // ---------- 背景（畫一次） ----------
+  const back = document.createElement('canvas'); back.width = W * 2; back.height = H * 2;
+  (function () {
+    const b = back.getContext('2d'); b.scale(2, 2);
+    let seed = 5; const R = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const sky = b.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#33557a'); sky.addColorStop(.35, '#1d3149'); sky.addColorStop(1, '#0b121c');
+    b.fillStyle = sky; b.fillRect(0, 0, W, H);
+    for (let layer = 0; layer < 2; layer++) {
+      for (let i = 0; i < 9; i++) {
+        const x = R() * W, top = 150 + R() * 180 + layer * 40, w = 8 + R() * 14 + layer * 6;
+        b.fillStyle = layer ? '#101c2a' : '#18293c';
+        b.beginPath(); b.moveTo(x - w, H); b.lineTo(x - w * .3, top); b.lineTo(x, top - 26); b.lineTo(x + w * .3, top); b.lineTo(x + w, H); b.fill();
+      }
+    }
+    for (const [x, y] of G.BRANCHES) {
+      const side = x < W / 2 ? -1 : 1;
+      b.strokeStyle = '#5d6f86'; b.lineCap = 'round'; b.lineWidth = 6;
+      b.beginPath(); b.moveTo(side < 0 ? -10 : W + 10, y + 34); b.quadraticCurveTo(x + side * 40, y + 24, x - side * 14, y + 10); b.stroke();
+      for (let i = 0; i < 7; i++) {
+        const lx = x + (R() - .5) * 60, ly = y + 12 + (R() - .5) * 22;
+        b.fillStyle = 'rgba(150,200,205,' + (.18 + R() * .2) + ')';
+        b.beginPath(); b.moveTo(lx, ly - 7); b.lineTo(lx + 3, ly); b.lineTo(lx, ly + 7); b.lineTo(lx - 3, ly); b.fill();
+      }
+      const fx = x + (R() - .5) * 40, g = b.createRadialGradient(fx, y + 24, 1, fx, y + 24, 11);
+      g.addColorStop(0, '#cfe6ff'); g.addColorStop(.35, '#5d9dff'); g.addColorStop(1, 'rgba(60,120,255,0)');
+      b.fillStyle = g; b.beginPath(); b.arc(fx, y + 24, 11, 0, 7); b.fill();
+    }
+    for (let i = 0; i < 120; i++) { b.fillStyle = 'rgba(220,240,255,' + R() * .5 + ')'; b.fillRect(R() * W, R() * H, 1, 1); }
+  })();
+
+  // ---------- 狀態 ----------
+  let state = null, running = false, last = 0, clock = 0;
+  const gaze = { x: W / 2, y: H * .75 };
+  let keyShut = false, btnShut = false, grabAt = null, fx = [], flash = 0, say = null, touch = null;
+  const clouds = [[40, 70, 1.1, 7], [250, 55, .8, 5], [140, 130, .7, 9], [330, 140, .95, 4]];
+
+  function puff(x, y, k, alpha, seedShift) {
+    ctx.fillStyle = `rgba(205,225,240,${alpha})`;
+    [[0, 0, 22], [-24, 6, 16], [24, 5, 17], [-8, -11, 16], [13, -8, 15], [-38, 10, 9], [40, 10, 10]].forEach(([dx, dy, r], i) => {
+      const w = Math.sin(clock * 1.3 + i + seedShift) * 1.5;
+      ctx.beginPath(); ctx.arc(x + dx * k + w, y + dy * k, r * k, 0, 7); ctx.fill();
+    });
+  }
+  function drawSprite(img, x, y, angle, k, alpha, ox, oy) {
+    if (!img.complete || alpha <= 0) return;
+    ctx.save(); ctx.globalAlpha = Math.min(1, alpha); ctx.translate(x, y); ctx.rotate(angle);
+    ctx.drawImage(img, -ox * k, -oy * k, 400 * k, 300 * k); ctx.restore();
+  }
+  function text(t, y, size, color) {
+    ctx.fillStyle = color; ctx.font = `${size}px "Noto Sans TC","Microsoft JhengHei",sans-serif`; ctx.textAlign = 'center';
+    ctx.fillText(t, W / 2, y);
+  }
+
+  function draw(shut) {
+    const s = state;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.drawImage(back, 0, 0, W, H);
+    for (const [x, y, k, v] of clouds) puff(((x + clock * v) % (W + 120)) - 60, y, k, .17, x);
+    if (s) {
+      const f = s.falcon, L = f.lock;
+      // 不是雲的雲：偶爾閃一下青色的稜光
+      puff(f.x, f.y, .9, .19 * (1 - L * .8), 2);
+      const glint = Math.pow(Math.max(0, Math.sin(clock * 1.9)), 12);
+      ctx.fillStyle = `rgba(150,255,235,${glint * .8})`;
+      ctx.beginPath(); ctx.moveTo(f.x + 6, f.y - 8); ctx.lineTo(f.x + 8, f.y - 2); ctx.lineTo(f.x + 6, f.y + 4); ctx.lineTo(f.x + 4, f.y - 2); ctx.fill();
+      if (f.dive <= 0) drawSprite(falconImg, f.x, f.y, 0, .34 + L * .1, Math.max(0, L - .12) * 1.1, 200, 130);
+
+      for (const [lag, a] of [[.36, .12], [.18, .28], [0, 1]]) {
+        const p = G.seen(s, C.DELAY + lag);
+        ctx.filter = lag ? 'hue-rotate(160deg) saturate(2)' : 'none';
+        drawSprite(squirrelImg, p.x, p.y, p.angle, .37, a, 250, 150);
+        ctx.filter = 'none';
+      }
+    }
+    // 視線以外比較暗
+    const v = ctx.createRadialGradient(gaze.x, gaze.y, 60, gaze.x, gaze.y, 210);
+    v.addColorStop(0, 'rgba(4,7,12,0)'); v.addColorStop(1, 'rgba(4,7,12,.55)');
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    if (!s) return;
+
+    for (const e of fx) {
+      const k = e.age / e.life;
+      ctx.strokeStyle = e.hit ? `rgba(170,255,240,${1 - k})` : `rgba(255,200,150,${.8 * (1 - k)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.hit ? 12 + k * 46 : 14, 0, 7); ctx.stroke();
+      if (!e.hit) {
+        // 讓你知道牠其實在哪
+        drawSprite(squirrelImg, e.rx, e.ry, e.ra, .37, .5 * (1 - k), 250, 150);
+        ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.rx, e.ry); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    ctx.strokeStyle = s.cool > 0 ? 'rgba(255,255,255,.25)' : 'rgba(180,255,240,.8)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(gaze.x, gaze.y, C.CATCH, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - s.cool / C.COOLDOWN)); ctx.stroke();
+
+    const f = s.falcon;
+    if (f.dive > 0) {
+      const k = 1 - f.dive / C.DIVE;
+      drawSprite(falconImg, f.x + (gaze.x - f.x) * k, f.y + (gaze.y - f.y) * k, 0, .45 + k * k * 1.5, .9, 200, 130);
+    }
+    if (f.lock > .3 || f.dive > 0) {
+      const e = ctx.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 380);
+      e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, `rgba(90,230,210,${f.dive > 0 ? .55 : (f.lock - .3) * .5})`);
+      ctx.fillStyle = e; ctx.fillRect(0, 0, W, H);
+    }
+    if (shut) {
+      ctx.fillStyle = 'rgba(2,3,6,.97)'; ctx.fillRect(0, 0, W, H);
+      text('（閉著眼）', H / 2, 16, '#56687e');
+    }
+    if (flash > 0) { ctx.fillStyle = `rgba(200,40,60,${flash})`; ctx.fillRect(0, 0, W, H); }
+
+    ctx.fillStyle = 'rgba(5,9,15,.55)'; ctx.fillRect(0, 0, W, 34);
+    ctx.font = '15px "Noto Sans TC","Microsoft JhengHei",sans-serif'; ctx.fillStyle = '#e6edf5';
+    ctx.textAlign = 'left'; ctx.fillText(`殘靈毛 ${s.caught}/${C.GOAL}`, 12, 22);
+    ctx.textAlign = 'center'; ctx.fillText(`${Math.max(0, Math.ceil(C.TIME - s.t))} 秒`, W / 2, 22);
+    ctx.textAlign = 'right'; ctx.fillText('靈子 ' + '◆'.repeat(s.lives) + '◇'.repeat(C.LIVES - s.lives), W - 12, 22);
+    if (say && say.age < 1.8) text(say.t, H - 24, 17, `rgba(230,240,250,${Math.min(1, (1.8 - say.age) * 2)})`);
+  }
+
+  function frame(now) {
+    const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now; clock += dt;
+    const shut = keyShut || btnShut;
+    if (running) {
+      const input = { x: grabAt ? grabAt.x : gaze.x, y: grabAt ? grabAt.y : gaze.y, shut, grab: !!grabAt };
+      const at = grabAt, real = { x: state.squirrel.x, y: state.squirrel.y, a: state.squirrel.angle };
+      grabAt = null;
+      for (const ev of G.update(state, dt, input)) {
+        if (SOUNDS[ev]) SOUNDS[ev]();
+        if (ev === 'catch') { fx.push({ hit: true, x: at.x, y: at.y, age: 0, life: .6 }); say = { t: '指間抓到一撮帶靈子的毛', age: 0 }; }
+        if (ev === 'miss') { fx.push({ hit: false, x: at.x, y: at.y, rx: real.x, ry: real.y, ra: real.a, age: 0, life: .7 }); say = { t: '只抓到一團正在消散的靈子', age: 0 }; }
+        if (ev === 'dive') say = { t: '牠找到你了', age: 0 };
+        if (ev === 'strike') { flash = .7; say = { t: '肩上一痛。天上明明什麼都沒有。', age: 0 }; }
+        if (ev === 'lost') say = { t: '一陣風從頭頂掠過', age: 0 };
+      }
+      ambience(state.falcon.dive > 0 ? 1 : state.falcon.lock, shut);
+      if (state.over) finish();
+    }
+    fx.forEach(e => e.age += dt); fx = fx.filter(e => e.age < e.life);
+    if (say) say.age += dt;
+    flash = Math.max(0, flash - dt * 1.4);
+    draw(shut && running);
+    requestAnimationFrame(frame);
+  }
+
+  function showStart() {
+    panel.innerHTML = '<h1>雲裡有東西</h1><p>水晶森林裡，抓到 <b>' + C.GOAL + '</b> 撮躍隱鼯的毛。</p>' +
+      '<p>你看到的鼯，是 <b>過去</b> 的牠。</p>' +
+      '<p>天上有一朵雲不太對勁。你越注意它，它越清楚你在哪。被找到的時候，只有什麼都不看才躲得掉。</p>' +
+      '<p class="dim">滑鼠移動＝視線，點擊＝出手。<br>觸控：拖曳＝移動視線，輕點＝出手。<br>閉眼：按住下方按鈕或空白鍵。</p>' +
+      '<p><button id="go">進入森林</button></p>';
+    panel.hidden = false;
+    document.getElementById('go').onclick = start;
+  }
+  function start() {
+    startAudio();
+    state = G.newGame(Date.now() ^ (Math.random() * 1e9));
+    fx = []; say = null; flash = 0; grabAt = null; running = true; panel.hidden = true;
+  }
+  function finish() {
+    running = false; btnShut = false; shutBtn.classList.remove('on');
+    ambience(0, false);
+    const s = state;
+    setTimeout(() => {
+      panel.innerHTML = `<h1>${s.won ? '採集完成' : s.lives <= 0 ? '被帶走了' : '天色暗了'}</h1>` +
+        `<p>殘靈毛 ${s.caught}/${C.GOAL}　用時 ${Math.round(s.t)} 秒　被抓 ${C.LIVES - s.lives} 次</p>` +
+        '<p><button id="go">再來一次</button></p>';
+      panel.hidden = false;
+      document.getElementById('go').onclick = start;
+    }, 900);
+  }
+
+  // ---------- 操作 ----------
+  const point = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+  const look = p => { gaze.x = p.x; gaze.y = p.y; };
+  canvas.addEventListener('pointerdown', e => {
+    const p = point(e); look(p);
+    if (e.pointerType === 'mouse') grabAt = p; else touch = { x: p.x, y: p.y, t: Date.now() };
+  });
+  canvas.addEventListener('pointermove', e => look(point(e)));
+  canvas.addEventListener('pointerup', e => {
+    if (e.pointerType === 'mouse' || !touch) return;
+    const p = point(e);
+    if (Math.hypot(p.x - touch.x, p.y - touch.y) < 14 && Date.now() - touch.t < 350) grabAt = p;
+    touch = null;
+  });
+  const setShut = on => { btnShut = on; shutBtn.classList.toggle('on', on); };
+  shutBtn.addEventListener('pointerdown', e => { e.preventDefault(); setShut(true); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => shutBtn.addEventListener(n, () => setShut(false)));
+  shutBtn.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); keyShut = true; } });
+  window.addEventListener('keyup', e => { if (e.code === 'Space') { e.preventDefault(); keyShut = false; } });
+  window.addEventListener('blur', () => { keyShut = false; setShut(false); });
+  muteBtn.onclick = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : 1; muteBtn.textContent = '音效：' + (muted ? '關' : '開'); muteBtn.blur(); };
+
+  showStart();
+  requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
+})();
+</script>
+</body>
+</html>

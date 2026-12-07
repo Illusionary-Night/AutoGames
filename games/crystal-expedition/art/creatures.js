@@ -14,12 +14,13 @@ const Creatures = (function () {
     let d = 'M' + pt(0, 0);
     for (let i = 0; i < tufts; i++) {
       const a = i / tufts * Math.PI * 2, b = (i + 1) / tufts * Math.PI * 2;
-      d += ` Q${pt(a + (b - a) * .35, len * (.5 + R()))} ${pt(b, 0)}`;
+      const tip = a + (b - a) * (.55 + R() * .5), k = len * (.2 + R() * R() * 1.3);
+      d += ` Q${pt(a + (b - a) * .3, k * .45)} ${pt(tip, k)} Q${pt(b, k * .1)} ${pt(b, 0)}`;
     }
     return d + 'Z';
   }
 
-  const wrap = (defs, body) => `<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${body}</svg>`;
+  const wrap = (defs, body) => `<svg viewBox="0 0 400 300" width="400" height="300" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs>${body}</svg>`;
   const lin = (id, a, b, x2 = 0, y2 = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
   const rad = (id, a, b) => `<radialGradient id="${id}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>`;
 
@@ -50,8 +51,9 @@ const Creatures = (function () {
       <path d="M273 157 Q285 151 296 163 Q283 170 273 157Z" fill="#e3101d"/>
       <circle cx="288" cy="160" r="2" fill="#ffd9d9"/>
       <path d="M270 152 L300 160" stroke="#17181d" stroke-width="5" stroke-linecap="round"/>
-      <path d="M316 180 l34 -4 M314 184 l30 6" stroke="#aab0bb" stroke-width=".8" opacity=".7"/>
-      <path d="M372 40 l0 -14 M372 40 l14 0 M372 40 l-9 -9 M372 40 l9 9" stroke="#dff4ff" stroke-width="1.2"/>
+      <path d="M317 173 q18 -9 36 -8 M319 177 q18 -1 35 5 M317 182 q14 7 27 18" stroke="#c3c9d4" stroke-width=".9" fill="none" opacity=".8"/>
+      <path d="M304 178 q-20 -3 -40 4 M304 182 q-19 3 -36 15 M306 185 q-14 8 -24 22" stroke="#e4e9f1" stroke-width="1.1" fill="none" opacity=".9"/>
+      <path d="M305 179 h.1 M308 183 h.1 M302 184 h.1" stroke="#22242a" stroke-width="2" stroke-linecap="round"/>
     `);
   }
 
@@ -96,6 +98,12 @@ const Creatures = (function () {
     `);
   }
 
+  function squirrelSprite() {
+    const defs = lin('sq', '#d6d3cf', '#a38a70') + lin('sm', '#bfa88e', '#7c6a5a');
+    const eye = y => `<circle cx="62" cy="${y}" r="9" fill="#1c1a22"/><circle cx="65" cy="${y - 3}" r="3.2" fill="#fff"/>`;
+    return wrap(defs, `<g transform="translate(250 150)">${squirrelBody('url(#sq)', 'url(#sm)', eye(-11) + eye(11) + '<path d="M78 -3 L83 0 L78 3Z" fill="#6b4a4a"/>')}</g>`);
+  }
+
   // 幽風隼：半透明淡青晶羽、修長、頭後一對向後延伸的晶角
   function falcon() {
     seed = 41;
@@ -130,5 +138,5 @@ const Creatures = (function () {
     `);
   }
 
-  return { rabbit, squirrel, falcon };
+  return { rabbit, squirrel, squirrelSprite, falcon };
 })();
