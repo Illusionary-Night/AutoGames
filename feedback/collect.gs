@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // 遊玩紀錄接收端（Google Apps Script）。貼進試算表的「擴充功能 → Apps Script」，部署成網頁應用程式。
 // 一局一列：同一個 gameId 之後再送來時覆蓋原列，所以每個月送一次，中途離開的局也會留下。
 const SHEET = 'plays';
