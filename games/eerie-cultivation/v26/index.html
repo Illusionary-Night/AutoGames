@@ -43,6 +43,12 @@
   #stage { align-items:center; overflow:hidden; }
   #coach { flex:none; min-height:52px; font-size:15px; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
   #coach:empty { visibility:hidden; }
+  /* 換了一句話時閃一下，讓人注意到 */
+  #coach { font-size:17px; line-height:1.7; color:#f0e2c4; border:1px solid #6b4a22; border-left:5px solid var(--candle); box-shadow:0 0 14px #c8903f22; }
+  #coach.fresh { animation:notice 1.6s ease-out; }
+  @keyframes notice { 0% { background:#6a4516; box-shadow:0 0 28px #c8903f; transform:scale(1.025); } 100% { background:#191108; box-shadow:0 0 14px #c8903f22; transform:none; } }
+  #coach.mad { border-color:#7a2430; border-left-color:var(--hot); color:#f3c9c2; }
+  #coach .raving { display:block; color:#ff9d8f; font-style:italic; animation:jitter .45s 4 .2s; }
   #boardwrap { flex:1 1 0; min-height:0; width:100%; container-type:size; display:flex; align-items:center; justify-content:center; }
   #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
   #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
@@ -241,7 +247,7 @@
 <script src="engine.js?v=719313b4"></script>
 <script src="telemetry.js?v=13c8156c"></script>
 <script src="audio.js?v=f7f6decf"></script>
-<script src="lore.js?v=e38dda8f"></script>
+<script src="lore.js?v=52866ec3"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v26', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -554,8 +560,10 @@ function counts() {
 }
 function progress() { const c = Object.values(counts()); return `${c.reduce((s, x) => s + x[0], 0)}／${c.reduce((s, x) => s + x[1], 0)}`; }
 const entry = (open, mark, title, body, extra = '') => `<div class="entry${open ? '' : ' locked'}${extra}"><div class="mark">${open ? mark : '？'}</div><div><h4>${title}</h4>${body}</div></div>`;
+// 失守中：敘事開始不可靠（規則說明、預覽、數值與警告一律照常）
+const raving = () => !!g && !g.over && g.human <= E.LOST;
 const PAGES = {
-  story: ['身世', () => L.STORY.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
+  story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id), text = raving() ? L.WARP[id] : plain; return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
   tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
   organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
   fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused || E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
@@ -772,6 +780,17 @@ function trialLine(m, nm) {
 // 天劫當月在盤面上方明講這是什麼劫、要什麼
 const omen = () => (g.over || !g.trials[g.month] ? '' : `<b class="down">本月運轉後是${E.TRIALS[g.trials[g.month]].name}。</b>　${needs(g.month)}`);
 
+// 沒有操作資訊時說觀中的一句話；失守時換成瘋話
+function coach(useful) {
+  const mad = raving(), list = mad && L.MAD[g.human <= 2 ? 'deep' : 'mild'];
+  const flavor = g.over ? '' : mad ? `<span class="raving">${list[(g.seed + g.month) % list.length]}</span>` : useful ? '' : L.MONTHLY[g.month] || '';
+  const box = $('coach'), html = useful + flavor;
+  box.classList.toggle('mad', mad);
+  if (box.dataset.said === html) return;
+  box.dataset.said = html; box.innerHTML = html;
+  box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh');
+}
+
 function render() {
   if (!g) return;
   syncAudio();
@@ -812,8 +831,9 @@ function render() {
   $('lull').className = mode === 'lull' ? 'on' : '';
   $('hint').textContent = '吞食：先點一樣東西，再點空格。';
   const reach = g.over ? undefined : g.reap[g.month];
-  $('coach').innerHTML = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>本月運轉後，那裡有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。`
-    : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() + (g.tutorial ? `<br>${coachText()}` : '') : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : L.MONTHLY[g.month] || '');
+  const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>那裡有東西就摘走；沒有（或是肉芽、睡著的）改摘相連、<b>最晚出現</b>的一件；都沒有扣 3 人性。`
+    : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() + (g.tutorial ? `<br>${coachText()}` : '') : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
+  coach(useful);
   $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
   renderGrid(); renderSay();
 }
