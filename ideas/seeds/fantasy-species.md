@@ -2,7 +2,7 @@
 
 - **層級**：B
 - **來源**：你
-- **狀態**：實作中（`games/crystal-journal/` v1 短篇試作，尚無試玩回饋；`games/gaze-forest/` v1 你認為作為小遊戲還算有趣但不適合擴充；`games/crystal-expedition/` v1 你認為可玩性偏薄弱；`games/field-notes/` v1 已擱置）
+- **狀態**：實作中（`games/apothecary-camp/` v1，尚無試玩回饋；`games/crystal-journal/` v1 短篇試作，尚無試玩回饋；`games/gaze-forest/` v1 你認為作為小遊戲還算有趣但不適合擴充；`games/crystal-expedition/` v1 你認為可玩性偏薄弱；`games/field-notes/` v1 已擱置）
 - **核心描述（你提供）**：我有在寫奇幻小說世界觀，裡面有許多奇幻物種與地形的描述，請思考如何設計一款遊戲能夠展現出各種奇幻物種。
 
 ## 面向自由度
@@ -110,3 +110,5 @@ Claude 的判斷（尚未定案）：改為建議「跨地形遠征」。A 只�
 | 2026-12-07 | 玩法規則 | 紙面設計見 `fantasy-species-apothecary.md`（提案，未定案） | Claude |
 | 2026-12-07 | 玩法規則 | 配藥從生物特性出發、考慮跨地區取材，聽起來比較有意思 | 你 |
 | 2026-12-07 | 玩法規則 | 紙面設計第二版：特性配藥、水晶森林加晶骸荒漠、三個委託（提案，未定案） | Claude |
+| 2026-12-07 | 玩法規則 | 同意做可玩版，玩過再評價 | 你 |
+| 2026-12-07 | 關卡與內容 | 《營地藥劑師》v1（`games/apothecary-camp/`）：只做第三個委託；改編內容列於遊戲 README | Claude |

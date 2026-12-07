@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>營地藥劑師</title>
+<style>
+  body { margin:0; background:#12100f; color:#f0e8de; font:16px/1.9 "Noto Serif TC","PMingLiU",serif; }
+  main { max-width:520px; margin:0 auto; padding:12px; }
+  .art { border-radius:12px; overflow:hidden; border:1px solid #4a3b33; }
+  .art svg { display:block; width:100%; height:auto; }
+  .watch { position:relative; }
+  .watch canvas { display:block; width:100%; height:auto; border-radius:12px; touch-action:none; cursor:crosshair; }
+  .cover { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:0 18px; background:rgba(14,10,9,.86); border-radius:12px; font-size:14px; line-height:1.7; }
+  .cover[hidden] { display:none; }
+  h2 { font-size:15px; margin:12px 0 4px; color:#e6b873; letter-spacing:.3em; font-weight:normal; }
+  .said { margin:8px 0; padding-left:12px; border-left:3px solid #e6b873; color:#ecdcc4; white-space:pre-line; }
+  .text { margin:8px 0; white-space:pre-line; }
+  button { display:block; width:100%; text-align:left; font:inherit; color:#f0e8de; background:#2a211e; border:1px solid #5a4638; border-radius:10px; padding:8px 14px; margin:8px 0; cursor:pointer; }
+  button:hover:not(:disabled) { border-color:#e6b873; }
+  button:disabled { opacity:.4; cursor:default; }
+  button.on { border-color:#8fd6cf; background:#1e3330; }
+  .shut { text-align:center; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .row { display:flex; gap:8px; }
+  .row button { text-align:center; padding:8px 4px; }
+  .note { border-bottom:1px solid #3a2e28; padding:6px 0; font-size:15px; }
+  .note b { color:#e6b873; font-weight:normal; margin-right:8px; }
+  .dim { color:#a8978a; font-size:13px; line-height:1.6; }
+  footer { margin:18px 0 6px; color:#a8978a; font-size:12px; text-align:center; }
+  @keyframes glow { 50% { opacity:.4; } }
+  .glow { animation:glow 2.8s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<main>
+  <div id="app"></div>
+  <footer>生物與地區出自作者的《魔物圖鑑》與《異界魔域》；藥效、解法與情節多為遊戲用的改編。<br>遊戲代號 AC-1</footer>
+</main>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="desert.js"></script>
+<script src="observe.js"></script>
+<script src="nest.js"></script>
+<script src="game.js"></script>
+<script src="watch.js"></script>
+<script>
+(function () {
+  const G = Game, KEY = 'apothecary-camp-v1', app = document.getElementById('app');
+  let save = { notes: [], mute: false };
+  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+  let run = null, view = 'title', book = false, picks = [], time = null;
+
+  // ---------- 聲音 ----------
+  let ac = null, master = null, mood = [220, 330, 440];
+  function note(freq, len, vol, delay = 0) {
+    if (!ac) return;
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
+  }
+  function startAudio() {
+    if (ac) { ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = save.mute ? 0 : 1; master.connect(ac.destination);
+      const tick = () => {
+        const f = mood[Math.random() * mood.length | 0];
+        note(f, 2.4, .04); note(f * 2.004, 1.2, .01, .05); note(mood[0] / 2, 3.2, .035);
+        setTimeout(tick, 1600 + Math.random() * 1900);
+      };
+      tick();
+    } catch (e) { ac = null; }
+  }
+  const sound = freqs => freqs.forEach((f, i) => note(f, .8, .07, i * .13));
+  const MOODS = { camp: [220, 261.6, 329.6], forest: [523.3, 659.3, 784], desert: [146.8, 174.6, 220] };
+
+  const noteHtml = id => `<div class="note"><b>${G.NOTES[id][0]}</b>${G.NOTES[id][1]}</div>`;
+  const label = id => G.known(run, id) ? G.ITEMS[id].name : G.ITEMS[id].look;
+  const use = id => G.known(run, id) ? G.ITEMS[id].use : '不知道有什麼用';
+  const art = svg => `<div class="art">${svg}</div>`;
+  const campArt = () => art(Desert('camp' + (run ? Math.min(3, run.day) : 1)));
+  const btn = (a, html, cls = '', off = false) => `<button data-a="${a}" class="${cls}"${off ? ' disabled' : ''}>${html}</button>`;
+
+  function bagHtml() {
+    if (!run.bag.length && !run.inert.length) return '<p class="dim">藥箱是空的。</p>';
+    return run.bag.map(i => `<div class="note"><b>${label(i)}</b>${use(i)}</div>`).join('') +
+      run.inert.map(i => `<div class="note dim"><b>${label(i)}</b>失了光，沒有氣息了。</div>`).join('');
+  }
+  const tools = () => `<div class="row">${btn('book', `手記 ${run ? run.notes.length : save.notes.length}`)}${btn('mute', `音效：${save.mute ? '關' : '開'}`)}</div>`;
+  const said = () => run.said ? `<div class="said">${run.said}</div>` : '';
+
+  const SCREENS = {
+    title: () => art(Desert('camp1')) + '<h2>白了頭髮的尋寶人</h2><div class="text">你在結界外、荒漠邊緣的營地替人配藥。\n\n傍晚，一個人扶著同伴走進來。\n「他從荒漠深處回來以後，頭髮一天比一天白。今天早上，他問我是誰。」</div>' +
+      `<p class="dim">三天內，你能出去三趟。看清楚生物在做什麼，手記才會寫出牠身上的東西有什麼用。藥效沒有分數，看他的反應。</p>${btn('start', '收下這個病人')}`,
+    camp: () => campArt() + `<h2>營地 · ${G.daysLeft(run) ? `第 ${run.day} 天` : '期限到了'}</h2>` + said() + `<div class="text">${G.patient(run)}</div>` +
+      btn('go:forest', '去水晶森林（一天）<br><span class="dim">結界內。樹、蝶、天空。</span>', '', !G.daysLeft(run)) +
+      btn('go:desert', '去晶骸荒漠的蟻巢（一天）<br><span class="dim">黑紋軍蟻的地盤。</span>', '', !G.daysLeft(run)) +
+      btn('brew', '就在營地配藥') +
+      (G.canBring(run) ? btn('bring', '扶他一起進森林，讓他在思泉樹下當場吃果子') : '') +
+      `<h2>藥箱</h2>${bagHtml()}` + tools(),
+    gather: () => {
+      const full = run.picked.length >= G.PICKS;
+      const here = run.place === 'forest' ? Scenes('tree') : Desert('nest');
+      return art(here) + `<h2>採集 · 還能做 ${G.PICKS - run.picked.length} 件事</h2>` + said() +
+        (full ? '' : G.gatherOptions(run).map(g => btn('get:' + g.id, `${g.t}<br><span class="dim">${label(g.get)}：${use(g.get)}</span>`)).join('')) +
+        btn('back', run.place === 'forest' ? '穿過結界回營地' : '回營地') + `<h2>藥箱</h2>${bagHtml()}` + tools();
+    },
+    brew: () => campArt() + '<h2>配藥</h2>' + `<div class="text">最多放 ${G.MAX_INGREDIENTS} 樣，再決定什麼時候給他。</div>` +
+      (run.bag.length ? run.bag.map((i, n) => btn('pick:' + n, `${picks.includes(n) ? '✔ ' : ''}${label(i)}<br><span class="dim">${use(i)}</span>`, picks.includes(n) ? 'on' : '', !picks.includes(n) && picks.length >= G.MAX_INGREDIENTS)).join('') : '<p class="dim">藥箱是空的。</p>') +
+      '<h2>什麼時候給</h2><div class="row">' + Object.entries(G.TIMES).map(([k, v]) => btn('time:' + k, v, time === k ? 'on' : '')).join('') + '</div>' +
+      btn('dose', picks.length ? '端給他' : '什麼也不給，看看他', '', !time) + btn('cancel', '先不配') + tools(),
+    result: () => campArt() + `<h2>${run.result.title}</h2><p class="dim">${run.result.time}給藥</p><div class="text">${run.result.text}</div>` +
+      (run.visits < 2 ? btn('revisit', '三天後回診（可再出去一趟、再配一次）') : '') + btn('finish', '就到這裡'),
+    end: () => campArt() + `<h2>${run.result.title}</h2>` + (run.visits ? '' : `<div class="text">${run.result.text}</div>`) +
+      `<div class="text">這個病人的事，到這裡告一段落。</div><h2>手記</h2>${run.notes.map(noteHtml).join('') || '<p class="dim">一條也沒有。</p>'}` +
+      `<p class="dim">手記會保留。下一次，你一開始就知道這些事。</p>${btn('start', '重新接這個病人')}`,
+  };
+
+  function render() {
+    if (book) {
+      const ids = run ? run.notes : save.notes;
+      app.innerHTML = `<h2>手記</h2>${ids.map(noteHtml).join('') || '<p class="dim">還沒有紀錄。</p>'}${btn('close', '闔上手記')}`;
+      return;
+    }
+    if (view !== 'title') view = run.phase;
+    if (view === 'watch') {
+      mood = MOODS[run.place];
+      Watch.start(app, run.place, { sound, noteText: id => G.NOTES[id][1], done: (notes, flags) => {
+        G.observed(run, notes);
+        if (flags.includes('stung')) { run.day++; run.said += '\n\n手臂麻到抬不起來，你多耗了一天。'; }
+        if (flags.includes('hurt')) run.said += '\n\n肩上的傷隱隱作痛。';
+        remember(); render(); scroll();
+      } });
+      return;
+    }
+    mood = view === 'gather' ? MOODS[run.place] : MOODS.camp;
+    app.innerHTML = SCREENS[view]();
+  }
+  const scroll = () => { if (window.scrollTo) window.scrollTo(0, 0); };
+  function remember() {
+    const fresh = run.notes.filter(n => !save.notes.includes(n));
+    if (fresh.length) { save.notes.push(...fresh); persist(); }
+  }
+
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (!b || b.disabled) return;
+    const [a, arg] = b.getAttribute('data-a').split(':'), before = view;
+    startAudio();
+    if (a === 'start') { run = G.newRun(save.notes); view = 'camp'; picks = []; time = null; }
+    else if (a === 'book') book = true;
+    else if (a === 'close') book = false;
+    else if (a === 'mute') { save.mute = !save.mute; if (master) master.gain.value = save.mute ? 0 : 1; persist(); }
+    else if (a === 'go') G.travel(run, arg);
+    else if (a === 'get') { G.gather(run, arg); sound([659.3]); }
+    else if (a === 'back') { G.goBack(run); if (run.said.includes('嗤')) sound([1200, 600, 240]); }
+    else if (a === 'brew') { G.toBrew(run); picks = []; time = null; }
+    else if (a === 'cancel') G.cancelBrew(run);
+    else if (a === 'bring') G.bring(run);
+    else if (a === 'pick') { const n = +arg; picks = picks.includes(n) ? picks.filter(x => x !== n) : picks.length < G.MAX_INGREDIENTS ? [...picks, n] : picks; }
+    else if (a === 'time') time = arg;
+    else if (a === 'dose') { if (G.dose(run, picks.map(n => run.bag[n]), time)) { picks = []; sound([392, 493.9, 587.3]); } }
+    else if (a === 'revisit') G.revisit(run);
+    else if (a === 'finish') G.finish(run);
+    if (run) remember();
+    render();
+    if (view !== before) scroll();
+  });
+  render();
+})();
+</script>
+</body>
+</html>
