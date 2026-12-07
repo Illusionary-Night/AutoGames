@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林緣博物誌</title>
+<style>
+  :root { --bg:#1d241c; --panel:#273126; --ink:#e9e4d2; --muted:#9aa58f; --accent:#e2b457; --line:#3a4737; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:system-ui,"Microsoft JhengHei",sans-serif; line-height:1.55; }
+  main { max-width:560px; margin:0 auto; padding:16px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p { margin:4px 0 10px; }
+  .muted { color:var(--muted); font-size:13px; }
+  .bar { display:flex; gap:14px; flex-wrap:wrap; font-size:14px; margin:8px 0; }
+  #board { display:grid; grid-template-columns:repeat(11,1fr); gap:2px; user-select:none; }
+  .c { aspect-ratio:1; position:relative; display:flex; align-items:center; justify-content:center; border-radius:4px;
+       background:#6f6144; font-size:clamp(13px,4.2vw,22px); font-weight:700; cursor:pointer; overflow:hidden; }
+  .tree { background:#24482b; color:#5f8f5a; }
+  .rock { background:#6c6c66; color:#d0d0c8; }
+  .fence { background:#8a6a3c; color:#e8d3a8; }
+  .grass { background:#4f7a35; color:#a8cf7e; }
+  .sight::after { content:""; position:absolute; inset:0; background:rgba(214,92,70,.32); }
+  .watch::before { content:""; position:absolute; inset:2px; border:2px dashed rgba(190,226,120,.75); border-radius:4px; }
+  .land { outline:2px solid var(--accent); outline-offset:-2px; }
+  .hit { animation:hit .5s ease-out; }
+  @keyframes hit { from { filter:brightness(2.4); } to { filter:none; } }
+  .g { position:relative; z-index:1; }
+  .spear { position:absolute; background:#d9d6b0; border-radius:3px; }
+  .spear.h { left:0; right:0; height:5px; }
+  .spear.v { top:0; bottom:0; width:5px; }
+  .crack { color:#3d3322; font-weight:400; }
+  .eye { color:#f0c96a; }
+  .eye small { position:absolute; font-size:.55em; color:#fff; }
+  .eye .right { right:-.75em; top:.5em; } .eye .left { left:-.75em; top:.5em; }
+  .eye .up { left:.25em; top:-.8em; } .eye .down { left:.25em; bottom:-.8em; }
+  .me { background:#e9e4d2; color:#1d241c; border-radius:50%; width:82%; height:82%; display:flex; align-items:center; justify-content:center; }
+  .beast { color:#ffd0b0; background:#7a3a22; border-radius:6px; padding:0 3px; }
+  .gob { color:#10200c; background:#9bc460; border-radius:6px; padding:0 1px; white-space:nowrap; font-size:.78em; }
+  .ooze { color:#12303a; background:#bfe3e6; border-radius:50%; padding:0 3px; }
+  .item { color:#ffe08a; }
+  #log { min-height:66px; font-size:14px; margin:8px 0; padding:8px 10px; background:var(--panel); border-radius:8px; }
+  #log .new { color:var(--accent); }
+  button { background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-size:14px; cursor:pointer; }
+  button.on { border-color:var(--accent); color:var(--accent); }
+  button:disabled { opacity:.4; cursor:default; }
+  .controls { display:flex; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  .pad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,44px); gap:4px; }
+  .pad button { padding:0; font-size:18px; }
+  .acts { flex:1; min-width:200px; display:flex; flex-direction:column; gap:6px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  h2 { font-size:17px; margin:22px 0 8px; }
+  .page { background:var(--panel); border-radius:10px; padding:10px 12px; margin-bottom:10px; }
+  .page h3 { margin:0; font-size:15px; display:flex; justify-content:space-between; }
+  .page ul { margin:6px 0 0; padding-left:18px; font-size:14px; }
+  .page li.locked { color:var(--muted); font-style:italic; }
+  .page li.fresh { color:var(--accent); }
+  details { font-size:14px; margin:10px 0; }
+  footer { margin-top:16px; color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>林緣博物誌</h1>
+  <p class="muted">你帶著一本幾乎空白的圖鑑走進溫暖森林。只有<b>親眼看到</b>的事才寫得上去。</p>
+  <details>
+    <summary>怎麼玩</summary>
+    <ul>
+      <li>回合制：你做一個動作，森林裡的東西才動一下。</li>
+      <li>圖鑑裡灰色的句子是前人留下的疑問，想辦法讓那件事在你面前發生。</li>
+      <li>目標是填滿圖鑑。倒下或想重來就「重新出發」，<b>筆記會保留</b>。</li>
+      <li>方向鍵／WASD 移動，也可以點相鄰的格子。空白鍵等待，E 挖，F 吃。</li>
+      <li>石子丟 3 格、金塊丟 3 格、塊根拋 2 格，遇到障礙會停在前面。</li>
+      <li>「艸」是草叢；地上的細紋值得留意；「營」是出發點。</li>
+    </ul>
+  </details>
+  <div class="bar"><span id="hp"></span><span id="bag"></span><span id="turn"></span><span id="count"></span></div>
+  <div id="board"></div>
+  <div id="log" aria-live="polite"></div>
+  <div class="controls">
+    <div class="pad" id="pad"></div>
+    <div class="acts">
+      <div class="row" id="modes"></div>
+      <div class="row">
+        <button id="wait">等待</button><button id="dig">挖</button><button id="eat">吃塊根</button>
+      </div>
+      <div class="row">
+        <button id="restart">重新出發</button><button id="mute">聲音：開</button>
+      </div>
+    </div>
+  </div>
+  <h2>圖鑑</h2>
+  <div id="book"></div>
+  <button id="wipe">撕掉所有筆記</button>
+  <footer>物種設定出自作者的《魔物圖鑑》。<br>遊戲代號：FN-1（填問卷時請照抄）</footer>
+</main>
+<script src="engine.js"></script>
+<script>
+(function () {
+  const E = Engine, $ = id => document.getElementById(id);
+  const KEY = 'fieldNotes.v1';
+  const ARROW = { up: '↑', right: '→', down: '↓', left: '←' };
+  const SMALL = { up: '▲', right: '▶', down: '▼', left: '◀' };
+  const MODES = { move: '移動', stone: '丟石子', gold: '丟金塊', drop: '拋塊根' };
+  let known = new Set(), fresh = new Set();
+  try { known = new Set(JSON.parse(localStorage.getItem(KEY) || '[]').filter(k => E.ALL_NOTES.includes(k))); } catch (e) {}
+  let s = E.newGame(), mode = 'move', lines = ['你在營地整理好行囊。'], hits = [], muted = false, audio = null;
+
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...known])); } catch (e) {} };
+  const same = (a, b) => a.x === b.x && a.y === b.y;
+
+  // 合成音效，不使用任何素材
+  function tone(freq, dur, type, vol, to, delay) {
+    if (muted) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const t = audio.currentTime + (delay || 0), o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch (e) {}
+  }
+
+  function act(a) {
+    if (s.over) return;
+    const hp = s.hp, ev = E.step(s, a);
+    const got = ev.notes.filter(k => !known.has(k));
+    got.forEach(k => known.add(k));
+    fresh = new Set(got);
+    if (got.length) save();
+    lines = ev.log.slice();
+    for (const k of got) {
+      const sp = Object.values(E.NOTES).find(v => v.items[k]);
+      lines.push({ note: `✎ ${sp.name}：${sp.items[k][1]}` });
+    }
+    if (got.length && known.size === E.ALL_NOTES.length) lines.push({ note: '圖鑑填滿了。這片林緣，你看懂了。' });
+    hits = ev.hits;
+    mode = 'move';
+    tone(180, .05, 'triangle', .08);
+    if (ev.log.some(t => /槍/.test(t) && /刺出|射出/.test(t))) tone(900, .18, 'sawtooth', .07, 150);
+    if (s.hp < hp) tone(120, .3, 'square', .12, 50);
+    if (got.length) [660, 880, 1320].forEach((f, i) => tone(f, .25, 'sine', .09, 0, .12 + i * .09));
+    render();
+  }
+
+  const press = d => act(mode === 'wait' ? { k: 'wait' } : { k: mode, d });
+
+  // 投擲落點預覽（與引擎的飛行距離一致；看不出擬態）
+  function landing(d) {
+    const [dx, dy] = E.DIRS[d];
+    let x = s.player.x, y = s.player.y;
+    for (let i = 0; i < (mode === 'drop' ? 2 : 3) && E.walkable(s, x + dx, y + dy); i++) { x += dx; y += dy; }
+    return { x, y };
+  }
+
+  function glyph(x, y) {
+    const at = { x, y }, t = E.tile(x, y), p = s.player;
+    if (same(at, p)) return '<span class="g me">我</span>';
+    if (same(at, s.boar)) return s.boar.dead ? '<span class="g beast" style="opacity:.55">倒</span>'
+      : `<span class="g beast">${s.boar.stun > 0 ? '暈' : '獸'}</span>`;
+    if (same(at, s.sentry)) return `<span class="g gob">${ARROW[s.sentry.dir > 0 ? 'right' : 'left']}哨</span>`;
+    if (s.hunter && same(at, s.hunter)) return '<span class="g gob">獵</span>';
+    if (!s.slime.hidden && same(at, s.slime)) {
+      const col = { 銀: '#d8dde4', 黃: '#efd978', 紫: '#c9a3df' }[s.slime.color];
+      return `<span class="g ooze"${col ? ` style="background:${col}"` : ''}>膠</span>`;
+    }
+    const totem = s.totems.find(o => same(o, at));
+    if (totem) return `<span class="g eye">眼<small class="${totem.d}">${SMALL[totem.d]}</small></span>`;
+    const drop = s.drops.find(o => same(o, at));
+    if (drop) return `<span class="g item">${drop.k === 'gold' ? '金' : '藷'}</span>`;
+    if (same(at, E.CAMP)) return '<span class="g" style="opacity:.6">營</span>';
+    if (s.tubers.some(o => same(o, at))) return '<span class="g crack">裂</span>';
+    return { T: '木', '#': '石', F: '柵', g: '艸' }[t] || '';
+  }
+
+  function render() {
+    const board = $('board');
+    board.innerHTML = '';
+    const sights = new Set(), spears = {}, watch = new Set(), land = new Set();
+    for (const t of s.totems) {
+      for (const c of E.sight(t)) {
+        const k = c.x + ',' + c.y;
+        if (known.has('totem_fire')) sights.add(k);
+        if (t.spear > 0) spears[k] = (t.d === 'up' || t.d === 'down') ? 'v' : 'h';
+      }
+    }
+    if (known.has('goblin_see')) {
+      const g = s.sentry;
+      for (let i = 1; i <= 4; i++) {
+        const x = g.x + g.dir * i;
+        if (!'.g'.includes(E.tile(x, g.y))) break;
+        watch.add(x + ',' + g.y);
+      }
+    }
+    if (mode !== 'move') for (const d of Object.keys(E.DIRS)) { const c = landing(d); if (!same(c, s.player)) land.add(c.x + ',' + c.y); }
+    for (let y = 0; y < E.H; y++) for (let x = 0; x < E.W; x++) {
+      const el = document.createElement('div'), k = x + ',' + y, t = E.tile(x, y);
+      // 擬態中的史萊姆畫成一般草叢
+      const grass = t === 'g' || (s.slime.hidden && same(s.slime, { x, y }));
+      let cls = 'c ' + ({ T: 'tree', '#': 'rock', F: 'fence' }[t] || (grass ? 'grass' : ''));
+      if (sights.has(k)) cls += ' sight';
+      if (watch.has(k)) cls += ' watch';
+      if (land.has(k)) cls += ' land';
+      if (hits.some(h => h.x === x && h.y === y)) cls += ' hit';
+      el.className = cls;
+      let inner = glyph(x, y);
+      if (s.slime.hidden && same(s.slime, { x, y }) && !same(s.player, { x, y }) && !s.drops.some(o => same(o, { x, y }))) inner = '艸';
+      el.innerHTML = (spears[k] ? `<i class="spear ${spears[k]}"></i>` : '') + inner;
+      el.onclick = () => {
+        const d = Object.keys(E.DIRS).find(d => s.player.x + E.DIRS[d][0] === x && s.player.y + E.DIRS[d][1] === y);
+        if (d) press(d);
+      };
+      board.appendChild(el);
+    }
+
+    $('hp').textContent = '體力 ' + '●'.repeat(Math.max(0, s.hp)) + '○'.repeat(E.HP - Math.max(0, s.hp));
+    $('bag').textContent = `行囊：${s.tuber ? '塊根・' : ''}金塊 ${s.gold}` +
+      (s.player.dizzy ? '｜頭暈' : '') + (s.player.numb ? '｜麻痺' : '');
+    $('turn').textContent = `第 ${s.turn} 回合`;
+    $('count').textContent = `圖鑑 ${known.size}／${E.ALL_NOTES.length}`;
+    $('log').innerHTML = lines.length ? lines.map(l => typeof l === 'string' ? `<div>${l}</div>` : `<div class="new">${l.note}</div>`).join('') : '<div class="muted">林子裡沒什麼動靜。</div>';
+
+    $('modes').innerHTML = '';
+    for (const [k, label] of Object.entries(MODES)) {
+      const b = document.createElement('button');
+      b.textContent = label;
+      b.className = mode === k ? 'on' : '';
+      b.disabled = s.over || (k === 'gold' && !s.gold) || (k === 'drop' && !s.tuber);
+      b.onclick = () => { mode = k; render(); };
+      $('modes').appendChild(b);
+    }
+    for (const id of ['wait', 'dig', 'eat']) $(id).disabled = s.over;
+    $('eat').disabled = s.over || !s.tuber;
+
+    $('book').innerHTML = Object.values(E.NOTES).map(sp => {
+      const keys = Object.keys(sp.items), n = keys.filter(k => known.has(k)).length;
+      return `<section class="page"><h3><span>${sp.name}</span><span class="muted">${n}／${keys.length}</span></h3>
+        <div class="muted">${sp.look}</div><ul>${keys.map(k => known.has(k)
+          ? `<li class="${fresh.has(k) ? 'fresh' : ''}">${sp.items[k][1]}</li>`
+          : `<li class="locked">${sp.items[k][0]}</li>`).join('')}</ul></section>`;
+    }).join('');
+  }
+
+  const pad = $('pad');
+  [null, 'up', null, 'left', null, 'right', null, 'down', null].forEach(d => {
+    const el = document.createElement(d ? 'button' : 'span');
+    if (d) { el.textContent = ARROW[d]; el.setAttribute('aria-label', d); el.onclick = () => press(d); }
+    pad.appendChild(el);
+  });
+  $('wait').onclick = () => act({ k: 'wait' });
+  $('dig').onclick = () => act({ k: 'dig' });
+  $('eat').onclick = () => act({ k: 'eat' });
+  $('restart').onclick = () => { s = E.newGame(); mode = 'move'; lines = ['你重新從營地出發。筆記還在。']; hits = []; fresh = new Set(); render(); };
+  $('mute').onclick = () => { muted = !muted; $('mute').textContent = '聲音：' + (muted ? '關' : '開'); };
+  $('wipe').onclick = () => { if (confirm('確定要清掉整本圖鑑嗎？')) { known = new Set(); fresh = new Set(); save(); render(); } };
+  document.addEventListener('keydown', e => {
+    const dir = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' }[e.key];
+    if (dir) { e.preventDefault(); press(dir); }
+    else if (e.key === ' ') { e.preventDefault(); act({ k: 'wait' }); }
+    else if (e.key === 'e') act({ k: 'dig' });
+    else if (e.key === 'f') act({ k: 'eat' });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
