@@ -11,8 +11,8 @@
 |---|---|---|
 | 玩法規則 | partial | 「自動平衡」與「沒有固定最佳策略」是你的核心，其餘規則由 Claude 補完 |
 | 關卡與內容 | free | |
-| 美術 | free | 限極簡圖形，不使用 AI 生成素材（見 `open-questions.md`） |
-| 音樂與音效 | free | 限程式合成的簡單音效，v1 暫不加 |
+| 美術 | free | 素材規範見 `open-questions.md` |
+| 音樂與音效 | free | v1 暫不加 |
 | UI/UX | free | |
 
 ## 已由你指定的設定
