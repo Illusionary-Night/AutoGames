@@ -1,6 +1,6 @@
 # 遊玩數據：勝率與平衡統計
 
-接收端：`collect.gs`（貼到私人試算表的 Apps Script）。遊戲端：腹中諸物 v24 的 `telemetry.js`（2026-12-07 上首頁；規則凍結中，收滿約 50–100 局深修再調）。統計：`node scripts/stats.js`。
+接收端：`collect.gs`（貼到私人試算表的 Apps Script）。遊戲端：飧仚 v27 的 `telemetry.js`（2026-12-08 上首頁；統計依版本分開，v24–v27 規則不同，不合併看。調整平衡前先收 v27 的局）。統計：`node scripts/stats.js`。
 
 接收端網址已驗證可寫入（2026-12-07）；試算表裡的 `testrow00001` 是測試列，可刪。
 
