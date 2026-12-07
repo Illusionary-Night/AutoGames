@@ -458,12 +458,12 @@
     if (asleep) for (const [key, n] of Object.entries(state.bonds)) if (key.split('-').includes(String(asleep.born))) bonds[key] = n;
     s.bonds = bonds;
 
-    // 師父收成：拿走標記那一排最晚吞下的東西
+    // 師父收成：抓瞄準的那一格；落空就抓相連、最晚出現的
     const row = s.reap[s.month];
-    if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一排他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
+    if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一次他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
     else if (row !== undefined) {
       const k = victimOf(s.cells, row);
-      if (k < 0) { s.human -= 3; say('師父在那一排摸了很久，沒摸到看得上眼的，扯走了一段腸子。人性 −3', { row, kind: 'bad' }); }
+      if (k < 0) { s.human -= 3; say('師父在那附近摸了很久，沒摸到看得上眼的，扯走了一段腸子。人性 −3', { row, kind: 'bad' }); }
       else {
         const id = s.cells[k].id; say(`師父伸手進來，摘走了${nm(k)}`, { cell: k, row, kind: 'bad' }); s.cells[k] = null;
         if (BAIT.includes(id)) { s.need[18] -= CHOKE; say(`他嚼了兩下就嘔出黑血。最後一劫門檻 −${CHOKE}`, { row, kind: 'omen' }); }
