@@ -36,12 +36,11 @@ const tally = list => Object.entries(list.reduce((m, k) => (m[k] = (m[k] || 0) +
 
 function load(text, now = Date.now()) {
   const [head, ...rows] = parseCsv(text);
-  const skipped = { 作者: 0, 引導局: 0, 重播不符: 0, 還在玩: 0, 測試列: 0, 沒有行動: 0 }, games = [];
+  const skipped = { 引導局: 0, 重播不符: 0, 還在玩: 0, 測試列: 0, 沒有行動: 0 }, games = [];
   for (const r of rows) {
     const d = Object.fromEntries(head.map((k, i) => [k, r[i] || '']));
     const code = /^EC-(\d+)[TDS]$/.exec(d.code);
     if (!code || d.status === 'test') { skipped.測試列++; continue; }
-    if (/^true$/i.test(d.self)) { skipped.作者++; continue; }
     if (/^true$/i.test(d.tutorial)) { skipped.引導局++; continue; }
     if (!+d.steps) { skipped.沒有行動++; continue; }
     const over = d.status === 'over';
