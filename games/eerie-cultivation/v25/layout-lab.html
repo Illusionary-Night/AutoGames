@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>劇情版型比較</title>
+<style>
+  :root { color-scheme:dark; --paper:#c9b687; --fg:#eadfc8; --blood:#9c201a; --hot:#e0463a; --line:#3a2523; --muted:#a8978a; --serif:"Noto Serif TC","Songti TC","PMingLiU",serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:radial-gradient(ellipse at 50% 40%,#150707,#030202 70%); color:var(--fg); font-family:var(--serif); }
+  nav { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; padding:10px; border-bottom:1px solid var(--line); font:13px system-ui,"Microsoft JhengHei",sans-serif; }
+  nav button, select { font:inherit; color:var(--fg); background:#170e0e; border:1px solid var(--line); padding:6px 12px; cursor:pointer; }
+  nav button.on { border-color:var(--hot); box-shadow:0 0 8px #e0463a55; }
+  nav span { width:16px; }
+  main { flex:1; min-height:0; overflow:auto; display:flex; padding:20px; }
+  .card { margin:auto; }
+  .go { font:16px var(--serif); letter-spacing:.3em; padding:9px 34px; color:var(--fg); background:#1a0e0e; border:1px solid var(--line); cursor:pointer; }
+  .kicker { font-size:13px; letter-spacing:.5em; color:#d8554a; margin:0; }
+  h3 { margin:0; color:var(--paper); letter-spacing:.3em; }
+  .note { color:var(--muted); font:12px/1.7 system-ui,"Microsoft JhengHei",sans-serif; text-align:center; padding:8px 16px; border-top:1px solid var(--line); }
+
+  /* 目前 */
+  .now { max-width:640px; width:100%; text-align:center; }
+  .now .big { font:900 84px/1.2 var(--serif); color:var(--paper); text-shadow:0 0 30px var(--hot); }
+  .now h3 { font-size:28px; margin:8px 0 12px; }
+  .now .text { max-width:32em; margin:0 auto 24px; text-align:left; }
+  .now p.t { font-size:19px; line-height:2.05; margin:10px 0; }
+
+  /* 甲：直書 */
+  .vert { display:flex; flex-direction:column; align-items:center; gap:22px; max-width:100%; }
+  .vert .sheet { writing-mode:vertical-rl; height:min(440px,62vh); max-width:100%; overflow:auto; padding:22px 26px; border-block:1px solid var(--line); border-inline:1px solid var(--line); }
+  .vert h3 { font-size:26px; margin-left:28px; padding-left:18px; border-left:1px solid var(--blood); }
+  .vert p.t { font-size:20px; line-height:2; letter-spacing:.12em; margin:0 0 0 14px; }
+  .vert .kicker { margin-left:4px; align-self:flex-end; }
+
+  /* 乙：置中短句 */
+  .mid { text-align:center; max-width:100%; }
+  .mid h3 { font-size:22px; margin:10px 0 4px; padding-left:.3em; }
+  .mid hr { width:48px; border:0; border-top:1px solid var(--blood); margin:16px auto 20px; }
+  .mid p.t { font-size:19px; line-height:2; margin:0 0 18px; }
+  .mid p.t span { display:block; text-wrap:balance; }
+  .mid .go { margin-top:10px; }
+
+  /* 丙：左印右文 */
+  .page { display:grid; grid-template-columns:120px minmax(0,26em); gap:28px; padding:30px 36px; background:#120b0a; border:1px solid var(--line); box-shadow:0 0 60px #000; }
+  .page .side { text-align:center; border-right:1px solid var(--line); padding-right:24px; }
+  .page .big { font:900 72px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 22px var(--hot); }
+  .page h3 { font-size:23px; margin-bottom:16px; }
+  .page p.t { font-size:18px; line-height:2; margin:0 0 12px; text-align:justify; }
+  .page .go { float:right; margin-top:10px; }
+  @media (max-width:640px) { .page { grid-template-columns:1fr; padding:20px; } .page .side { border-right:0; padding:0; } }
+</style>
+</head>
+<body>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div class="note" id="note"></div>
+<script src="lore.js"></script>
+<script>
+const NOTES = {
+  now: '目前的版型，拿來對照。',
+  vert: '甲・直書：像翻一頁舊筆記，最有味道。缺點是讀起來比橫書慢；視窗很窄時要往左捲。',
+  mid: '乙・置中短句：一句一行、拿掉大字，最清爽、讀得最快。缺點是氣氛最淡。',
+  page: '丙・左印右文：像一張書頁，大字收到旁邊，文字寬度固定。介於兩者之間。',
+};
+const NAMES = { now: '目前', vert: '甲 直書', mid: '乙 置中短句', page: '丙 左印右文' };
+const texts = [{ kicker: '第一夜', glyph: '觀', title: '山上的規矩', text: LORE.SCENES.prologue[3] },
+  ...LORE.STORY.slice(1).map(x => ({ kicker: '身世', glyph: '禾', title: x[1], text: x[3] }))];
+let layout = location.hash.slice(1) in NAMES ? location.hash.slice(1) : 'vert', pick = 0;
+const ps = t => t.map(p => `<p class="t">${p}</p>`).join('');
+const VIEWS = {
+  now: x => `<div class="card now"><p class="kicker">${x.kicker}</p><div class="big">${x.glyph}</div><h3>${x.title}</h3><div class="text">${ps(x.text)}</div><button class="go">繼續</button></div>`,
+  vert: x => `<div class="card vert"><div class="sheet"><h3>${x.title}</h3>${ps(x.text)}<p class="kicker">${x.kicker}</p></div><button class="go">繼續</button></div>`,
+  // 依句號分行
+  mid: x => `<div class="card mid"><p class="kicker">${x.kicker}</p><h3>${x.title}</h3><hr>${x.text.map(p => `<p class="t">${p.match(/[^。？！]+[。？！」）]*/g).map(s => `<span>${s}</span>`).join('')}</p>`).join('')}<button class="go">繼續</button></div>`,
+  page: x => `<div class="card page"><div class="side"><div class="big">${x.glyph}</div><p class="kicker">${x.kicker}</p></div><div><h3>${x.title}</h3>${ps(x.text)}<button class="go">繼續</button></div></div>`,
+};
+function draw() {
+  nav.innerHTML = Object.entries(NAMES).map(([k, v]) => `<button data-k="${k}" class="${k === layout ? 'on' : ''}">${v}</button>`).join('')
+    + `<span></span><select>${texts.map((x, i) => `<option value="${i}"${i === pick ? ' selected' : ''}>${x.title}</option>`).join('')}</select>`;
+  nav.querySelectorAll('[data-k]').forEach(b => { b.onclick = () => { layout = b.dataset.k; draw(); }; });
+  nav.querySelector('select').onchange = e => { pick = +e.target.value; draw(); };
+  main.innerHTML = VIEWS[layout](texts[pick]);
+  note.textContent = NOTES[layout];
+  main.querySelector('.go').onclick = () => { pick = (pick + 1) % texts.length; draw(); };
+  const sheet = main.querySelector('.sheet'); if (sheet) sheet.scrollLeft = 0;
+}
+const nav = document.getElementById('nav'), main = document.getElementById('main'), note = document.getElementById('note');
+draw();
+</script>
+</body>
+</html>
