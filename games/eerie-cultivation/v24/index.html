@@ -128,7 +128,7 @@
   .choices button { padding:10px 18px; min-width:200px; font-family:var(--serif); }
   .choices small { display:block; color:var(--muted); font-size:12px; font-family:system-ui,"Microsoft JhengHei",sans-serif; }
   /* 劇情演出 */
-  .overlay:has(.card.scene), .overlay:has(.card.book) { background:radial-gradient(ellipse at 50% 35%,#150707,#030202 70%); }
+  .overlay:has(.card.scene), .overlay:has(.card.book), .overlay:has(.card.home) { background:radial-gradient(ellipse at 50% 35%,#150707,#030202 70%); }
   .card.scene { max-width:640px; width:100%; }
   .card .kicker { font-size:13px; letter-spacing:.5em; color:var(--blood); margin:0 0 4px; filter:brightness(1.7); }
   .story { margin:6px auto 0; max-width:32em; text-align:left; }
@@ -148,6 +148,21 @@
   .entry small { color:var(--muted); font-family:system-ui,"Microsoft JhengHei",sans-serif; }
   .entry.locked { opacity:.55; } .entry.locked .mark { color:var(--muted); text-shadow:none; }
   .book .choices { margin-top:10px; }
+  /* 標題畫面：標題與引子在上，主要入口一顆大的，其餘兩欄，上傳告知收在最下面 */
+  .card.home { width:100%; max-width:440px; padding:12px 20px; }
+  .card.home .big { font-size:clamp(48px,10vh,76px); line-height:1.1; }
+  .card.home h3 { margin:6px 0 14px; padding-left:.3em; }
+  .card.home .lore { font-size:15px; line-height:1.9; margin:0; }
+  .card.home .aim { font:12px/1.8 system-ui,"Microsoft JhengHei",sans-serif; color:var(--muted); margin:8px 0 0; text-wrap:balance; }
+  .card.home .choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:18px; }
+  .card.home .choices button { min-width:0; padding:9px 8px; font-size:16px; }
+  .card.home .choices .wide { grid-column:1 / -1; }
+  .card.home .choices .main { padding:13px 8px; font-size:19px; letter-spacing:.12em; border-color:var(--blood); background:#2a0f0e; }
+  .card.home .choices .minor { font-size:14px; padding:7px 8px; background:transparent; }
+  .card.home .choices small { font-size:11px; letter-spacing:0; margin-top:2px; }
+  .card.home .foot { margin-top:16px; padding-top:10px; border-top:1px solid var(--line); font:11px/1.7 system-ui,"Microsoft JhengHei",sans-serif; color:var(--muted); text-wrap:balance; }
+  .card.home .foot button { font:inherit; color:var(--candle); background:none; border:0; padding:0 2px; text-decoration:underline; cursor:pointer; }
+  @media (max-height:700px) { .card.home h3 { margin:2px 0 6px; font-size:23px; } .card.home .lore { font-size:14px; line-height:1.7; } .card.home .choices { margin-top:10px; gap:6px; } .card.home .choices button { padding:6px 8px; } .card.home .foot { margin-top:8px; padding-top:6px; } }
   #codexbtn.fresh { border-color:var(--candle); color:var(--candle); }
   #vignette { position:fixed; inset:0; pointer-events:none; z-index:5; box-shadow:inset 0 0 70px 0 #000; transition:box-shadow 1s; }
   #whisper { position:fixed; pointer-events:none; z-index:6; font:18px var(--serif); color:#b8342b; opacity:0; writing-mode:vertical-rl; letter-spacing:.3em; }
@@ -450,14 +465,23 @@ function title() {
   clearTimers(); busy = false;
   const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && !saved.over;
   overlay(`<div class="big">觀</div><h3>腹中諸物</h3>
-    <p>山上只有一座觀、一個師父，和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
-    <p class="small muted">吞下的東西會在你體內活著，挨在一起還會長成別的。撐過三次天劫，別讓人性歸零。<br>養肥了，師父會來收。</p>`);
-  const list = [['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)], ['淺修', '門檻較低', () => start(newSeed(), false, false)], ['深修', '門檻高，後期腹中太擠會互啃', () => start(newSeed(), false, true)], ['異聞錄', progress(), () => showCodex('tales', title)]];
-  if (ok) list.unshift(['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }]);
+    <p class="lore">山上只有一座觀、一個師父，<br>和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
+    <p class="aim">吞下的東西會在你體內活著，挨在一起還會長成別的。<br>撐過三次天劫，別讓人性歸零。養肥了，師父會來收。</p>`, 'home');
+  const tutorial = ['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)];
+  const codexBtn = ['異聞錄', progress(), () => showCodex('tales', title)];
+  const list = [
+    ok ? ['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }] : tutorial,
+    ['淺修', '門檻較低', () => start(newSeed(), false, false)],
+    ['深修', '門檻高，後期腹中太擠', () => start(newSeed(), false, true)],
+    ...(ok ? [tutorial, codexBtn] : [codexBtn]),
+  ];
   choices(list);
-  const note = document.createElement('p'); note.className = 'small muted';
+  const buttons = [...$('card').querySelectorAll('.choices button')];
+  buttons[0].classList.add('wide', 'main');
+  buttons.slice(3).forEach(x => x.classList.add('minor', ...(ok ? [] : ['wide'])));
+  const note = document.createElement('div'); note.className = 'foot';
   const draw = () => {
-    note.innerHTML = `遊玩紀錄（種子、每一步、結果）會匿名上傳到作者的試算表，用來調整平衡；不含姓名等個人資料。<br><button id="upload" type="button">紀錄上傳：${TM.enabled() ? '開' : '關'}</button>`;
+    note.innerHTML = `遊玩紀錄（種子、每一步、結果）會匿名上傳到作者的試算表，<br>用來調整平衡，不含姓名等個人資料。<button id="upload" type="button">紀錄上傳：${TM.enabled() ? '開' : '關'}</button>`;
     note.querySelector('button').onclick = ev => { ev.stopPropagation(); TM.setEnabled(!TM.enabled()); draw(); };
   };
   draw(); $('card').appendChild(note);
