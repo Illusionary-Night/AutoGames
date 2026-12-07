@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>腹中諸物：腐臭</title>
+<title>飧仚</title>
 <style>
   :root { color-scheme:dark; --bg:#070505; --fg:#e2d6c0; --muted:#a8978a; --card:#110c0c; --line:#2e1d1c; --blood:#9c201a; --hot:#e0463a; --bile:#8a9a5b; --candle:#c8903f; --flesh:#1c1010; --paper:#c9b687;
     --serif:"Noto Serif TC","PMingLiU","MingLiU",serif; }
@@ -176,6 +176,7 @@
   .card.home { width:100%; max-width:440px; padding:12px 20px; }
   .card.home .big { font-size:clamp(48px,10vh,76px); line-height:1.1; }
   .card.home h3 { margin:6px 0 14px; padding-left:.3em; }
+  .card.home h3.name rt { font:400 11px system-ui,"Microsoft JhengHei",sans-serif; letter-spacing:0; color:var(--muted); text-align:center; }
   .card.home .lore { font-size:15px; line-height:1.9; margin:0; }
   .card.home .aim { font:12px/1.8 system-ui,"Microsoft JhengHei",sans-serif; color:var(--muted); margin:8px 0 0; text-wrap:balance; }
   .card.home .choices { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:18px; }
@@ -202,7 +203,7 @@
 <body>
 <div class="app">
   <header>
-    <h1>腹中諸物</h1><span class="muted small">腐臭</span>
+    <h1>飧仚</h1><span class="muted small">ㄙㄨㄣ ㄒㄧㄢ</span>
     <div class="right">
       <a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a>
       <span class="muted small">代號 <span id="code">EC-26</span> · <span id="mode"></span> · 種子 <span id="seed"></span></span>
@@ -588,7 +589,7 @@ function ending() {
 function title() {
   clearTimers(); busy = false;
   const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && !saved.over;
-  overlay(`<div class="big">觀</div><h3>腹中諸物</h3>
+  overlay(`<div class="big">觀</div><h3 class="name"><ruby>飧<rt>ㄙㄨㄣ</rt>仚<rt>ㄒㄧㄢ</rt></ruby></h3>
     <p class="lore">山上只有一座觀、一個師父，<br>和他從不離身的一罐土。<br>他說成仙很簡單：<b>張嘴。</b></p>
     <p class="aim">吞下的東西會在你體內活著，挨在一起還會長成別的。<br>撐過三次天劫，別讓人性歸零。養肥了，師父會來收。</p>`, 'home');
   const tutorial = ['拜入觀中', '有引導的第一局（淺修）', () => start(newSeed(), true, false)];
@@ -943,7 +944,7 @@ function upload() {
 }
 
 function record() {
-  const head = `腹中諸物 EC-26　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
+  const head = `飧仚 EC-26　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
     const what = a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
