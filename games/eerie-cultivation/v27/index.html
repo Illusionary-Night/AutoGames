@@ -93,7 +93,11 @@
   .card.scene.rot .big, .card.scene.rot h3 { color:#d8b4cf; text-shadow:0 0 30px #b0439a; }
   .overlay:has(.card.scene.rot) { background:radial-gradient(ellipse at 50% 35%,#1d0719,#030202 70%); }
   .cell.prey { border:2px dashed var(--hot); }
-  .cell.strike { outline:2px dotted #a77bd0; outline-offset:2px; } .cell.strike.core { outline-style:solid; } .cell.closed.strike { opacity:.5; }
+  /* 裂身劫：球底下透出的雷光；只畫在已開闢的球上 */
+  #strike circle { fill:url(#bolt); opacity:.5; }
+  #strike circle.core { opacity:1; animation:flicker 3.2s steps(1) infinite; }
+  @keyframes flicker { 0%,100% { opacity:1; } 44% { opacity:.55; } 47% { opacity:1; } 52% { opacity:.7; } 55% { opacity:1; } }
+  .cell .bolt { position:absolute; top:5%; left:0; right:0; text-align:center; font:700 11px var(--serif); color:#c3d2ff; text-shadow:0 0 8px #5f7dff; }
   .cell.reachnb { border:1px dashed #b0453a; box-shadow:inset 0 0 14px #5d1511; }
   .cell.ghost { border:2px dashed var(--candle); } .cell.ghost .g { opacity:.5; }
   .cell.closed { opacity:.16; pointer-events:none; border-style:dotted; background:transparent; }
@@ -260,7 +264,7 @@
     <div class="col" id="stage">
       <div id="coach"></div>
       <div id="boardwrap"><div id="body">
-        <svg viewBox="0 0 100 100" aria-hidden="true"><g id="veins"></g></svg>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bolt"><stop offset="55%" stop-color="#b9c9ff" stop-opacity=".85"/><stop offset="74%" stop-color="#6f8cff" stop-opacity=".45"/><stop offset="100%" stop-color="#3a4fc0" stop-opacity="0"/></radialGradient></defs><g id="strike"></g><g id="veins"></g></svg>
         <div id="grid"></div>
         <div id="hand">手</div>
       </div></div>
@@ -281,7 +285,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=2e319296"></script>
+<script src="engine.js?v=4f368cb6"></script>
 <script src="telemetry.js?v=13c8156c"></script>
 <script src="audio.js?v=f7f6decf"></script>
 <script src="lore.js?v=6fef47ff"></script>
@@ -729,7 +733,7 @@ const HELP = {
   marks: ['盤面標記', () => rows([
     ['紅光', '這件下次運轉會發作。'],
     ['紅虛線', '長舌的獵物；收成月則是師父的手碰得到的範圍。'],
-    ['紫框', '裂身劫會劈的範圍，實線那顆是中心。'],
+    ['藍白雷光', '裂身劫會劈的球；寫著「雷」的是中心。還沒開闢的球，開了才會亮。'],
     ['綠光', '兩件東西纏住了。'],
     ['紫光', '你認得出的孽緣。'],
     ['→ 名稱', '纏住後會長成什麼。沒發現過的配方顯示「？」。'],
@@ -861,7 +865,9 @@ function renderGrid() {
   E.pairs(cells).forEach(([i, j, result]) => { into[i] = into[j] = result; const set = knownBad(result) ? doom : bond; set.add(i); set.add(j); bondLinks.add(link(i, j)); });
   veins.forEach(([i, j, p]) => p.setAttribute('class', 'vein' + (cells[i] && cells[i].id === 'closed' || cells[j] && cells[j].id === 'closed' ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : '')));
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
-  const zone = !g.over && g.trials[12] === 'split' && g.month <= 12 ? [g.strike, ...g.graph.adj[g.strike]] : [];
+  const zone = !g.over && g.trials[12] === 'split' && g.month <= 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
+  const halo = zone.map(i => `<circle class="${i === g.strike ? 'core' : ''}" cx="${g.graph.pos[i][0]}" cy="${g.graph.pos[i][1]}" r="${CS * .75}"/>`).join('');
+  if ($('strike').dataset.html !== halo) { $('strike').innerHTML = halo; $('strike').dataset.html = halo; }
   const hand = $('hand'), handRow = reach !== undefined ? reach : nextReach;
   hand.className = reach !== undefined ? 'show' : '';
   if (handRow !== undefined) placeHand(handRow);
@@ -882,10 +888,10 @@ function renderGrid() {
     if (doom.has(i)) cls += ' blight'; else if (bond.has(i)) cls += ' bond';
     if (reach === i) cls += ' reach'; else if (reach !== undefined && g.graph.adj[reach].includes(i)) cls += ' reachnb'; else if (nextReach === i) cls += ' next';
     if (i === victim) cls += ' victim';
-    if (zone.includes(i)) cls += i === g.strike ? ' strike core' : ' strike';
     if (prey.has(i)) cls += ' prey';
     if (a && a.cell === i && (a.type === 'eat' || a.type === 'gorge')) cls += ' ghost';
     if (guide && guide.cell === i && sel === guide.offer) cls += ' guide';
+    if (i === g.strike && zone.includes(i)) html += '<span class="bolt">雷</span>';
     if (b.classList.contains('hit')) cls += ' hit';
     if (b.classList.contains('twitch')) cls += ' twitch';
     if (b.className !== cls) b.className = cls;
@@ -913,7 +919,7 @@ function needs(m) {
   const k = kind === 'gnaw' ? E.strongest(g.cells) : -1;
   return reqs.map(([name, want, have]) => `<span class="${have >= want ? 'up' : 'down'}">${name} ${have}／${want} ${have >= want ? '✓' : '✗'}</span>`).join('　')
     + (kind === 'gnaw' ? `<br>過劫後劈掉修為最高的一件${k >= 0 ? `（目前是${E.ORGANS[g.cells[k].id].name}）` : ''}` : '')
-    + (kind === 'split' ? `<br>過劫後劈掉 <b>${E.at(g.strike)}</b> 與相連球上的詭物（紫框）` : '');
+    + (kind === 'split' ? (g.cells[g.strike] && g.cells[g.strike].id === 'closed' ? '<br>過劫後劈掉一處與其相連球上的詭物（中心尚未開闢）' : `<br>過劫後劈掉 <b>${E.at(g.strike)}</b> 與相連球上的詭物（雷光處）`) : '');
 }
 function trialLine(m, nm) {
   const name = E.TRIALS[g.trials[m]].name, next = m === nm && !g.over;
