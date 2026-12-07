@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>水晶森林手記</title>
+<style>
+  body { margin:0; background:#0c121b; color:#e8eef5; font:16px/1.9 "Noto Serif TC","PMingLiU",serif; }
+  main { max-width:520px; margin:0 auto; padding:12px; }
+  .art { border-radius:12px; overflow:hidden; border:1px solid #2e3f55; }
+  .art svg { display:block; width:100%; height:auto; }
+  .art > svg { animation:fadein .8s ease; }
+  .watch { position:relative; }
+  .watch canvas { display:block; width:100%; height:auto; border-radius:12px; touch-action:none; cursor:crosshair; }
+  .cover { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:0 18px; background:rgba(8,12,20,.84); border-radius:12px; font-size:14px; line-height:1.7; }
+  .cover[hidden] { display:none; }
+  #shut { text-align:center; touch-action:none; user-select:none; -webkit-user-select:none; }
+  #shut.on { background:#05070b; border-color:#8fd6cf; }
+  h2 { font-size:15px; margin:12px 0 4px; color:#8fd6cf; letter-spacing:.3em; font-weight:normal; }
+  .said { margin:8px 0; padding-left:12px; border-left:3px solid #8fd6cf; color:#cfe6e4; white-space:pre-line; animation:fadein .8s ease; }
+  .text { margin:8px 0 14px; white-space:pre-line; }
+  button { display:block; width:100%; text-align:left; font:inherit; color:#e8eef5; background:#182434; border:1px solid #30465f; border-radius:10px; padding:9px 14px; margin:8px 0; cursor:pointer; }
+  button:hover { border-color:#8fd6cf; }
+  .tools { display:flex; gap:8px; margin-top:16px; }
+  .tools button { margin:0; text-align:center; font-size:14px; }
+  .note { border-bottom:1px solid #26374c; padding:6px 0; font-size:15px; }
+  .note b { color:#8fd6cf; font-weight:normal; margin-right:8px; }
+  .dim { color:#8295ab; font-size:13px; }
+  footer { margin:18px 0 6px; color:#8295ab; font-size:12px; text-align:center; }
+  @keyframes fadein { from { opacity:0; } to { opacity:1; } }
+  @keyframes bob { 50% { transform:translateY(-6px); } }
+  @keyframes drift { 50% { transform:translateX(14px); } }
+  @keyframes glow { 50% { opacity:.45; } }
+  @keyframes flit { 50% { transform:scale(.45,1); } }
+  @keyframes sway { 50% { transform:translateX(5px); } }
+  .bob { animation:bob 3.2s ease-in-out infinite; }
+  .drift { animation:drift 11s ease-in-out infinite; }
+  .glow { animation:glow 2.8s ease-in-out infinite; }
+  .flit { animation:flit .42s ease-in-out infinite; }
+  .sway { animation:sway 4.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion:reduce) { * { animation:none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div id="app"></div>
+  <footer>生物設定出自作者的《魔物圖鑑》；情節為遊戲用的改編，插畫與聲音由程式產生。<br>遊戲代號 CJ-2</footer>
+</main>
+<script src="art.js"></script>
+<script src="scenes.js"></script>
+<script src="observe.js"></script>
+<script src="story.js"></script>
+<script>
+(function () {
+  const S = Story, KEY = 'crystal-journal-v2', app = document.getElementById('app');
+  let save = { known: [], mute: false };
+  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
+  let run = S.newRun(save.known), book = false;
+
+  // ---------- 聲音：低音墊底加零星的晶音，依場景換音階 ----------
+  let ac = null, master = null, timer = null;
+  const MOODS = { gate: [293.7, 440, 587.3], tree: [523.3, 659.3, 784, 987.8], canopy: [659.3, 784, 880, 1174.7], meadow: [261.6, 311.1, 392], sky: [233.1, 246.9, 349.2], falcon: [466.2, 493.9, 698.5], feather: [784, 987.8, 1174.7] };
+  let mood = MOODS.gate;
+  function note(freq, len, vol, delay = 0) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + delay;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .03); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + len + .05);
+  }
+  function startAudio() {
+    if (ac) { ac.resume(); return; }
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain(); master.gain.value = save.mute ? 0 : 1; master.connect(ac.destination);
+      const tick = () => {
+        const f = mood[Math.random() * mood.length | 0];
+        note(f, 2.6, .045); note(f * 2.003, 1.4, .012, .04); note(mood[0] / 4, 3.4, .06);
+        timer = setTimeout(tick, 1500 + Math.random() * 1800);
+      };
+      tick();
+    } catch (e) { ac = null; }
+  }
+
+  // ---------- 觀察場景 ----------
+  const O = Observe, OC = O.CFG;
+  const sprite = svg => { const i = new Image(); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); return i; };
+  let watch = null;
+  const input = { x: 200, y: 160, shut: false, tap: false };
+
+  function startWatch() {
+    app.innerHTML = '<div class="watch"><canvas id="c" width="800" height="600"></canvas><div class="cover" id="cover">' +
+      '<p>樹下只有短短半分鐘。事情會同時發生，<b>不可能全部看到</b>。</p>' +
+      '<p>看：移動滑鼠或手指，停在你想看清楚的地方。<br>出手：點一下地上的東西。<br>閉眼：按住下面的按鈕或空白鍵。</p>' +
+      '<button id="begin">開始觀察</button></div></div><button id="shut">閉眼（按住）</button><div class="said" id="line">銀灰色的思泉就在眼前。</div>';
+    const canvas = document.getElementById('c'), ctx = canvas.getContext('2d'), line = document.getElementById('line'), shut = document.getElementById('shut');
+    const bg = sprite(Scenes('stage').replace('<svg ', '<svg width="800" height="600" ')), squirrel = sprite(Creatures.squirrelSprite());
+    const w = watch = { canvas, ctx, line, o: null, last: 0, clock: 0, wave: 0, touch: null, flash: 0 };
+    const point = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 400, y: (e.clientY - r.top) / r.height * 300 }; };
+    const look = e => { const p = point(e); input.x = p.x; input.y = p.y; return p; };
+    canvas.addEventListener('pointerdown', e => { const p = look(e); if (e.pointerType === 'mouse') input.tap = true; else w.touch = { ...p, t: Date.now() }; });
+    canvas.addEventListener('pointermove', look);
+    canvas.addEventListener('pointerup', e => {
+      if (e.pointerType === 'mouse' || !w.touch) return;
+      const p = look(e);
+      if (Math.hypot(p.x - w.touch.x, p.y - w.touch.y) < 14 && Date.now() - w.touch.t < 350) input.tap = true;
+      w.touch = null;
+    });
+    const set = on => { input.shut = on; shut.classList.toggle('on', on); };
+    shut.addEventListener('pointerdown', e => { e.preventDefault(); set(true); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => shut.addEventListener(n, () => set(false)));
+    shut.addEventListener('contextmenu', e => e.preventDefault());
+    document.getElementById('begin').addEventListener('click', e => {
+      e.stopPropagation(); startAudio(); mood = MOODS.tree;
+      document.getElementById('cover').hidden = true;
+      input.shut = false; input.tap = false;
+      w.o = O.newScene(run.flags.has('elf'));
+    });
+
+    function butterfly(x, y, a, clock, i) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a * Math.PI / 180); ctx.scale(.55 * (.45 + .55 * Math.abs(Math.sin(clock * 11 + i))), .55);
+      ctx.fillStyle = '#5aa0ff';
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(s * 11, -6, 11, 8, s * -.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(s * 7, 8, 7, 5, s * .6, 0, 7); ctx.fill(); }
+      ctx.fillStyle = '#12284a'; ctx.fillRect(-1.5, -10, 3, 22); ctx.restore();
+    }
+    function glowDot(x, y, r, color) {
+      const g = ctx.createRadialGradient(x, y, 1, x, y, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    function draw() {
+      const o = w.o || O.newScene(false), now = O.things(o), c = w.clock;
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.drawImage(bg, 0, 0, 400, 300);
+      const cl = OC.CLOUD;
+      ctx.fillStyle = 'rgba(215,232,245,.5)';
+      for (const [dx, dy, r] of [[0, 0, 15], [-17, 4, 11], [17, 3, 12], [-5, -8, 11], [9, -6, 10]]) { ctx.beginPath(); ctx.arc(cl.x + dx + Math.sin(c + dx) * 1.5, cl.y + dy, r, 0, 7); ctx.fill(); }
+      if (o.t >= OC.W3[0] && o.t < OC.W3[1]) glowDot(cl.x + 5, cl.y - 3, 13 * Math.pow(Math.abs(Math.sin(c * 2.4)), 4) + 1, 'rgba(150,255,235,.95)');
+      if (now.shadow && squirrel.complete) {
+        glowDot(now.shadow.x, now.shadow.y, 44, 'rgba(150,235,255,.45)');
+        for (const [lag, a] of [[48, .22], [24, .45], [0, 1]]) {
+          ctx.save(); ctx.globalAlpha = a; ctx.translate(now.shadow.x - lag, now.shadow.y - lag * now.shadow.angle); ctx.rotate(now.shadow.angle);
+          ctx.drawImage(squirrel, -250 * .31, -150 * .31, 124, 93); ctx.restore();
+        }
+      }
+      now.butterflies.forEach((b, i) => butterfly(b.x, b.y, b.a, c, i));
+      const v = ctx.createRadialGradient(input.x, input.y, 45, input.x, input.y, 170);
+      v.addColorStop(0, 'rgba(4,7,12,0)'); v.addColorStop(1, 'rgba(4,7,12,.6)');
+      ctx.fillStyle = v; ctx.fillRect(0, 0, 400, 300);
+      if (now.paper) {
+        ctx.save(); ctx.translate(now.paper.x, now.paper.y); ctx.rotate(Math.sin(now.paper.a / 57) * .8);
+        ctx.fillStyle = '#e8dcc0'; ctx.fillRect(-11, -8, 22, 16); ctx.strokeStyle = '#6b5a40'; ctx.lineWidth = 1;
+        for (const y of [-3, 1, 5]) { ctx.beginPath(); ctx.moveTo(-7, y); ctx.lineTo(7, y); ctx.stroke(); }
+        ctx.restore();
+      }
+      if (now.fruit) { glowDot(now.fruit.x, now.fruit.y, 24 + Math.sin(c * 9) * 4, 'rgba(110,170,255,.95)'); ctx.fillStyle = '#cfe6ff'; ctx.beginPath(); ctx.arc(now.fruit.x, now.fruit.y, 6, 0, 7); ctx.fill(); }
+
+      // 正在看清某件事時，視線上浮出一圈
+      const k = Math.min(1, Math.max(0, ...Object.entries(o.dwell).filter(([key]) => !o.notes.includes(key)).map(([, t]) => t / OC.DWELL)));
+      if (k > 0) { ctx.strokeStyle = 'rgba(170,255,240,.8)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(input.x, input.y, 22, -1.57, -1.57 + 6.28 * k); ctx.stroke(); }
+      if (o.dive > 0) { ctx.fillStyle = `rgba(90,230,210,${.25 + .3 * (1 - o.dive / OC.DIVE)})`; ctx.fillRect(0, 0, 400, 300); }
+
+      ctx.textAlign = 'center'; ctx.font = '13px "Noto Serif TC","PMingLiU",serif';
+      if (input.shut && w.o) {
+        ctx.fillStyle = 'rgba(2,3,6,.96)'; ctx.fillRect(0, 0, 400, 300);
+        ctx.fillStyle = '#6f87a0';
+        const heard = o.elf && o.t >= OC.W2[0] && o.t < OC.W2[1] ? '高處有個聲音，同時是早一點的和晚一點的。' : o.elf ? '靈子流動的聲音，很安靜。' : '只有葉子的沙沙聲。';
+        ctx.fillText(heard, 200, 152);
+      }
+      if (o.reading) {
+        ctx.fillStyle = o.reading === 'paper' ? 'rgba(232,220,192,.97)' : 'rgba(205,225,255,.9)'; ctx.fillRect(40, 70, 320, 160);
+        ctx.fillStyle = '#2a2418';
+        (o.reading === 'paper' ? ['前一位學徒的字，墨跡抖得厲害：', '「兔子看天的時候，不要跟著看。', '越想看清楚，牠越清楚你在哪。」'] : ['舌尖一涼。', '很小的時候的某個午後，', '誰在叫你回家。']).forEach((t, i) => ctx.fillText(t, 200, 128 + i * 28));
+      }
+      if (w.flash > 0) { ctx.fillStyle = `rgba(200,40,60,${w.flash})`; ctx.fillRect(0, 0, 400, 300); }
+      if (w.o) { ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(0, 297, 400 * (1 - o.t / OC.END), 3); }
+    }
+    const say = t => { line.textContent = t; };
+    function frame(t) {
+      if (watch !== w) return;
+      const dt = Math.min(.05, Math.max(0, (t - (w.last || t)) / 1000)); w.last = t; w.clock += dt;
+      if (w.o && !w.o.done) {
+        const evs = O.update(w.o, dt, input);
+        input.tap = false;
+        const wave = [OC.W1, OC.W2, OC.W3].filter(x => w.o.t >= x[0]).length;
+        if (wave > w.wave) {
+          w.wave = wave;
+          say(['一大群蝶朝樹飛來。腳邊有張紙被風掀起。', '樹冠裡有什麼滑過。同時，一顆果子掉了下來。', '蝶群又來了。天上那朵雲好像閃了一下。'][wave - 1]);
+          if (ac) [[1046.5, 1318.5], [784, 196], [1318.5, 1865]][wave - 1].forEach((f, i) => note(f, .7, .07, i * .18));
+        }
+        for (const ev of evs) {
+          if (ev.startsWith('note:')) { say('記下了：' + S.NOTES[ev.slice(5)][1]); if (ac) [880, 1318.5].forEach((f, i) => note(f, .8, .06, i * .12)); }
+          if (ev === 'dive') { say('它在看你。'); if (ac) [233, 247, 466].forEach((f, i) => note(f, 1.2, .12, i * .1)); }
+          if (ev === 'strike') { w.flash = .7; say('肩上一痛。雲有爪子。'); if (ac) note(70, .8, .3); }
+          if (ev === 'lost') say('一陣風從頭頂掠過。');
+        }
+      }
+      w.flash = Math.max(0, w.flash - dt * 1.3);
+      draw();
+      if (w.o && w.o.done) { finishWatch(); return; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+  function finishWatch() {
+    S.observed(run, watch.o.notes, watch.o.flags);
+    watch = null; input.shut = false;
+    remember();
+    render();
+    if (window.scrollTo) window.scrollTo(0, 0);
+  }
+  window.addEventListener('keydown', e => { if (e.code === 'Space' && watch) { e.preventDefault(); input.shut = true; } });
+  window.addEventListener('keyup', e => { if (e.code === 'Space' && watch) { e.preventDefault(); input.shut = false; } });
+  window.addEventListener('blur', () => { input.shut = false; });
+  function remember() {
+    const fresh = [...run.notes].filter(id => !save.known.includes(id));
+    if (!fresh.length) return false;
+    save.known.push(...fresh); persist();
+    return true;
+  }
+
+  const artName = () => { const a = S.SCENES[run.scene].art; return typeof a === 'function' ? a(run.flags) : a; };
+  const noteHtml = id => `<div class="note"><b>${S.NOTES[id][0]}</b>${S.NOTES[id][1]}</div>`;
+  const ids = Object.keys(S.NOTES);
+
+  function render() {
+    const sc = S.SCENES[run.scene];
+    if (book) {
+      app.innerHTML = `<h2>手記 ${save.known.length}/${ids.length}</h2>` +
+        ids.map(id => save.known.includes(id) ? noteHtml(id) : '<div class="note dim">（還沒有紀錄）</div>').join('') +
+        '<button data-a="close">闔上手記</button>';
+      return;
+    }
+    if (sc.observe && !run.watched) { startWatch(); return; }
+    mood = MOODS[artName()];
+    let h = `<div class="art">${Scenes(artName())}</div><h2>${sc.title}</h2>`;
+    if (run.said) h += `<div class="said">${run.said}</div>`;
+    h += `<div class="text">${sc.text(run.flags)}</div>`;
+    h += S.choices(run).map(({ c, i }) => `<button data-a="${i}">${c.t}</button>`).join('');
+    if (run.scene === 'end') {
+      const got = ids.filter(id => run.notes.has(id)), missed = ids.length - save.known.length;
+      h += `<h2>這趟記下的事</h2>${got.map(noteHtml).join('')}` +
+        `<p class="dim">${missed ? `森林裡還有 ${missed} 件事你沒看到。記得的事會保留，下次可能多出新的做法。` : '手記寫滿了。'}</p>` +
+        '<button data-a="again">再走一趟</button>';
+    }
+    h += `<div class="tools"><button data-a="book">手記 ${save.known.length}/${ids.length}</button><button data-a="mute">音效：${save.mute ? '關' : '開'}</button></div>`;
+    app.innerHTML = h;
+  }
+
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button[data-a]');
+    if (!b) return;
+    const a = b.getAttribute('data-a'), before = run.scene;
+    startAudio();
+    if (a === 'book') book = true;
+    else if (a === 'close') book = false;
+    else if (a === 'mute') { save.mute = !save.mute; if (master) master.gain.value = save.mute ? 0 : 1; persist(); }
+    else if (a === 'again') run = S.newRun(save.known);
+    else {
+      S.choose(run, +a);
+      if (remember() && ac) [880, 1318.5].forEach((f, i) => note(f, .8, .06, i * .12));
+    }
+    render();
+    if ((run.scene !== before || a === 'again' || a === 'book') && window.scrollTo) window.scrollTo(0, 0);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
