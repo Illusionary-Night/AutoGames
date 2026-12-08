@@ -28,6 +28,7 @@
   header button, summary { font-size:13px; }
   .badge { font:12px var(--serif); letter-spacing:.2em; color:var(--candle); border:1px solid #5a4116; border-radius:2px; padding:1px 4px 1px 8px; }
   .badge:empty { display:none; }
+  .xfer { width:100%; height:130px; box-sizing:border-box; resize:vertical; background:#0c0808; color:var(--paper, #d9ceb5); border:1px solid var(--line); border-radius:3px; padding:8px; font:12px/1.5 monospace; word-break:break-all; user-select:text; }
   .settings { width:100%; margin:6px 0 0; text-align:left; } .settings .item small { display:block; letter-spacing:0; color:var(--muted); font-size:12px; } .settings .item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line); } .settings .item > span:first-child { letter-spacing:.2em; } .settings .ctl { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; } .settings .item[hidden] { display:none; } .settings a.feedback { text-decoration:none; } .settings .pid { font:700 17px ui-monospace,Consolas,monospace; letter-spacing:.18em; color:var(--paper); user-select:all; margin-right:4px; } .settings .info { margin:12px 2px; }
   #setbtn.ready, .gate button.ready { color:var(--hot); } #setbtn.ready { border-color:var(--hot); font-weight:700; }
   main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
@@ -303,6 +304,7 @@
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
 <script src="engine.js?v=e12f1afd"></script>
+<script src="transfer.js?v=d5dc7512"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=ee9485c5"></script>
 <script src="lore.js?v=bb51486a"></script>
@@ -740,6 +742,19 @@ function onVersions() {
   if ($('setver')) $('setver').hidden = !window.VERSIONS;
 }
 // back 有值代表從標題頁進來
+// 匯出：複製不了時，框裡的文字仍可手動選取
+function showExport(ret) {
+  const text = XFER.pack(localStorage);
+  overlay(`<h3>匯出進度</h3><p class="small">到另一台裝置打開「設置 → 匯入」，貼上這串文字。裡面有你的玩家代號，只給自己用。</p><textarea class="xfer" id="xfer" readonly></textarea><p class="small muted" id="xfernote"></p>`, 'book');
+  $('xfer').value = text;
+  const copy = () => { $('xfer').select(); (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => { $('xfernote').textContent = '已複製'; }, () => { $('xfernote').textContent = '無法自動複製，請全選後手動複製'; }); };
+  choices([['複製', '', copy], ['返回', '', ret]]);
+}
+function showImport(ret) {
+  overlay(`<h3>匯入進度</h3><p class="small">貼上另一台裝置匯出的文字。兩邊解鎖過的都會保留；玩家代號改用匯出那一台的。進行中的局不會搬過來。</p><textarea class="xfer" id="xfer" placeholder="SUNXIAN1.…"></textarea><p class="small muted" id="xfernote"></p>`, 'book');
+  choices([['匯入', '', () => { if (!XFER.apply(localStorage, $('xfer').value)) { $('xfernote').textContent = '這不是匯出的文字，或沒有複製完整。'; return; } location.reload(); }], ['返回', '', ret]]);
+}
+
 function showSettings(back = null) {
   const again = () => showSettings(back), game = g || store.get(SAVE), has = !!(game && game.history && game.history.length);
   overlay(`<h3>設置</h3><div class="settings">
@@ -748,6 +763,7 @@ function showSettings(back = null) {
     <div class="item"><span>紀錄上傳</span><span class="ctl"><button type="button" id="upload">${TM.enabled() ? '開' : '關'}</button></span></div>
     <div class="item"><span>遊玩紀錄<small>${has ? `第 ${game.month} 月${game.over ? '（已結束）' : ''}這一局的每一步，回報問題時貼給作者` : '開始一局後，可複製每一步的文字'}</small></span><span class="ctl"><button type="button" id="copy" ${has ? '' : 'disabled'}>${has ? '複製遊玩紀錄' : '還沒有紀錄'}</button></span></div>
     <div class="item"><span>玩家代號<small>這個瀏覽器的匿名編號，回報時附上，作者才找得到你的局</small></span><span class="ctl"><b class="pid">${TM.playerCode()}</b><button type="button" id="copyid">複製</button></span></div>
+    <div class="item"><span>換裝置<small>把異聞錄、結局、詭物圖鑑和玩家代號帶到另一台。只給自己用</small></span><span class="ctl"><button type="button" id="export">匯出</button><button type="button" id="import">匯入</button></span></div>
     <div class="item"><span>回饋</span><span class="ctl"><a class="feedback" id="feedback" href="${FORM}" target="_blank" rel="noopener">給回饋（複製遊戲代號）</a></span></div>
     <p class="small muted info">遊戲代號 <span id="code">${gameCode(has ? game : null)}</span>${has ? `　種子 <span id="seed">${game.seed}</span>` : ''}</p>
   </div>`, 'book');
@@ -758,6 +774,8 @@ function showSettings(back = null) {
   $('feedback').onclick = () => { const code = gameCode(has ? game : null); navigator.clipboard?.writeText(code).then(() => { $('feedback').textContent = `已複製代號 ${code}`; }, () => {}); };
   $('copyid').onclick = () => navigator.clipboard?.writeText(TM.playerCode()).then(() => { $('copyid').textContent = '已複製'; }, () => { $('copyid').textContent = '無法複製'; });
   $('verbtn').onclick = () => window.VERSIONS.show(again);
+  $('export').onclick = () => showExport(again);
+  $('import').onclick = () => showImport(again);
   choices([[back ? '回山門' : '回到遊戲', '', () => { if (back) return back(); hide(); if (g && !busy) next(); }]]);
 }
 
@@ -1174,6 +1192,6 @@ $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 
 title();
 </script>
-<script src="../versions-ui.js?v=2900f8db"></script>
+<script src="../versions-ui.js?v=02ec1a6a"></script>
 </body>
 </html>

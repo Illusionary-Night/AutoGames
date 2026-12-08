@@ -6,6 +6,8 @@
   if (window.self !== window.top) return;           // 觀察模式把遊戲放在框裡看，不插任何東西
   let versions = null;
   const published = () => versions.filter(x => x.date), latest = () => published()[0].v;
+  // 玩家看到的版本名；資料夾與遊戲代號仍用流水號
+  const named = n => (versions.find(x => x.v === n) || {}).name || n;
   const active = () => !!versions && (MINE >= FIRST || latest() >= FIRST || !!store.get(VERSION));
   const onTitle = () => !$('overlay').hidden && !!$('card').querySelector('.cover');
   const goto = n => { store.set(VERSION, n === latest() ? { auto: true } : { auto: false, pin: n }); location.href = `../v${n}/index.html`; };
@@ -21,18 +23,18 @@
     const foot = $('card').querySelector('.foot');
     if (!foot) return;
     const b = document.createElement('button'); b.id = 'versions'; b.type = 'button';
-    b.textContent = latest() > MINE ? `有新版 v${latest()}` : `版本與更新（v${MINE}）`;
+    b.textContent = latest() > MINE ? `有新版 v${named(latest())}` : `版本與更新（v${named(MINE)}）`;
     b.classList.toggle('ready', latest() > MINE);
     b.onclick = ev => { ev.stopPropagation(); show(); };
     foot.appendChild(b);
   }
-  const notes = x => `<div class="release"><h4>v${x.v}${x.v === MINE ? '（這一版）' : ''}<small>${x.date || '尚未發佈'}</small></h4><ul>${x.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
+  const notes = x => `<div class="release"><h4>v${x.name || x.v}${x.v === MINE ? '（這一版）' : ''}<small>${x.date || '尚未發佈'}</small></h4><ul>${x.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
   function show(ret) {
     const pref = store.get(VERSION) || { auto: true }, open = published().slice(0, 3).map(x => x.v);
     // 開過尚未發佈版本的人（試玩中），在舊版也能回去
     const preview = store.get(PREVIEW), back = preview > MINE && preview > latest() && versions.some(x => x.v === preview) ? preview : 0;
     overlay(`<h3>版本與更新</h3><label class="auto"><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> 從首頁進入時，自動跟上最新版</label>
-      <div class="switch">${back ? `<button type="button" id="back">回到 v${back}（試玩中，尚未發佈）</button>` : ''}${open.filter(n => n !== MINE).map(n => `<button type="button" data-v="${n}">切到 v${n}${n === latest() ? '（最新）' : ''}</button>`).join('')}</div>
+      <div class="switch">${back ? `<button type="button" id="back">回到 v${named(back)}（試玩中，尚未發佈）</button>` : ''}${open.filter(n => n !== MINE).map(n => `<button type="button" data-v="${n}">切到 v${named(n)}${n === latest() ? '（最新）' : ''}</button>`).join('')}</div>
       <p class="muted small" style="font-size:13px">各版本的進行中紀錄分開存放；異聞錄共用。</p>
       <div class="pages">${versions.filter(x => x.date || x.v === MINE).map(notes).join('')}</div>`, 'book');
     $('auto').onchange = e => store.set(VERSION, e.target.checked ? { auto: true } : { auto: false, pin: MINE });
@@ -48,7 +50,7 @@
     store.set(NEWS, top);
     if (!book.played.length) return;
     if (latest() > MINE) {
-      overlay(`<h3>有新版 v${latest()}</h3><div class="pages">${notes(published()[0])}</div>`, 'book');
+      overlay(`<h3>有新版 v${named(latest())}</h3><div class="pages">${notes(published()[0])}</div>`, 'book');
       choices([['去新版', '', () => goto(latest())], ['留在這版', '', title]]);
     } else if (mine) {
       overlay(`<h3>這一版改了什麼</h3><div class="pages">${notes(mine)}</div>`, 'book');
@@ -58,6 +60,6 @@
   // 標題頁每次重畫（含切換上傳開關）後補上按鈕
   new MutationObserver(versionLink).observe($('card'), { childList: true, subtree: true });
   fetch('../versions.json', { cache: 'no-cache' }).then(r => r.json()).then(list => { versions = list; if (MINE > latest()) store.set(PREVIEW, MINE);
-    if (inSettings) { window.VERSIONS = { show, newer: () => (latest() > MINE ? latest() : 0) }; onVersions(); }
+    if (inSettings) { window.VERSIONS = { show, newer: () => (latest() > MINE ? named(latest()) : 0) }; onVersions(); }
     versionLink(); announce(); }).catch(() => {});
 })();

@@ -31,21 +31,22 @@
   const pref = get(KEY) || { auto: true };
   const pinned = !pref.auto && pref.pin !== latest && open.includes(pref.pin);
   const target = pinned ? pref.pin : latest;
+  const named = n => (list.find(x => x.v === n) || {}).name || n;
   function ask(text, choices) {
     box.innerHTML = '<p>' + text + '</p>' + choices.map((c, i) => '<a href="' + c[1] + '" data-i="' + i + '">' + c[0] + '</a>').join('');
     box.querySelectorAll('a').forEach(a => { a.addEventListener('click', () => { const f = choices[a.dataset.i][2]; if (f) f(); }); });
   }
-  if (pinned) return ask('你固定在 v' + target + '，目前最新是 v' + latest + '。', [
-    ['進入 v' + target, url(target)],
+  if (pinned) return ask('你固定在 v' + named(target) + '，目前最新是 v' + named(latest) + '。', [
+    ['進入 v' + named(target), url(target)],
     ['改回自動跟上最新版', url(latest), () => set(KEY, { auto: true })],
   ]);
   // 其他版本裡最新的一局未完紀錄（走過至少一步），只問一次
   const left = open.filter(n => n < target).map(n => ({ n, s: get('eerie-cultivation-v' + n) }))
     .find(x => x.s && !x.s.over && x.s.history && x.s.history.length);
   const id = left && left.n + ':' + (left.s.gid || left.s.seed);
-  if (left && get(SKIP) !== id) return ask('v' + left.n + ' 還有一局沒打完（第 ' + left.s.month + ' 月）。新版接不了舊版的進度。', [
-    ['回 v' + left.n + ' 打完', url(left.n)],
-    ['放著，進 v' + target, url(target), () => set(SKIP, id)],
+  if (left && get(SKIP) !== id) return ask('v' + named(left.n) + ' 還有一局沒打完（第 ' + left.s.month + ' 月）。新版接不了舊版的進度。', [
+    ['回 v' + named(left.n) + ' 打完', url(left.n)],
+    ['放著，進 v' + named(target), url(target), () => set(SKIP, id)],
   ]);
   location.replace(url(target));
 })();
