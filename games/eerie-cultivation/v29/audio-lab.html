@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>腹中諸物：聲音試聽室</title>
+<style>
+  body { background:#070505; color:#e2d6c0; font:14px/1.6 system-ui,"Microsoft JhengHei",sans-serif; margin:0; padding:16px; max-width:900px; margin:auto; }
+  h1 { font-size:20px; } h2 { font-size:15px; margin:18px 0 6px; color:#c8903f; }
+  button { background:#1c1010; color:#e2d6c0; border:1px solid #4a2523; padding:6px 12px; margin:3px; cursor:pointer; font:inherit; border-radius:3px; }
+  button:hover { border-color:#e0463a; }
+  label { display:inline-block; min-width:90px; } input[type=range] { width:260px; vertical-align:middle; }
+  .muted { color:#a8978a; font-size:12px; }
+</style></head><body>
+<h1>聲音試聽室</h1>
+<p class="muted">這是給你聽的：我自己聽不到，只能檢查音量、爆音和有沒有出錯。覺得哪個太吵、太悶、不夠怪，直接告訴我名稱（例如「吞食」「師父收成」「人性 3 的配樂」）。先按任一按鈕啟動聲音。</p>
+<h2>配樂（隨狀態變化）</h2>
+<div><label>人性 <b id="hv">12</b></label><input id="h" type="range" min="0" max="12" value="12"></div>
+<div><label>月份 <b id="mv">1</b></label><input id="m" type="range" min="1" max="18" value="1"></div>
+<div><button id="play">播放配樂</button><button id="stop">停止</button><span class="muted">人性高＝純五度、琴聲乾淨；人性低＝增四度、走音、遠處人聲、心跳。第 5、6、11、12、17、18 月會多一層緊張的低頻。</span></div>
+<h2>音效</h2><div id="cues"></div>
+<h2>每種詭物的聲音</h2><div id="organs"></div>
+<script src="audio.js"></script>
+<script>
+let A = null;
+const $ = id => document.getElementById(id);
+function boot() { if (A) { A.ctx.resume(); return; } A = EA.create(new AudioContext()); sync(); }
+function sync() { if (!A) return; A.setState({ human: +$('h').value, month: +$('m').value, over: false }); $('hv').textContent = $('h').value; $('mv').textContent = $('m').value; }
+$('h').oninput = $('m').oninput = sync;
+$('play').onclick = () => { boot(); sync(); A.setMusic(.6); A.run(2); };
+$('stop').onclick = () => { if (A) A.stop(); };
+const NAMES = { ui: '點擊', eat: '吞食', gorge: '狂吞', fuse: '糾纏成功', blight: '孽緣', bad: '受損', good: '好事', omen: '異兆', harvest: '師父收成', choke: '師父吞錯', burn: '黃符／紙替身', grow: '丹田開闢', month: '月份（木魚）', thunder: '雷劫', gnaw: '蝕劫', heart: '心劫', host: '萬身劫' };
+Object.keys(NAMES).forEach(k => { const b = document.createElement('button'); b.textContent = NAMES[k]; b.onclick = () => { boot(); A.cue(k); }; $('cues').appendChild(b); });
+[['win', '結局：人'], ['husk', '結局：空殼'], ['beast', '結局：化詭'], ['thunder', '結局：劫下']].forEach(([why, name]) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => { boot(); A.ending({ win: why === 'win' || why === 'husk', why: why === 'win' ? 'human' : why }); setTimeout(() => { sync(); }, 4000); }; $('cues').appendChild(b); });
+const ORG = { eye: '鬼眼', mouth: '第二張嘴', bud: '肉芽', embryo: '道胎', keep: '娘的髮簪', demon: '心魔', corpse: '屍丹', bone: '佛骨', tongue: '長舌', face: '人面', maw: '無底胃', eyes: '千瞳', elder: '前人', ghost: '屍胎', idol: '笑佛', self: '另一個你', tumor: '肉瘤', devil: '魔胎', pus: '膿眼', blank: '白簪', hungry: '餓鬼', curse: '催命紙', bowl: '空碗' };
+Object.keys(ORG).forEach(k => { const b = document.createElement('button'); b.textContent = ORG[k]; b.onclick = () => { boot(); A.voice(k, 1); }; $('organs').appendChild(b); });
+
+// 離線檢查：把每個聲音渲染成波形，量峰值、音量、有沒有爆音／NaN
+function seeded(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function stats(buf) {
+  let pk = 0, sum = 0, n = 0, nan = 0, clip = 0, dc = 0, last = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) { const x = d[i]; if (x !== x) { nan++; continue; } pk = Math.max(pk, Math.abs(x)); sum += x * x; dc += x; n++; if (Math.abs(x) >= .999) clip++; if (Math.abs(x) > .001) last = Math.max(last, i / buf.sampleRate); } }
+  return { peak: +pk.toFixed(3), rms: +Math.sqrt(sum / n).toFixed(4), dc: +(dc / n).toFixed(5), nan, clip, tail: +last.toFixed(2) };
+}
+async function renderCue(fn, len = 4) { const ctx = new OfflineAudioContext(2, 44100 * len, 44100), a = EA.create(ctx, { rnd: seeded(5) }); fn(a); return stats(await ctx.startRendering()); }
+async function renderMusic(human, month, len = 40) { const ctx = new OfflineAudioContext(2, 44100 * len, 44100), a = EA.create(ctx, { rnd: seeded(7) }); a.setState({ human, month, over: false }); a.startDrone(0); a.schedule(0, len); return stats(await ctx.startRendering()); }
+function goertzel(d, sr, f) { const w = 2 * Math.PI * f / sr, c = 2 * Math.cos(w); let s1 = 0, s2 = 0; for (let i = 0; i < d.length; i++) { const s = d[i] + c * s1 - s2; s2 = s1; s1 = s; } return Math.sqrt(s1 * s1 + s2 * s2 - c * s1 * s2) / d.length; }
+window.droneCheck = async () => { const r = {}; for (const h of [12, 6, 0]) { const ctx = new OfflineAudioContext(1, 44100 * 12, 44100), a = EA.create(ctx, { rnd: seeded(3) }); a.setState({ human: h, month: 1, over: false }); a.startDrone(0); const d = (await ctx.startRendering()).getChannelData(0).slice(44100 * 4); r['人性' + h] = { 根音D2: +goertzel(d, 44100, 73.4).toFixed(5), 純五度A2: +goertzel(d, 44100, 110.1).toFixed(5), 增四度Ab2: +goertzel(d, 44100, 103.8).toFixed(5) }; } return r; };
+window.runChecks = async () => {
+  const out = { cues: {}, organs: {}, music: {} };
+  for (const k of Object.keys(NAMES)) out.cues[k] = await renderCue(a => a.cue(k, .1), 4.5);
+  for (const w of ['win', 'husk', 'beast', 'thunder']) out.cues['end_' + w] = await renderCue(a => a.ending({ win: w === 'win' || w === 'husk', why: w === 'win' ? 'human' : w }, .1), 6);
+  for (const k of Object.keys(ORG)) out.organs[k] = await renderCue(a => a.voice(k, 1, .1), 3);
+  for (const [h, m] of [[12, 1], [8, 8], [5, 11], [2, 12], [0, 17]]) out.music['人性' + h + '_月' + m] = await renderMusic(h, m);
+  return out;
+};
+</script></body></html>
