@@ -113,9 +113,11 @@ $('play').onclick = () => { if (timer) return stop(); if (step >= cur.actions.le
 document.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') { stop(); go(step - 1); e.preventDefault(); } if (e.key === 'ArrowRight') { stop(); go(step + 1); e.preventDefault(); } });
 fetch('/data').then(r => r.json()).then(d => {
   if (d.error) { $('what').textContent = d.error; return; }
+  const asked = new URLSearchParams(location.search).get('who');   // 從統計頁帶玩家過來
   all = d.games;
   const players = [...new Set(all.map(g => g.player))];
   $('who').innerHTML = '<option value="">所有玩家</option>' + players.map(p => '<option value="' + p + '">' + p + '（' + all.filter(g => g.player === p).length + ' 局）</option>').join('');
+  if (players.includes(asked)) $('who').value = asked;
   pickPlayer();
 });
 </script>

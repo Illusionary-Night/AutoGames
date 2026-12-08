@@ -57,7 +57,7 @@ function load(text, now = Date.now()) {
     try { run = replay(d.record.replace(/^'/, '')); } catch (e) { skipped.重播不符++; continue; }
     const { s, steps } = run;
     if (steps.length !== +d.steps || steps.some(x => x.illegal || x.s.power !== x.rec.power || x.s.human !== x.rec.human) || over !== !!s.over) { skipped.重播不符++; continue; }
-    games.push({ version: +code[1], mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over, win: over && !!s.over.win, why: over ? s.over.why : '放棄', month: s.month, s, steps });
+    games.push({ version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over, win: over && !!s.over.win, why: over ? s.over.why : '放棄', month: s.month, s, steps });
   }
   return { games, skipped, total: rows.length };
 }

@@ -1,5 +1,5 @@
 // 把遊玩數據畫成圖表網頁。平常雙擊 scripts/stats.cmd，由本機伺服器（watch.js）每次開啟時重抓資料。
-// 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡只有彙總數字，不含玩家編號。
+// 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡玩家只以代號顯示（前四碼或你在 players.json 取的名字），不含完整編號。
 const fs = require('fs'), path = require('path');
 const { load, picks, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
@@ -66,6 +66,8 @@ const PAGE = data => `<!doctype html>
   .filters button:hover { border-color:var(--blood); }
   .filters button.on { color:var(--text); border-color:var(--hot); box-shadow:0 0 12px #9c201a99, inset 0 0 10px #9c201a55; }
   input { accent-color:var(--blood); }
+  select { font:inherit; color:var(--text); background:#170f0f; border:1px solid var(--line); border-radius:3px; padding:5px 10px; margin-right:14px; }
+  tr[data-who] { cursor:pointer; } tr[data-who]:hover td { background:#2a1210; }
   section { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:16px 18px; margin-bottom:12px; }
   .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
   .tiles section { margin:0; } .tiles b { display:block; font:900 30px/1.4 var(--serif); color:var(--paper); } .tiles span { color:var(--muted); font-size:12.5px; }
@@ -94,8 +96,9 @@ const PAGE = data => `<!doctype html>
   <header><h1>飧仚</h1><span class="muted" style="margin:0">遊玩數據</span><a href="/">觀察模式 →</a></header>
   <p class="stale" id="stale" hidden>這是存檔快照，重新整理<b>不會</b>抓新資料。要看即時內容：雙擊 <code>scripts/stats.cmd</code>，或在它開著時前往 <a href="http://127.0.0.1:8765/stats">http://127.0.0.1:8765/stats</a>。</p>
   <p class="muted" id="meta"></p>
+  <label class="muted">看誰的資料 <select id="who"></select></label>
+  <label class="muted" id="noauthorbox"><input type="checkbox" id="noauthor"> 不含作者的局</label>
   <div class="filters" id="filters"></div>
-  <label class="muted"><input type="checkbox" id="noauthor"> 不含作者的局</label>
   <div id="view"></div>
 </main>
 <div id="tip" hidden></div>
@@ -121,7 +124,7 @@ function months(list) {
   return '<div class="cols">' + list.map((v, i) => '<div class="col" data-tip="第 ' + (i + 1) + ' 月：' + v + ' 局"><small>' + (v || '') + '</small><i style="height:' + (v ? Math.max(4, 85 * v / max) : 0) + '%"></i></div>').join('') + '</div><div class="axis">' + list.map((v, i) => '<span class="' + ([6, 12, 18].includes(i + 1) ? 'trial' : '') + '">' + (i + 1) + '</span>').join('') + '</div>';
 }
 const row = (name, share, head, note, thin, tip) => '<div class="row' + (thin ? ' thin' : '') + '" data-tip="' + tip + '"><span>' + name + '</span><div class="track"><i style="width:' + (100 * share) + '%"></i></div><span class="num"><b>' + head + '</b>' + note + '</span></div>';
-let ALL = D.groups;
+let ALL = D.groups, one = null;           // one：目前只看的那位玩家
 function draw(k) {
   const g = ALL[k];
   if (!g) { $('filters').innerHTML = ''; $('view').textContent = '這個條件下沒有紀錄。'; return; }
@@ -135,8 +138,8 @@ function draw(k) {
     + tile('可能範圍（95%）', g.interval, '局數越多越窄') + tile('出現過的合成', found.length + ' / ' + g.recipes.length, '這一組裡至少一局長出來') + '</div>'
     + '<div class="two"><section><h2>結果組成</h2><p class="muted">每一局怎麼結束</p>' + donut(g.outcomes) + '</section>'
     + '<section><h2>敗在第幾月</h2><p class="muted">只算完局的敗局；粗體是天劫月</p>' + months(g.months) + '</section></div>'
-    + '<section><h2>依玩家</h2><p class="muted">代號是瀏覽器的匿名編號，同一人換瀏覽器會變成另一個。括號內是完局數</p><table><tr><th>玩家</th><th>局數</th><th>通關率</th><th>他的前 3 局</th><th>第 4 局以後</th><th>平均走到第幾月</th></tr>'
-    + g.people.map(p => '<tr><td>' + p.name + (p.author ? '（作者）' : '') + '</td><td>' + p.games + '</td>' + [p.all, p.first, p.later].map(x => '<td>' + pct(x[0], x[1]) + '（' + x[1] + '）</td>').join('') + '<td>' + p.month + '</td></tr>').join('') + '</table></section>'
+    + (one ? history() : '<section><h2>依玩家</h2><p class="muted">代號是瀏覽器的匿名編號，同一人換瀏覽器會變成另一個。括號內是完局數。點一列只看那個人</p><table><tr><th>玩家</th><th>局數</th><th>通關率</th><th>各自前 3 局</th><th>第 4 局以後</th><th>平均走到第幾月</th></tr>'
+    + g.people.map(p => '<tr data-who="' + p.name + '"><td>' + p.name + (p.author ? '（作者）' : '') + '</td><td>' + p.games + '</td>' + [p.all, p.first, p.later].map(x => '<td>' + pct(x[0], x[1]) + '（' + x[1] + '）</td>').join('') + '<td>' + p.month + '</td></tr>').join('') + '</table></section>')
     + '<section><h2>各詭物被選比例</h2><p class="muted">有送上門的月份裡，玩家選了它的比例。淡色是出現不到 10 次，不足為據</p><div class="rows">'
     + g.items.map(x => row(x.name, x.picked / x.offered, pct(x.picked, x.offered), '出現 ' + x.offered + ' 次', x.offered < 10, x.name + '：' + x.offered + ' 次裡選了 ' + x.picked + ' 次')).join('') + '</div>'
     + '<details><summary>看數字（含選與沒選之後的通關比例）</summary><table><tr><th>詭物</th><th>出現</th><th>選了</th><th>選了之後通關</th><th>沒選通關</th></tr>'
@@ -145,6 +148,13 @@ function draw(k) {
     + '<section><h2>合成出現過的局數</h2><p class="muted">共 ' + g.games + ' 局</p><div class="rows">'
     + (found.map(r => row(r.name, r.games / most, r.games + ' 局', r.from, false, r.name + '＝' + r.from + '：' + r.games + ' / ' + g.games + ' 局')).join('') || '<p class="muted">還沒有任何合成。</p>') + '</div>'
     + '<p class="never">還沒出現（' + never.length + '）：' + never.map(r => r.name).join('、') + '</p></section>';
+  $('view').querySelectorAll('tr[data-who]').forEach(tr => { tr.onclick = () => { $('who').value = tr.dataset.who; pick(); scrollTo(0, 0); }; });
+}
+// 這位玩家的每一局（不分版本與難度），新的在上
+function history() {
+  const done = one.list.filter(x => x.over), wins = done.filter(x => x.win).length;
+  return '<section><h2>逐局紀錄</h2><p class="muted">' + one.name + '：共 ' + one.list.length + ' 局，完局 ' + done.length + '、通關 ' + wins + '。不分版本與難度；第幾局是這個瀏覽器開過的局數（含引導局）。<a style="color:var(--candle)" href="/?who=' + encodeURIComponent(one.name) + '">到觀察模式看盤面 →</a></p><table><tr><th>第幾局</th><th>最後更新</th><th>版本</th><th>難度</th><th>結果</th><th>走到第幾月</th></tr>'
+    + one.list.map(x => '<tr><td>' + x.nth + '</td><td>' + x.date + '</td><td>v' + x.version + '</td><td>' + (x.mode === 'deep' ? '深修' : '淺修') + '</td><td>' + x.result + '</td><td>' + x.month + '</td></tr>').join('') + '</table></section>';
 }
 document.addEventListener('mousemove', e => {
   const t = e.target.closest && e.target.closest('[data-tip]'), tip = $('tip');
@@ -153,8 +163,20 @@ document.addEventListener('mousemove', e => {
   tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
 });
 const biggest = () => ALL.reduce((best, g, k) => (g.games > ALL[best].games ? k : best), 0);
-$('noauthor').onchange = e => { ALL = e.target.checked ? D.others : D.groups; draw(ALL.length ? biggest() : 0); };
-if (ALL.length) draw(biggest()); else $('view').textContent = '還沒有可用的紀錄。';
+// 選擇記在網址的 # 後面，重新整理抓新資料時不會跳回全部
+function pick() {
+  one = D.players.find(p => p.name === $('who').value) || null;
+  ALL = one ? one.groups : $('noauthor').checked ? D.others : D.groups;
+  $('noauthorbox').hidden = !!one;
+  location.replace('#' + encodeURIComponent(one ? one.name : ''));
+  draw(ALL.length ? biggest() : 0);
+}
+$('who').innerHTML = '<option value="">全部玩家</option>' + D.players.map(p => '<option value="' + p.name + '">' + p.name + (p.author ? '（作者）' : '') + '　' + p.list.length + ' 局</option>').join('');
+$('who').value = decodeURIComponent(location.hash.slice(1));
+if (!$('who').value) $('who').value = '';
+$('who').onchange = pick;
+$('noauthor').onchange = pick;
+if (D.groups.length) pick(); else $('view').textContent = '還沒有可用的紀錄。';
 </script>
 </body>
 </html>
@@ -167,7 +189,12 @@ async function build(file, snapshot = false) {
   const { games, total, skipped } = load(text);
   // 作者：任何一局標過 self，或在 players.json 裡取名為「我」
   const authors = new Set(games.filter(g => g.self || who(g.player) === '我').map(g => g.player));
-  const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, snapshot, skipped: Object.entries(skipped).filter(x => x[1]).map(([k, n]) => [k === '還在玩' ? '一天內未完' : k, n]), outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
+  const players = [...new Set(games.map(g => g.player))].map(id => {
+    const mine = games.filter(g => g.player === id);
+    const list = mine.slice().sort((a, b) => b.nth - a.nth).map(g => ({ nth: g.nth, date: g.date, version: g.version, mode: g.mode, over: g.over, win: g.win, month: g.month, result: !g.over ? '中途放棄' : g.win ? '通關' : OUTCOMES.find(o => o[0] === kindOf(g))[1] }));
+    return { name: who(id), author: authors.has(id), list, groups: groups(mine, authors) };
+  }).sort((a, b) => b.list.length - a.list.length);
+  const data = { players, made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, snapshot, skipped: Object.entries(skipped).filter(x => x[1]).map(([k, n]) => [k === '還在玩' ? '一天內未完' : k, n]), outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
   return { html: PAGE(data), count: data.groups.length, used: games.length };
 }
 module.exports = { build };
