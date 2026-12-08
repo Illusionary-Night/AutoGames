@@ -1,8 +1,9 @@
-// 觀察模式：把上傳的遊玩紀錄放回原版遊戲介面裡逐步播放，只能看不能操作。
-// 用法：node scripts/watch.js [plays.csv] [--open]　不給檔名時讀 feedback/plays.url。只在本機 127.0.0.1 開放。
+// 本機工具：觀察模式（/）把上傳的紀錄放回原版遊戲介面逐步播放；統計圖表（/stats）每次開啟時重抓資料。
+// 用法：node scripts/watch.js [plays.csv] [--open] [--stats]　不給檔名時讀 feedback/plays.url。只在本機 127.0.0.1 開放。
 const fs = require('fs'), path = require('path'), http = require('http'), cp = require('child_process');
 const { source, parseCsv, who } = require('./stats.js');
 const { replay } = require('./eerie-cultivation-replay.js');
+const { build } = require('./stats-html.js');
 const ROOT = path.join(__dirname, '..'), PORT = 8765;
 const file = process.argv.slice(2).find(a => !a.startsWith('--'));
 
@@ -34,18 +35,20 @@ const PAGE = `<!doctype html>
 <title>觀察模式</title>
 <style>
   :root { color-scheme:dark; }
+  .bar a { color:#c8903f; text-decoration:none; }
   * { box-sizing:border-box; }
   body { margin:0; height:100vh; display:flex; flex-direction:column; background:#101010; color:#efefef; font:13px/1.5 system-ui,"Microsoft JhengHei",sans-serif; }
   .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:6px 10px; background:#191919; border-bottom:1px solid #2c2c2c; }
   select, button { font:inherit; color:inherit; background:#222; border:1px solid #3a3a3a; border-radius:5px; padding:4px 9px; }
   button { cursor:pointer; } button:disabled { opacity:.4; cursor:default; }
   #range { flex:1; min-width:160px; }
-  #what { width:100%; color:#ffd58a; } #what span { color:#9c9c9c; }
+  #what { flex-basis:100%; color:#ffd58a; } #what span { color:#9c9c9c; }
   iframe { flex:1; width:100%; border:0; }
 </style>
 </head>
 <body>
 <div class="bar">
+  <a href="/stats">← 統計</a>
   <select id="who" aria-label="玩家"></select>
   <select id="game" aria-label="哪一局"></select>
   <button id="prev">◀ 上一步</button><button id="next">下一步 ▶</button><button id="play">自動播放</button>
@@ -126,6 +129,10 @@ const server = http.createServer(async (req, res) => {
   const url = decodeURIComponent(req.url.split('?')[0]);
   const send = (type, body) => { res.setHeader('content-type', type); res.setHeader('cache-control', 'no-store'); res.end(body); };
   if (url === '/') return send(TYPES['.html'], PAGE);
+  if (url === '/stats') {
+    try { return send(TYPES['.html'], (await build(file)).html); }
+    catch (e) { res.statusCode = 500; return send('text/plain; charset=utf-8', '讀不到資料：' + e.message); }
+  }
   if (url === '/data') {
     try { return send(TYPES['.json'], JSON.stringify(await games())); }
     catch (e) { return send(TYPES['.json'], JSON.stringify({ error: e.message })); }
@@ -135,9 +142,14 @@ const server = http.createServer(async (req, res) => {
   if (!target.startsWith(base) || !fs.existsSync(target) || !fs.statSync(target).isFile()) { res.statusCode = 404; return res.end(); }
   send(TYPES[path.extname(target)] || 'application/octet-stream', fs.readFileSync(target));
 });
-server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `觀察模式好像已經開著了：http://127.0.0.1:${PORT}/` : e.message); process.exit(1); });
+const url = `http://127.0.0.1:${PORT}/${process.argv.includes('--stats') ? 'stats' : ''}`;
+const browse = () => { if (process.argv.includes('--open')) cp.exec(process.platform === 'win32' ? `start "" "${url}"` : `open "${url}"`); };
+server.on('error', e => {
+  // 已經有一個開著：直接打開網頁就好
+  if (e.code === 'EADDRINUSE') { console.log(`已經開著了：${url}`); return browse(); }
+  console.error(e.message); process.exit(1);
+});
 server.listen(PORT, '127.0.0.1', () => {
-  const url = `http://127.0.0.1:${PORT}/`;
-  console.log(`觀察模式：${url}　（關掉這個視窗就結束）`);
-  if (process.argv.includes('--open')) cp.exec(process.platform === 'win32' ? `start "" "${url}"` : `open "${url}"`);
+  console.log(`本機工具：${url}　（關掉這個視窗就結束）`);
+  browse();
 });

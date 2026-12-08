@@ -1,5 +1,5 @@
-// 把遊玩數據畫成圖表網頁。用法：node scripts/stats-html.js [plays.csv]　不給檔名時讀 feedback/plays.url
-// 輸出 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡只有彙總數字，不含玩家編號。
+// 把遊玩數據畫成圖表網頁。平常雙擊 scripts/stats.cmd，由本機伺服器（watch.js）每次開啟時重抓資料。
+// 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡只有彙總數字，不含玩家編號。
 const fs = require('fs'), path = require('path');
 const { load, picks, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
@@ -50,21 +50,24 @@ const PAGE = data => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>飧仚 遊玩數據</title>
 <style>
-  :root { color-scheme:light; --bg:#f3f2ef; --surface:#fff; --text:#191919; --muted:#666; --line:#e3e1dc; --track:#eeece8;
-    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; }
-  @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#101010; --surface:#191919; --text:#efefef; --muted:#9c9c9c; --line:#2c2c2c; --track:#242424;
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; } }
+  :root { color-scheme:dark; --bg:#070505; --surface:#110c0c; --text:#e2d6c0; --muted:#a8978a; --line:#2e1d1c; --track:#1d1312; --paper:#c9b687; --blood:#9c201a; --hot:#e0463a; --candle:#c8903f; --serif:"Noto Serif TC","PMingLiU","MingLiU",serif;
+    --s1:#c08a2e; --s2:#c63b2e; --s3:#3f9a78; --s4:#5b7fd0; --s5:#b85a9a; --s6:#8a9a3a; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.6 system-ui,"Microsoft JhengHei",sans-serif; }
+  body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%,#1d0a0a,#070505 60%) fixed; color:var(--text); font:14px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
   main { max-width:980px; margin:0 auto; padding:24px 16px 60px; }
-  h1 { font-size:22px; margin:0 0 4px; } h2 { font-size:15px; margin:0 0 4px; }
+  header { display:flex; gap:14px; align-items:baseline; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:8px; margin-bottom:8px; }
+  header a { margin-left:auto; color:var(--candle); text-decoration:none; border:1px solid var(--line); border-radius:3px; padding:4px 12px; font-size:13px; background:#170f0f; } header a:hover { border-color:var(--blood); }
+  h1 { font:900 28px var(--serif); letter-spacing:.25em; color:var(--paper); text-shadow:0 0 24px var(--blood); margin:0; }
+  h2 { font:700 15px var(--serif); letter-spacing:.2em; color:var(--paper); margin:0 0 4px; }
   .muted { color:var(--muted); font-size:12.5px; margin:0 0 10px; }
   .filters { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
-  .filters button { font:inherit; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
-  .filters button.on { color:var(--text); border-color:var(--s1); box-shadow:inset 0 -2px 0 var(--s1); }
-  section { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:12px; }
+  .filters button { font:inherit; color:var(--muted); background:#170f0f; border:1px solid var(--line); border-radius:3px; padding:5px 12px; cursor:pointer; }
+  .filters button:hover { border-color:var(--blood); }
+  .filters button.on { color:var(--text); border-color:var(--hot); box-shadow:0 0 12px #9c201a99, inset 0 0 10px #9c201a55; }
+  input { accent-color:var(--blood); }
+  section { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:16px 18px; margin-bottom:12px; }
   .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:12px; }
-  .tiles section { margin:0; } .tiles b { display:block; font-size:30px; line-height:1.3; } .tiles span { color:var(--muted); font-size:12.5px; }
+  .tiles section { margin:0; } .tiles b { display:block; font:900 30px/1.4 var(--serif); color:var(--paper); } .tiles span { color:var(--muted); font-size:12.5px; }
   .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:12px; } .two section { margin-bottom:12px; }
   .donut { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
   .legend { margin:0; padding:0; list-style:none; flex:1; min-width:170px; }
@@ -81,13 +84,13 @@ const PAGE = data => `<!doctype html>
   .never { color:var(--muted); font-size:12.5px; margin:10px 0 0; }
   details { margin-top:10px; } summary { cursor:pointer; color:var(--muted); font-size:12.5px; }
   table { width:100%; border-collapse:collapse; margin-top:6px; font-size:12.5px; } th, td { text-align:right; padding:3px 6px; border-bottom:1px solid var(--line); } th:first-child, td:first-child { text-align:left; }
-  #tip { position:fixed; pointer-events:none; background:var(--text); color:var(--surface); border-radius:6px; padding:5px 9px; font-size:12.5px; z-index:9; white-space:nowrap; }
+  #tip { position:fixed; pointer-events:none; background:#1b1010; color:var(--text); border:1px solid var(--blood); border-radius:3px; font-family:var(--serif); padding:5px 9px; font-size:12.5px; z-index:9; white-space:nowrap; }
   @media (max-width:760px) { .tiles { grid-template-columns:1fr 1fr; } .two { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>飧仚　遊玩數據</h1>
+  <header><h1>飧仚</h1><span class="muted" style="margin:0">遊玩數據</span><a href="/">觀察模式 →</a></header>
   <p class="muted" id="meta"></p>
   <div class="filters" id="filters"></div>
   <label class="muted"><input type="checkbox" id="noauthor"> 不含作者的局</label>
@@ -154,14 +157,19 @@ if (ALL.length) draw(biggest()); else $('view').textContent = '還沒有可用�
 </html>
 `;
 
-(async () => {
-  const text = await source(process.argv[2]);
-  if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
+// 抓資料並產生整頁
+async function build(file) {
+  const text = await source(file);
+  if (text === null) throw new Error('找不到資料來源：給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
   const { games, total } = load(text);
   // 作者：任何一局標過 self，或在 players.json 裡取名為「我」
   const authors = new Set(games.filter(g => g.self || who(g.player) === '我').map(g => g.player));
   const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
-  const out = path.join(ROOT, 'feedback', 'stats.html');
-  fs.writeFileSync(out, PAGE(data));
-  console.log(`已寫到 ${out}（${data.groups.length} 組、${games.length} 局）`);
+  return { html: PAGE(data), count: data.groups.length, used: games.length };
+}
+module.exports = { build };
+if (require.main === module) (async () => {
+  const { html, count, used } = await build(process.argv[2]), out = path.join(ROOT, 'feedback', 'stats.html');
+  fs.writeFileSync(out, html);
+  console.log(`已寫到 ${out}（${count} 組、${used} 局）`);
 })().catch(e => { console.error(e.message); process.exit(1); });
