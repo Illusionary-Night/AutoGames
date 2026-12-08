@@ -143,7 +143,7 @@
   .row { display:flex; gap:6px; } .row button { flex:1; }
   #log div { font-size:12px; border-top:1px solid var(--line); padding:3px 0; color:var(--muted); }
   #log b { color:var(--fg); }
-  #log div.pick { color:var(--fg); padding:6px 0; }
+  #log div.pick { color:var(--fg); padding:7px 0 9px; } #log .pick > b { display:block; font:700 14px var(--serif); letter-spacing:.12em; color:var(--paper); } #log .pick .what { font-size:12px; line-height:1.6; } #log .pick .result { padding-top:4px; } #log .pick .hits { font-size:12px; margin-bottom:4px; } #log .pick .delta { font-size:12px; }
   .overlay { position:fixed; inset:0; z-index:10; background:#030202ee; display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .7s; }
   .overlay[hidden] { display:none; }
   @keyframes fade { from { opacity:0; } }
@@ -205,7 +205,23 @@
   .poem p { margin:0; font-size:inherit; }
   .poem cite { display:block; font-style:normal; font-size:12px; letter-spacing:.25em; line-height:2.4; text-align:end; }
   .poem .lit { color:#ff5a48; text-shadow:0 0 12px #8f1a12; }
+  .overlay:has(.card.event) { background:radial-gradient(ellipse at 50% 35%,#150707ee,#030202f6 70%); }
+  .card.event { width:680px; max-width:100%; padding:22px 24px 18px; background:#120b0a; border:1px solid var(--line); border-radius:4px; box-shadow:0 18px 60px #000c; }
+  .card.event .kicker { margin:0; font-size:12.5px; letter-spacing:.4em; color:var(--candle); }
+  .card.event h3 { font-size:24px; margin:6px 0 8px; }
+  .card.event .tale { margin:0 auto; min-height:3.4em; max-width:31em; font-size:15px; line-height:1.7; display:flex; align-items:center; justify-content:center; }
+  .card.event .now { margin:8px 0 14px; padding-top:8px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); }
+  .picks { display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .picks button { width:306px; max-width:100%; height:236px; display:flex; flex-direction:column; align-items:stretch; padding:14px 16px; text-align:left; font-family:var(--serif); background:linear-gradient(170deg,#1c1010,#100a0a); overflow:auto; scrollbar-width:none; }
+  .picks button:hover, .picks button:focus-visible { border-color:var(--hot); box-shadow:0 0 18px #9c201a88, inset 0 0 14px #9c201a44; outline:none; }
+  .picks .name { display:block; text-align:center; font:900 19px/1.5 var(--serif); letter-spacing:.2em; color:var(--paper); padding-bottom:8px; margin-bottom:10px; border-bottom:1px solid var(--line); }
+  .what { display:block; font-size:14.5px; line-height:1.75; }
+  .result { display:block; margin-top:auto; padding-top:8px; }
+  .hits { display:block; font-size:13px; line-height:1.6; color:var(--candle); margin-bottom:6px; }
+  .sum { display:flex; gap:8px; } .delta { flex:1; text-align:center; font:700 13px system-ui,"Microsoft JhengHei",sans-serif; border:1px solid var(--line); border-radius:3px; padding:2px 0; background:#0c0707; }
+  .deadly { display:block; margin-top:6px; text-align:center; font-size:13px; color:#fff; background:#7e201b; border-radius:3px; padding:2px 0; }
   #look { margin-top:14px; font-size:13px; color:var(--candle); }
+  @media (max-width:700px) { .card.event { padding:16px 14px; } .picks button { width:100%; height:204px; padding:10px 14px; } .picks .name { padding-bottom:4px; margin-bottom:6px; } }
   #back2event { margin-top:4px; padding:4px 18px; border-color:var(--candle); color:var(--candle); font-weight:700; }
   .gate { order:-1; min-width:260px; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
   .gate button { font:700 22px var(--serif); letter-spacing:.3em; background:none; border:0; padding:8px 18px; position:relative; text-align:left; }
@@ -638,15 +654,17 @@ function reveal(list, after) {
   choices([['看著它', '', () => { hide(); if (list.length) reveal(list, after); else after(); }]]);
 }
 
-// 兩個選項的名稱與說明（含引擎算出來的實際結果）；抉擇視窗與看盤面時共用
+// 兩個選項的資料（含引擎算出來的實際結果）；抉擇視窗與看盤面時共用
 function eventChoices() {
   const e = E.EVENTS[g.event];
   return ['a', 'b'].map(k => {
-    const t = E.step(g, { type: 'event', pick: k }), l = t.last, hits = l.events.slice(1).map(x => x.text).filter(Boolean);
-    const num = `修為 ${signed(l.dp)}　人性 ${signed(l.dh)}`, deadly = t.over && !t.over.win;
-    return { k, name: e[k][0], text: e[k][1] + `<br><span class="small">→ ${hits.length ? hits.join('；') + '　' : ''}（合計：${num}）</span>` + (deadly ? '<br><b class="down">選了會當場化詭</b>' : '') };
+    const t = E.step(g, { type: 'event', pick: k }), l = t.last;
+    return { k, name: e[k][0], desc: e[k][1], hits: l.events.slice(1).map(x => x.text).filter(Boolean), dp: l.dp, dh: l.dh, deadly: !!(t.over && !t.over.win) };
   });
 }
+// 一個選項的內文：說明在上；實際會發生什麼、數值變化固定靠下
+const delta = (label, n) => `<span class="delta ${n > 0 ? 'up' : n < 0 ? 'down' : 'muted'}">${label} ${signed(n)}</span>`;
+const pickBody = c => `<span class="what">${c.desc}</span><span class="result">${c.hits.length ? `<span class="hits">${c.hits.join('<br>')}</span>` : ''}<span class="sum">${delta('修為', c.dp)}${delta('人性', c.dh)}</span>${c.deadly ? '<b class="deadly">選了會當場化詭</b>' : ''}</span>`;
 // 抉擇時收起視窗看盤面（按鈕或 Tab）；盤面此時只能看
 let peeking = false;
 function showEvent() {
@@ -654,17 +672,22 @@ function showEvent() {
   drawEvent(e);
 }
 function drawEvent(e) {
-  overlay(`<p class="small muted">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p>${e.text}</p><p class="small muted">修為 ${g.power}　人性 ${g.human}</p>`, 'event');
-  choices(eventChoices().map(c => [c.name, c.text, () => act({ type: 'event', pick: c.k })]));
-  const look = document.createElement('button'); look.type = 'button'; look.id = 'look'; look.textContent = '看盤面（Tab）';
-  look.onclick = () => { tick(); viewBoard(true); };
-  $('card').appendChild(look);
+  overlay(`<p class="kicker">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p class="tale">${e.text}</p><p class="now">目前　修為 ${g.power}　人性 ${g.human}</p><div class="picks"></div>
+    <button type="button" id="look">看盤面（Tab）</button>`, 'event');
+  const box = $('card').querySelector('.picks');
+  eventChoices().forEach(c => {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = `<span class="name">${c.name}</span>${pickBody(c)}`;
+    b.onclick = () => { audio(); tick(); act({ type: 'event', pick: c.k }); };
+    box.appendChild(b);
+  });
+  $('look').onclick = () => { tick(); viewBoard(true); };
 }
 function viewBoard(on) {
   peeking = on; hover = null;
   if (on) { hide(); render(); } else { drawEvent(E.EVENTS[g.event]); }
 }
-const eventDetail = () => eventChoices().map(c => `<div class="pick"><b>${c.name}</b><br>${c.text}</div>`).join('');
+const eventDetail = () => eventChoices().map(c => `<div class="pick"><b>${c.name}</b>${pickBody(c)}</div>`).join('');
 
 function ending() {
   const t = L.ENDINGS[g.over.why];
