@@ -55,6 +55,27 @@ function load(text, now = Date.now()) {
   return { games, skipped, total: rows.length };
 }
 
+// 詭物：以「某一局某一月有提供」為一次機會。回傳每種詭物的提供／被選次數，與出現過各種合成的局數
+function picks(list) {
+  const item = {}, fused = {};
+  for (const g of list) {
+    const months = new Map();
+    g.s.history.forEach(h => {
+      if (h.action.type === 'event') return;
+      const m = months.get(h.month) || { offers: h.offers, picked: new Set() };
+      if (h.action.type === 'eat' || h.action.type === 'gorge') m.picked.add(h.offers[h.action.offer]);
+      months.set(h.month, m);
+    });
+    months.forEach(m => m.offers.forEach(id => {
+      const x = item[id] || (item[id] = { offered: 0, picked: 0, yes: [0, 0], no: [0, 0] });
+      const hit = m.picked.has(id); x.offered++; if (hit) x.picked++;
+      if (g.over) { const side = hit ? x.yes : x.no; side[1]++; if (g.win) side[0]++; }
+    }));
+    new Set(g.steps.flatMap(x => x.s.last.events.filter(e => e.fused).map(e => e.fused))).forEach(id => { fused[id] = (fused[id] || 0) + 1; });
+  }
+  return { item, fused };
+}
+
 function report({ games, skipped, total }) {
   const out = [`# 遊玩數據`, '', `共 ${total} 列，納入 ${games.length} 局。排除：${Object.entries(skipped).map(([k, n]) => `${k} ${n}`).join('、')}。`];
   const keys = [...new Set(games.map(g => `${g.version} ${g.mode}`))].sort();
@@ -67,24 +88,8 @@ function report({ games, skipped, total }) {
     out.push(`- 結束月份（敗局）：${tally(done.filter(g => !g.win).map(g => `第${g.month}月`))}`);
     out.push(`- 放棄時的月份：${tally(list.filter(g => !g.over).map(g => `第${g.month}月`))}`);
 
-    // 詭物：以「某一局某一月有提供」為一次機會
     const E = require(`../games/eerie-cultivation/v${version}/engine.js`);
-    const item = {}, fused = {};
-    for (const g of list) {
-      const months = new Map();
-      g.s.history.forEach(h => {
-        if (h.action.type === 'event') return;
-        const m = months.get(h.month) || { offers: h.offers, picked: new Set() };
-        if (h.action.type === 'eat' || h.action.type === 'gorge') m.picked.add(h.offers[h.action.offer]);
-        months.set(h.month, m);
-      });
-      months.forEach(m => m.offers.forEach(id => {
-        const x = item[id] || (item[id] = { offered: 0, picked: 0, yes: [0, 0], no: [0, 0] });
-        const hit = m.picked.has(id); x.offered++; if (hit) x.picked++;
-        if (g.over) { const side = hit ? x.yes : x.no; side[1]++; if (g.win) side[0]++; }
-      }));
-      new Set(g.steps.flatMap(x => x.s.last.events.filter(e => e.fused).map(e => e.fused))).forEach(id => { fused[id] = (fused[id] || 0) + 1; });
-    }
+    const { item, fused } = picks(list);
     out.push('', '| 詭物 | 提供次數 | 被選比例 | 選了之後通關 | 沒選通關 |', '|---|---|---|---|---|');
     Object.entries(item).sort((a, b) => a[1].picked / a[1].offered - b[1].picked / b[1].offered).forEach(([id, x]) => {
       const w = ([k, n]) => (n ? `${pct(k / n)}（${n}）` : '—');
@@ -98,12 +103,19 @@ function report({ games, skipped, total }) {
   return out.join('\n');
 }
 
-module.exports = { load, report };
-if (require.main === module) (async () => {
+// CSV 來源：指定的檔案，或 feedback/plays.url
+async function source(file) {
   const urlFile = path.join(__dirname, '..', 'feedback', 'plays.url');
-  let text;
-  if (process.argv[2]) text = fs.readFileSync(process.argv[2], 'utf8');
-  else if (fs.existsSync(urlFile)) { const res = await fetch(fs.readFileSync(urlFile, 'utf8').trim()); if (!res.ok) throw new Error(`下載失敗：HTTP ${res.status}`); text = await res.text(); }
-  else { console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url'); return; }
+  if (file) return fs.readFileSync(file, 'utf8');
+  if (!fs.existsSync(urlFile)) return null;
+  const res = await fetch(fs.readFileSync(urlFile, 'utf8').trim());
+  if (!res.ok) throw new Error(`下載失敗：HTTP ${res.status}`);
+  return res.text();
+}
+
+module.exports = { load, report, picks, wilson, source };
+if (require.main === module) (async () => {
+  const text = await source(process.argv[2]);
+  if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
   console.log(report(load(text)));
 })().catch(e => { console.error(e.message); process.exit(1); });

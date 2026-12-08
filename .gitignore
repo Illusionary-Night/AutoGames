@@ -3,3 +3,4 @@ feedback/*.csv
 feedback/source.url
 *.zip
 feedback/plays.url
+feedback/stats.html

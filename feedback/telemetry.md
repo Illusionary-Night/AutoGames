@@ -10,6 +10,10 @@
 - 存原始紀錄（種子＋每一步）。每個月提供了哪三樣、玩家選了哪樣，都能重播算出，不必另外存。
 - 匿名編號 `playerId` 與第幾局 `playerGame`；作者自己的局標 `self`。不收任何個人資料。
 
+## 圖表
+
+`node scripts/stats-html.js` 產生 `feedback/stats.html`（本機網頁，不推到 GitHub）：通關率與誤差範圍、結果組成、敗在第幾月、各詭物被選比例、合成出現局數。規則相同的版本會合併成一組。
+
 ## 讀取數據
 
 試算表「檔案 → 共用 → 發佈到網路」，只選 `plays` 分頁、格式 CSV，把網址存到本機 `feedback/plays.url`（不上傳）。或下載 CSV 後 `node scripts/stats.js 檔名.csv`。
