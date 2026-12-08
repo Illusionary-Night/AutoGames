@@ -28,6 +28,9 @@
   header button, summary { font-size:13px; }
   .badge { font:12px var(--serif); letter-spacing:.2em; color:var(--candle); border:1px solid #5a4116; border-radius:2px; padding:1px 4px 1px 8px; }
   .badge:empty { display:none; }
+  /* 畫面文字不給框選（手機長按也不跳選單）；匯出匯入框與可回報的代號例外 */
+  body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .xfer, .pid, .settings .info { -webkit-user-select:text; user-select:text; }
   .xfer { width:100%; height:130px; box-sizing:border-box; resize:vertical; background:#0c0808; color:var(--paper, #d9ceb5); border:1px solid var(--line); border-radius:3px; padding:8px; font:12px/1.5 monospace; word-break:break-all; user-select:text; }
   .settings { width:100%; margin:6px 0 0; text-align:left; } .settings .item small { display:block; letter-spacing:0; color:var(--muted); font-size:12px; } .settings .item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line); } .settings .item > span:first-child { letter-spacing:.2em; } .settings .ctl { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; } .settings .item[hidden] { display:none; } .settings a.feedback { text-decoration:none; } .settings .pid { font:700 17px ui-monospace,Consolas,monospace; letter-spacing:.18em; color:var(--paper); user-select:all; margin-right:4px; } .settings .info { margin:12px 2px; }
   #setbtn.ready, .gate button.ready { color:var(--hot); } #setbtn.ready { border-color:var(--hot); font-weight:700; }
