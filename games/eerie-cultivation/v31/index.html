@@ -28,7 +28,7 @@
   header button, summary { font-size:13px; }
   .badge { font:12px var(--serif); letter-spacing:.2em; color:var(--candle); border:1px solid #5a4116; border-radius:2px; padding:1px 4px 1px 8px; }
   .badge:empty { display:none; }
-  .settings { width:100%; max-width:460px; margin:6px auto 0; text-align:left; } .settings .item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line); } .settings .item > span:first-child { letter-spacing:.2em; } .settings .ctl { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; } .settings .item[hidden] { display:none; } .settings a.feedback { text-decoration:none; } .settings .info { margin:12px 2px; }
+  .settings { width:100%; margin:6px 0 0; text-align:left; } .settings .item small { display:block; letter-spacing:0; color:var(--muted); font-size:12px; } .settings .item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line); } .settings .item > span:first-child { letter-spacing:.2em; } .settings .ctl { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; } .settings .item[hidden] { display:none; } .settings a.feedback { text-decoration:none; } .settings .info { margin:12px 2px; }
   #setbtn.ready, .gate button.ready { color:var(--hot); } #setbtn.ready { border-color:var(--hot); font-weight:700; }
   main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
   .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
@@ -392,7 +392,7 @@ function showScene(x, after) {
 function scenes(list, after) { if (!list.length) return after(); showScene(list[0], () => scenes(list.slice(1), after)); }
 
 // 回饋表單用的遊戲代號：尾碼 T 引導局、S 淺修、D 深修
-const gameCode = () => 'EC-31' + (!g ? '' : g.tutorial ? 'T' : g.deep ? 'D' : 'S');
+const gameCode = (of = g) => 'EC-31' + (!of ? '' : of.tutorial ? 'T' : of.deep ? 'D' : 'S');
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform';
 const copyCode = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('hint').textContent = `已複製遊戲代號 ${gameCode()}`; }, () => {});
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
@@ -699,20 +699,20 @@ function onVersions() {
 }
 // back 有值代表從標題頁進來
 function showSettings(back = null) {
-  const again = () => showSettings(back), has = !!(g && g.history.length);
+  const again = () => showSettings(back), game = g || store.get(SAVE), has = !!(game && game.history && game.history.length);
   overlay(`<h3>設置</h3><div class="settings">
     <div class="item"><span>聲音</span><span class="ctl"><button type="button" id="sound">${SOUND_NAME[soundMode]}</button></span></div>
     <div class="item" id="setver"><span>版本</span><span class="ctl"><button type="button" id="verbtn">${newer() ? `有新版 v${newer()}` : '版本與更新'}</button></span></div>
     <div class="item"><span>紀錄上傳</span><span class="ctl"><button type="button" id="upload">${TM.enabled() ? '開' : '關'}</button></span></div>
-    <div class="item"><span>遊玩紀錄</span><span class="ctl"><button type="button" id="copy" ${has ? '' : 'disabled'}>${has ? '複製遊玩紀錄' : '還沒有紀錄'}</button></span></div>
+    <div class="item"><span>遊玩紀錄<small>${has ? `第 ${game.month} 月${game.over ? '（已結束）' : ''}這一局的每一步，回報問題時貼給作者` : '開始一局後，可複製每一步的文字'}</small></span><span class="ctl"><button type="button" id="copy" ${has ? '' : 'disabled'}>${has ? '複製遊玩紀錄' : '還沒有紀錄'}</button></span></div>
     <div class="item"><span>回饋</span><span class="ctl"><a class="feedback" id="feedback" href="${FORM}" target="_blank" rel="noopener">給回饋（複製代號）</a></span></div>
-    <p class="small muted info">代號 <span id="code">${gameCode()}</span>${g ? `　種子 <span id="seed">${g.seed}</span>` : ''}</p>
+    <p class="small muted info">代號 <span id="code">${gameCode(has ? game : null)}</span>${has ? `　種子 <span id="seed">${game.seed}</span>` : ''}</p>
   </div>`, 'book');
   onVersions();
   $('sound').onclick = () => { soundMode = (soundMode + 2) % 3; store.set('eerie-cultivation-sound', soundMode); audio(); applyMode(); if (soundMode) tick(); again(); };
   $('upload').onclick = () => { TM.setEnabled(!TM.enabled()); again(); };
-  $('copy').onclick = () => navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; }, () => { $('copy').textContent = '無法複製'; });
-  $('feedback').onclick = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('feedback').textContent = `已複製代號 ${gameCode()}`; }, () => {});
+  $('copy').onclick = () => navigator.clipboard?.writeText(record(game)).then(() => { $('copy').textContent = '已複製'; }, () => { $('copy').textContent = '無法複製'; });
+  $('feedback').onclick = () => { const code = gameCode(has ? game : null); navigator.clipboard?.writeText(code).then(() => { $('feedback').textContent = `已複製代號 ${code}`; }, () => {}); };
   $('verbtn').onclick = () => window.VERSIONS.show(again);
   choices([[back ? '回山門' : '回到遊戲', '', () => { if (back) return back(); hide(); if (g && !busy) next(); }]]);
 }
@@ -1083,7 +1083,8 @@ function upload() {
     month: g.month, steps: g.history.length, power: g.power, human: g.human, need: g.need[E.nextTrial(g.month, g.trials) ?? g.month], record: record().split('\n').map(l => l.split('｜')[0]).join('\n') });
 }
 
-function record() {
+function record(of = g) {
+  const g = of;
   const head = `飧仚 EC-31　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
