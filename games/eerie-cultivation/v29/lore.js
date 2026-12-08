@@ -286,6 +286,18 @@
     '山門外又站著一個小姑娘，抱著一袋米，說要找娘。',
   ];
 
-  const api = { RAVE, RED, MAD, WARP, HIDDEN, CLUES, LONG, FINAL, ORGANS, HINTS, AFTER, SCENES, MONTHLY, TALES, ENDINGS, STORY };
+  // 失守版身世裡標紅的詞（順序對應 WARP 的每一段）
+  const EERIE = {
+    m0: [['一袋你'], ['自己的指頭'], ['她的頭一直朝著你']],
+    m1: [['骨頭', '一張嘴', '牙齒'], [], ['指骨']],
+    m2: [['九根手指', '梳到了骨頭'], ['娘的嘴', '吃完'], ['三雙', '都是你的']],
+    m3: [['笑著告訴你：師父'], [], ['好下嚥', '好收割'], ['張著嘴'], ['你也很喜歡看莊稼長高']],
+    m4: [['熬了很久，湯很濃'], [], ['把那張臉戴在自己頭上'], ['臉就掉下來了'], ['撿了起來']],
+    m5: [['把哭聲吃掉了'], ['笑瞇瞇的你'], ['看了鍋很久'], ['要不要吃她']],
+    m6: [['有一個娘'], ['她身上的灰很厚'], ['把你吞回去'], ['腳印都朝著你的肚子'], ['它也把你握得很緊']],
+    m7: [['並排貼著'], ['大小剛好'], ['兩個都是你的'], ['大概']],
+  };
+
+  const api = { EERIE, RAVE, RED, MAD, WARP, HIDDEN, CLUES, LONG, FINAL, ORGANS, HINTS, AFTER, SCENES, MONTHLY, TALES, ENDINGS, STORY };
   if (typeof module !== 'undefined') module.exports = api; else root.LORE = api;
 })(this);

@@ -293,7 +293,7 @@
 <script src="engine.js?v=650911b3"></script>
 <script src="telemetry.js?v=13c8156c"></script>
 <script src="audio.js?v=f7f6decf"></script>
-<script src="lore.js?v=6fef47ff"></script>
+<script src="lore.js?v=881ec82f"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v29', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -711,20 +711,10 @@ function progress() { const c = Object.values(counts()); return `${c.reduce((s, 
 const entry = (open, mark, title, body, extra = '') => `<div class="entry${open ? '' : ' locked'}${extra}"><div class="mark">${open ? mark : '？'}</div><div><h4>${title}</h4>${body}</div></div>`;
 // 失守中：敘事開始不可靠（規則說明、預覽、數值與警告一律照常）
 const raving = () => !!g && !g.over && g.human <= E.LOST;
-// 把和原文不同的字標紅，讓人看得出哪裡被改過
-function warped(plain, text) {
-  const n = plain.length, m = text.length, d = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-  for (let a = n - 1; a >= 0; a--) for (let b = m - 1; b >= 0; b--) d[a][b] = plain[a] === text[b] ? d[a + 1][b + 1] + 1 : Math.max(d[a + 1][b], d[a][b + 1]);
-  const kept = new Array(m).fill(false);
-  for (let a = 0, b = 0; a < n && b < m;) { if (plain[a] === text[b]) { kept[b] = true; a++; b++; } else if (d[a + 1][b] >= d[a][b + 1]) a++; else b++; }
-  // 夾在改字中間的零星一個字一起算，避免紅黑交錯
-  for (let b = 1; b < m - 1; b++) if (kept[b] && !kept[b - 1] && !kept[b + 1] && !/[，。：「」？！]/.test(text[b])) kept[b] = false;
-  let out = '', open = false;
-  Array.from(text).forEach((c, b) => { if (!kept[b] !== open) { out += open ? '</span>' : '<span class="warp">'; open = !open; } out += c; });
-  return out + (open ? '</span>' : '');
-}
+// 失守版身世：只把詭異的詞標紅
+const eerie = (text, words) => words.reduce((s, w) => s.replace(w, `<span class="warp">${w}</span>`), text);
 const PAGES = {
-  story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? (raving() ? L.WARP[id].map((p, k) => `<p>${warped(plain[k], p)}</p>`) : plain.map(p => `<p${red(p)}>${p}</p>`)).join('') : `<small>線索：${how}</small>`); }).join('')],
+  story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? (raving() ? L.WARP[id].map((p, k) => `<p>${eerie(p, L.EERIE[id][k])}</p>`) : plain.map(p => `<p${red(p)}>${p}</p>`)).join('') : `<small>線索：${how}</small>`); }).join('')],
   tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p${red(p)}>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
   organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
   fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused || E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
