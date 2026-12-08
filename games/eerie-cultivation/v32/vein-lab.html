@@ -23,11 +23,11 @@
 <script>
 // .vein 靜線、.vein.live 流動線；未開闢的 .vein.far 一律沿用原本的淡度
 const SETS = [
-  ['現在', '目前的樣子，當作對照。', ''],
-  ['甲　提亮', '同樣的暗紅，亮一階。改動最小。', '.vein{stroke:#5c2a27} .vein.live{stroke:#a12a22}'],
-  ['乙　骨色', '靜線改成淡骨白的細線，和紅色的流動線分得最開。', '.vein{stroke:#6e5a4c;stroke-width:2.5} .vein.live{stroke:#9c241d}'],
+  ['原本', '改之前的樣子，當作對照。', '.vein{stroke:#241211} .vein.live{stroke:#7e201b} #veins{filter:none}'],
+  ['甲　提亮', '同樣的暗紅，亮一階。改動最小。', '.vein{stroke:#5c2a27} .vein.live{stroke:#a12a22} #veins{filter:none}'],
+  ['乙　骨色', '靜線改成淡骨白的細線，和紅色的流動線分得最開。', '.vein{stroke:#6e5a4c;stroke-width:2.5} .vein.live{stroke:#9c241d} #veins{filter:none}'],
   ['丙　微光', '暗紅提亮一點，加一圈血色光暈。', '.vein{stroke:#552421} .vein.live{stroke:#a3291f} #veins{filter:drop-shadow(0 0 3px #c0392bcc)}'],
-  ['丁　加粗', '顏色只微調，靠線寬讓它看得見。', '.vein{stroke:#45201e;stroke-width:6} .vein.live{stroke:#8f231d;stroke-width:7}'],
+  ['丁　加粗', '顏色只微調，靠線寬讓它看得見。', '.vein{stroke:#45201e;stroke-width:6} .vein.live{stroke:#8f231d;stroke-width:7} #veins{filter:none}'],
 ];
 const BOARD = `
   header, main > .col:not(#stage), #coachbox, #say, .whisper { display:none !important; }
