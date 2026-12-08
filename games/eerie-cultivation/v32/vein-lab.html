@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>血管線配色比較</title>
+<style>
+  :root { color-scheme:dark; }
+  body { margin:0; padding:18px; background:#070505; color:#e2d6c0; font:14px/1.7 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  h1 { font-size:20px; margin:0 0 4px; } p { margin:2px 0; color:#a8978a; }
+  .grid { display:flex; flex-wrap:wrap; gap:14px; margin-top:14px; }
+  figure { margin:0; width:440px; max-width:100%; border:1px solid #2e1d1c; border-radius:4px; overflow:hidden; background:#0b0707; }
+  iframe { display:block; width:100%; height:430px; border:0; pointer-events:none; }
+  figcaption { padding:8px 12px; border-top:1px solid #2e1d1c; } figcaption b { color:#c9b687; font-size:16px; margin-right:8px; } figcaption span { color:#a8978a; font-size:13px; }
+  label { cursor:pointer; margin-right:16px; }
+</style>
+</head>
+<body>
+<h1>丹田血管線：五種配色</h1>
+<p>同一個局面。調的是兩種線：空球之間的靜線、兩端都有詭物的流動線。還沒開闢處的線刻意維持很淡，免得看起來像走得通。纏在一起的綠線與長舌的紅線沒有改。</p>
+<p><label><input type="checkbox" id="lost"> 看失守時的紅底</label></p>
+<div class="grid" id="grid"></div>
+<script>
+// .vein 靜線、.vein.live 流動線；未開闢的 .vein.far 一律沿用原本的淡度
+const SETS = [
+  ['現在', '目前的樣子，當作對照。', ''],
+  ['甲　提亮', '同樣的暗紅，亮一階。改動最小。', '.vein{stroke:#5c2a27} .vein.live{stroke:#a12a22}'],
+  ['乙　骨色', '靜線改成淡骨白的細線，和紅色的流動線分得最開。', '.vein{stroke:#6e5a4c;stroke-width:2.5} .vein.live{stroke:#9c241d}'],
+  ['丙　微光', '暗紅提亮一點，加一圈血色光暈。', '.vein{stroke:#552421} .vein.live{stroke:#a3291f} #veins{filter:drop-shadow(0 0 3px #c0392bcc)}'],
+  ['丁　加粗', '顏色只微調，靠線寬讓它看得見。', '.vein{stroke:#45201e;stroke-width:6} .vein.live{stroke:#8f231d;stroke-width:7}'],
+];
+const BOARD = `
+  header, main > .col:not(#stage), #coachbox, #say, .whisper { display:none !important; }
+  .app { height:100vh !important; padding:0 !important; } main { display:block !important; }
+  #stage { height:100vh !important; } #boardwrap { height:100vh !important; flex:none !important; }
+  #body { width:min(92vw, 92vh) !important; }
+`;
+const frames = SETS.map(([name, note, css]) => {
+  const fig = document.createElement('figure');
+  fig.innerHTML = `<iframe title="${name}"></iframe><figcaption><b>${name}</b><span>${note}</span></figcaption>`;
+  document.getElementById('grid').appendChild(fig);
+  const frame = fig.querySelector('iframe');
+  frame.onload = () => draw(frame, css);
+  frame.src = 'index.html';
+  return frame;
+});
+// 只用引擎推出局面再畫出來：不呼叫 start／act，所以不會上傳紀錄，也不動存檔
+function draw(frame, css) {
+  const w = frame.contentWindow, style = w.document.createElement('style');
+  style.textContent = BOARD + css;
+  w.document.head.appendChild(style);
+  w.eval(`(() => {
+    soundMode = 0;
+    let s = E.create(77, false, false);
+    for (let n = 0; n < 7 && !s.over; n++) {
+      let a;
+      if (s.event) a = { type: 'event', pick: 'b' };
+      else { const free = s.cells.map((o, i) => (o ? -1 : i)).filter(i => i >= 0); a = n % 3 === 2 ? { type: 'rest' } : { type: 'eat', offer: n % 3, cell: free[0] }; if (!E.legal(s, a)) a = { type: 'rest' }; }
+      s = E.step(s, a);
+    }
+    g = s; sel = mode = hover = null; hide(); render();
+  })()`);
+}
+document.getElementById('lost').onchange = e => frames.forEach(f => f.contentDocument.body.classList.toggle('lost', e.target.checked));
+</script>
+</body>
+</html>
