@@ -210,9 +210,6 @@
   .poem p { margin:0; font-size:inherit; }
   .poem cite { display:block; font-style:normal; font-size:12px; letter-spacing:.25em; line-height:2.4; text-align:end; }
   .poem .lit { color:#ff5a48; text-shadow:0 0 12px #8f1a12; }
-  .release h4 { margin:14px 0 4px; } .release h4 small { margin-left:10px; font-weight:400; color:var(--muted); } .release ul { margin:0; padding-left:1.3em; }
-  .switch { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; } .auto { display:block; margin:4px 0; }
-  .card.home .foot button#versions { margin-left:10px; } .card.home .foot button#versions.ready { color:var(--hot); font-weight:700; }
   .gate { order:-1; min-width:260px; display:flex; flex-direction:column; align-items:flex-start; gap:4px; }
   .gate button { font:700 22px var(--serif); letter-spacing:.3em; background:none; border:0; padding:8px 18px; position:relative; text-align:left; }
   .gate button small { font:12px system-ui,"Microsoft JhengHei",sans-serif; letter-spacing:.05em; color:var(--muted); margin-left:6px; opacity:0; transition:opacity .2s; }
@@ -700,53 +697,9 @@ function title() {
   const note = document.createElement('div'); note.className = 'foot';
   const draw = () => {
     note.innerHTML = `遊玩紀錄（種子、每一步、結果）會匿名上傳到作者的試算表，用來調整平衡，不含姓名等個人資料。<button id="upload" type="button">紀錄上傳：${TM.enabled() ? '開' : '關'}</button>`;
-    note.querySelector('button').onclick = ev => { ev.stopPropagation(); TM.setEnabled(!TM.enabled()); draw(); versionLink(); };
+    note.querySelector('button').onclick = ev => { ev.stopPropagation(); TM.setEnabled(!TM.enabled()); draw(); };
   };
   draw(); $('card').appendChild(note);
-  versionLink();
-}
-
-/* ── 版本與更新：清單在上一層的 versions.json，date 空著的版本還沒發佈 ── */
-const MINE = +SAVE.split('-v')[1], VERSION = 'eerie-cultivation-version', NEWS = 'eerie-cultivation-news';
-let versions = null;
-const published = () => versions.filter(x => x.date), latest = () => published()[0].v;
-const onTitle = () => !$('overlay').hidden && !!$('card').querySelector('.cover');
-const goto = n => { store.set(VERSION, n === latest() ? { auto: true } : { auto: false, pin: n }); location.href = `../v${n}/index.html`; };
-function versionLink() {
-  if (!versions || !onTitle() || $('versions')) return;
-  const b = document.createElement('button'); b.id = 'versions'; b.type = 'button';
-  b.textContent = latest() > MINE ? `有新版 v${latest()}` : `版本與更新（v${MINE}）`;
-  b.classList.toggle('ready', latest() > MINE);
-  b.onclick = ev => { ev.stopPropagation(); showVersions(); };
-  $('card').querySelector('.foot').appendChild(b);
-}
-const notes = x => `<div class="release"><h4>v${x.v}${x.v === MINE ? '（這一版）' : ''}<small>${x.date || '尚未發佈'}</small></h4><ul>${x.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
-function showVersions() {
-  const pref = store.get(VERSION) || { auto: true }, open = published().slice(0, 3).map(x => x.v);
-  const shown = versions.filter(x => x.date || x.v === MINE);
-  overlay(`<h3>版本與更新</h3><label class="auto"><input type="checkbox" id="auto" ${pref.auto ? 'checked' : ''}> 從首頁進入時，自動跟上最新版</label>
-    <div class="switch">${open.filter(n => n !== MINE).map(n => `<button type="button" data-v="${n}">切到 v${n}${n === latest() ? '（最新）' : ''}</button>`).join('')}</div>
-    <p class="muted small" style="font-size:13px">各版本的進行中紀錄分開存放；異聞錄共用。舊版沒有這個畫面，要換回來請從首頁進入。</p>
-    <div class="pages">${shown.map(notes).join('')}</div>`, 'book');
-  $('auto').onchange = e => store.set(VERSION, e.target.checked ? { auto: true } : { auto: false, pin: MINE });
-  $('card').querySelectorAll('[data-v]').forEach(x => { x.onclick = () => goto(+x.dataset.v); });
-  choices([['回山門', '', title]]);
-}
-// 每個新版本只主動跳一次：自己這版的更新內容，或「有更新的版本」
-function announce() {
-  versionLink();
-  if (!onTitle() || window.self !== window.top) return;
-  const seen = store.get(NEWS) || 0, top = Math.max(latest(), MINE), mine = versions.find(x => x.v === MINE);
-  if (seen >= top) return;
-  store.set(NEWS, top);
-  if (!book.played.length) return;
-  if (latest() > MINE) {
-    overlay(`<h3>有新版 v${latest()}</h3><div class="pages">${notes(published()[0])}</div>`, 'book');
-    choices([['去新版', '', () => goto(latest())], ['留在這版', '', title]]);
-  } else if (mine) {
-    overlay(`<h3>這一版改了什麼</h3><div class="pages">${notes(mine)}</div>`, 'book');
-    choices([['知道了', '', title]]);
-  }
 }
 
 const eventKeys = () => Object.keys(E.EVENTS).flatMap(id => ['a', 'b'].map(k => [id, k]));
@@ -1146,7 +1099,7 @@ document.addEventListener('click', e => { if (!$('more').contains(e.target)) $('
 $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 
 title();
-fetch('../versions.json', { cache: 'no-cache' }).then(r => r.json()).then(list => { versions = list; announce(); }).catch(() => {});
 </script>
+<script src="../versions-ui.js?v=805ab665"></script>
 </body>
 </html>

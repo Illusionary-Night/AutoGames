@@ -40,7 +40,7 @@
     ['改回自動跟上最新版', url(latest), () => set(KEY, { auto: true })],
   ]);
   // 其他版本裡最新的一局未完紀錄（走過至少一步），只問一次
-  const left = list.map(x => x.v).concat(25, 26).filter(n => n < target).sort((a, b) => b - a).map(n => ({ n, s: get('eerie-cultivation-v' + n) }))
+  const left = open.filter(n => n < target).map(n => ({ n, s: get('eerie-cultivation-v' + n) }))
     .find(x => x.s && !x.s.over && x.s.history && x.s.history.length);
   const id = left && left.n + ':' + (left.s.gid || left.s.seed);
   if (left && get(SKIP) !== id) return ask('v' + left.n + ' 還有一局沒打完（第 ' + left.s.month + ' 月）。新版接不了舊版的進度。', [
