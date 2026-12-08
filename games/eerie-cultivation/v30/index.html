@@ -55,8 +55,11 @@
   #stage { align-items:center; overflow:hidden; }
   #coach { flex:none; min-height:52px; font-size:15px; width:100%; max-width:620px; min-height:46px; border-left:3px solid var(--candle); background:#191108; padding:6px 12px; font-family:var(--serif); }
   #coach:empty { visibility:hidden; }
-  #coachbox { flex:none; width:100%; max-width:760px; height:clamp(78px,14vh,106px); display:flex; align-items:flex-start; justify-content:center; }
-  #coachbox #coach { max-width:100%; min-height:0; max-height:100%; overflow:auto; scrollbar-width:thin; line-height:1.55; }
+  #coachbox { flex:none; width:100%; max-width:760px; height:92px; display:flex; justify-content:center; }
+  #coachbox #coach { width:100%; max-width:100%; height:100%; min-height:0; overflow:auto; scrollbar-width:none; line-height:1.65; display:flex; flex-direction:column; justify-content:safe center; }
+  #coach .raving { margin:0; }
+  #coach .more { font:12px system-ui,"Microsoft JhengHei",sans-serif; color:var(--candle); background:none; border:1px solid #5a4116; padding:0 7px; margin-left:8px; vertical-align:1px; }
+  @media (min-width:901px) and (max-width:1150px) { #coachbox { height:114px; } }
   @media (max-width:900px) { #coachbox { height:auto; } }
   #coach.mad { border-color:#7a2430; border-left-color:var(--hot); color:#f3c9c2; }
   #coach .raving { display:block; color:#ff9d8f; font-style:italic; }
@@ -448,7 +451,7 @@ function tieCount(id) {
 let peek = null;
 function offerDetail() {
   const k = peek ?? sel;
-  if (k === null || !g || g.over) return '';
+  if (k === null || !g || g.over) return g && !g.over && g.ruleMonth === g.month ? reapRule() : '';
   const id = E.offers(g)[k], o = E.ORGANS[id];
   return `<b>${o.name}</b><br>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支只是普通的舊簪。</span><br>' : ''}${o.text}<span class="ties">${ties(id)}</span>`;
 }
@@ -527,36 +530,37 @@ const guideStep = () => (g && g.tutorial && !g.over && !g.event ? { 1: { offer: 
 // 引導局：前兩步固定；之後先講眼前的危險，沒有危險才講這個月的新東西
 const badBond = () => E.pairs(g.cells).some(([, , result]) => E.BLIGHTS.includes(result));
 const LESSON = {
-  3: '它們纏住了，這次運轉後會長成別的。左下的<b>人性</b>歸零就化詭。<b>娘的髮簪</b>放在周圍空曠處，能幫你記住自己是誰。',
-  4: '遇到<b>異事</b>要先選一邊。選完照舊做一件事：吞食、<b>靜坐</b>（人性 +2）或剜除。',
-  5: '左上角寫著下一次<b>天劫</b>要什麼，下個月結束時要達標。餓急了可以<b>狂吞</b>，同一個月多吞一口。丹田也開出了新的球。',
-  6: '今夜雷劫。把滑鼠停在空格上，能看出這一步之後修為夠不夠。',
-  7: '你撐過來了。<b>異聞錄</b>記著你認得的糾纏；認得的配方，放下前就會告訴你結果。',
-  8: '道行開始啃人性了（月份格紅底線）。不想讓某件東西發作或纏上，可以<b>靜坐哄睡</b>它一個月，或<b>剜除</b>。',
-  9: '丹田又開了幾處。相連的球才算鄰居，放之前先看血管通到哪裡。',
-  10: '下一劫可能不只看修為。左上角打 ✗ 的項目，要在第 12 月結束前補上。',
-  11: '有些東西纏在一起會變成<b>孽物</b>。看到不祥的徵兆，趁還沒長成，拆開它們。',
-  13: '師父快要收成了。他會摘走瞄準那顆球上的東西，可以故意放一件不要的在那裡。',
-  14: '他吞到心魔、屍丹或孽物會受傷，最後一劫的門檻跟著降低。',
-  15: '那附近如果什麼都沒有，他會扯走你的人性。收成前記得留一件給他。',
-  18: '最後一劫。撐過去，而且還像個人，就能看到不一樣的結局。',
+  3: '它們纏住了。<b>人性</b>歸零就化詭；<b>髮簪</b>放空曠處能回人性。',
+  4: '<b>異事</b>先選一邊，再照舊吞食、<b>靜坐</b>（人性 +2）或剜除。',
+  5: '左上角寫著下一劫要什麼。想多吞一口，就按<b>狂吞</b>。',
+  6: '停在空格上，能看出這一步之後修為夠不夠。',
+  7: '撐過來了。<b>異聞錄</b>記著認得的配方，放下前會告訴你結果。',
+  8: '道行開始啃人性。不想讓某件發作，可以<b>哄睡</b>或<b>剜除</b>。',
+  9: '丹田又開了幾處。血管相連的球才算鄰居。',
+  10: '左上角打 ✗ 的項目，要在第 12 月結束前補上。',
+  11: '有些組合會長成<b>孽物</b>。看到不祥徵兆就趁早拆開。',
+  13: '可以故意在瞄準的球上放一件不要的東西。',
+  14: '他吞到心魔、屍丹或孽物會受傷，末劫門檻降低。',
+  15: '收成前，瞄準處附近記得留一件給他。',
+  18: '最後一劫。撐過去還像個人，結局會不一樣。',
 };
 function coachText() {
   if (!g || !g.tutorial || g.over) return '';
-  if (g.month === 1) return '師父：「徒兒，張嘴。」　點右邊發亮的<b>鬼眼</b>，再點發亮的那一格。鬼眼喜歡周圍空著。';
-  if (g.month === 2) return '師父：「一個太寂寞了。」　把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。';
+  if (g.month === 1) return '點發亮的<b>鬼眼</b>，再點發亮的格子。它喜歡周圍空著。';
+  if (g.month === 2) return '把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。';
   // 每種警告只在第一次遇到的那個月講，之後靠按鈕發亮提醒；不蓋掉當月的課
   const warnings = [
-    ['bond', badBond(), '有兩件東西正纏成不好的東西。<b>剜除</b>或<b>靜坐哄睡</b>其中一件，就能拆開。'],
-    ['lost', g.human <= E.LOST, '你<b>失守</b>了：修為多兩成，但最能幹的那件會亂爬。<b>靜坐</b>把人性拉回來。'],
-    ['low', g.human > E.LOST && g.human <= 5, '人性不多了。<b>靜坐</b>可以回 2 點；歸零就沒有下一個月。'],
-    ['full', g.cells.every(o => o), '沒有空球了。這個月靜坐，或剜掉一件騰出位置。'],
+    ['bond', badBond(), '兩件快纏成壞東西了：<b>剜除</b>或<b>哄睡</b>其中一件。'],
+    ['lost', g.human <= E.LOST, '<b>失守</b>：修為多兩成，但會亂爬。<b>靜坐</b>拉回來。'],
+    ['low', g.human > E.LOST && g.human <= 5, '人性不多了，<b>靜坐</b>回 2 點。'],
+    ['full', g.cells.every(o => o), '沒有空球了：靜坐，或剜掉一件。'],
   ];
   const taught = g.taught || (g.taught = {});
   const now = warnings.find(([key, on]) => on && (taught[key] === undefined || taught[key] === g.month));
   if (now) taught[now[0]] = g.month;
   return [now && now[2], LESSON[g.month]].filter(Boolean).join('<br>');
 }
+
 // 發亮提示：閃三下就停。人性與孽緣的按鈕只在第一次警告的那個月提示
 function spotlight(idle) {
   const on = g.tutorial && !g.over, taught = g.taught || {};
@@ -973,25 +977,40 @@ function trialLine(m, nm) {
   const name = E.TRIALS[g.trials[m]].name, next = m === nm && !g.over;
   return `<div class="trial${next ? ' next' : ''}">第 ${m} 月 <b>${name}</b>${m < g.month ? '　已過' : next ? `<br>${needs(m)}` : `　修為 ${g.need[m]}`}</div>`;
 }
-// 天劫當月在盤面上方明講這是什麼劫、要什麼
-const omen = () => (g.over || !g.trials[g.month] ? '' : `<b class="down">本月運轉後是${E.TRIALS[g.trials[g.month]].name}。</b>　${needs(g.month)}`);
 
-// 沒有操作資訊時說觀中的一句話；失守時換成瘋話
-function coach(useful) {
-  const mad = raving(), list = mad && L.MAD[g.human <= 2 ? 'deep' : 'mild'];
-  const flavor = g.over ? '' : mad ? `<span class="raving">${list[(g.seed + g.month) % list.length]}</span>` : useful ? '' : L.MONTHLY[g.month] || '';
-  const box = $('coach'), html = useful + flavor;
+// 完整的收成規則：滑到「詳細規則」時顯示在右下；這位玩家第一次遇到收成的那個月直接展開
+const reapRule = () => `<b>收成規則</b><br>本月運轉後，師父瞄準的球上有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。手碰得到紙替身時，他先抓紙替身。`;
+function headline() {
+  if (g.over) return '';
+  const here = g.reap[g.month], soon = g.reap[g.month + 1];
+  if (here !== undefined) {
+    const k = E.victimOf(g.cells, here);
+    return `<b class="down">師父瞄準了 ${E.at(here)}。</b>${g.shield ? '黃符會把他的手燙回去。' : k < 0 ? '那附近沒有可摘的，他會扯走 3 點人性。' : `目前會摘走<b>${E.ORGANS[g.cells[k].id].name}（${E.at(k)}）</b>。`}<button type="button" class="more">詳細規則</button>`;
+  }
+  if (soon !== undefined && g.early !== g.month) return `下個月，師父要來收成，瞄準<b>${E.at(soon)}</b>（虛線）。`;
+  const kind = g.trials[g.month];
+  if (kind) {
+    const checks = needs(g.month).split('<br>')[0], k = kind === 'gnaw' ? E.strongest(g.cells) : -1;
+    return `<b class="down">本月運轉後是${E.TRIALS[kind].name}。</b>　${checks}${kind === 'gnaw' && k >= 0 ? `　會劈掉${E.ORGANS[g.cells[k].id].name}` : kind === 'split' ? '　劈雷光處' : ''}`;
+  }
+  if (g.month === 7 && g.trials[12] === 'split') return '下一劫是<b>裂身劫</b>：泛藍白雷光的球，過劫時會被劈掉。';
+  if (g.deep && g.month === 13) return '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。';
+  return '';
+}
+// 下面那一句：教學優先，其次失守的瘋話，再其次觀中閒話
+function coach() {
+  const mad = raving(), list = mad && L.MAD[g.human <= 2 ? 'deep' : 'mild'], lesson = coachText();
+  const aside = g.over ? '' : lesson ? `<div>${lesson}</div>` : mad ? `<span class="raving">${list[(g.seed + g.month) % list.length]}</span>` : L.MONTHLY[g.month] ? `<div>${L.MONTHLY[g.month]}</div>` : '';
+  const head = headline(), box = $('coach');
   box.classList.toggle('mad', mad);
-  box.innerHTML = html;
-  fit(box);
+  box.innerHTML = (head ? `<div>${head}</div>` : '') + aside;
+  const more = box.querySelector('.more');
+  if (more) {
+    more.onmouseenter = more.onfocus = () => { $('detail').innerHTML = reapRule(); };
+    more.onmouseleave = more.onblur = () => { $('detail').innerHTML = offerDetail(); };
+    more.onclick = () => { if (!busy) showHelp('reap'); };
+  }
 }
-// 放不下就一級一級縮小，最小 12px，再放不下才捲動
-function fit(box) {
-  box.style.fontSize = '';
-  for (let size = 14.5; size >= 12 && box.scrollHeight > box.clientHeight + 1; size -= .5) box.style.fontSize = size + 'px';
-}
-addEventListener('resize', () => { if (g) fit($('coach')); });
-
 function render() {
   if (!g) return;
   syncAudio();
@@ -1035,11 +1054,9 @@ function render() {
   $('lull').disabled = !idle || !!guide || !g.cells.some(E.isOrgan);
   $('lull').className = mode === 'lull' ? 'on' : '';
   $('hint').textContent = '先點一樣東西，再點空格。滑到卡片上看完整說明。';
-  const reach = g.over ? undefined : g.reap[g.month];
-  const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>本月運轉後，那裡有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。`
-    : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() : (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
-  const splitNews = !g.over && g.month === 7 && g.trials[12] === 'split' ? '下一劫是<b>裂身劫</b>：盤面上泛藍白雷光的球，過劫時裡面的東西會被劈掉。' : '';
-  coach([useful, splitNews, coachText()].filter(Boolean).join('<br>'));
+  // 第一次遇到收成：右下直接展開完整規則一個月
+  if (!g.over && g.reap[g.month] !== undefined && !book.seen.includes('reaprule')) { book.seen.push('reaprule'); saveBook(); g.ruleMonth = g.month; }
+  coach();
   spotlight(idle);
   $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
   renderGrid(); renderSay();
