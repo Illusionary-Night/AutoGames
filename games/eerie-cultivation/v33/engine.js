@@ -330,6 +330,7 @@
       if (q >= 0) { say('替身偶替你燒了，人性回到 8', { cell: q, kind: 'good' }); s.cells[q] = null; s.human = 8; burned = true; }
       else if (p >= 0) { say('紙替身替你燒了，人性回到 5', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 5; burned = true; }
       else { s.human = 0; s.over = { win: false, why: 'beast' }; }
+      if (s.over && s.month > 12 && s.power >= s.need[MONTHS]) s.over.why = 'ghost';   // @結局別名：道行夠深時化詭，只換結局不改規則
     };
     const nextNeed = d => { s.need[nextTrial(s.month, s.trials)] += d; };
 

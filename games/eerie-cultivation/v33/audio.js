@@ -198,7 +198,7 @@
         if (over.why === 'husk') { bell(hz(0, 3), t + 2.4, .08, { len: 2.4, sour: true }); }
       } else {
         osc('sine', 62, 40, t, .3, .35); osc('sine', 58, 38, t + .24, .3, .25);
-        if (over.why === 'beast') { noise(t + .6, 1.4, .3, { type: 'lowpass', f0: 400, f1: 50 }); osc('sawtooth', 55, 30, t + .6, 2, .12); }
+        if (over.why === 'beast' || over.why === 'ghost') { noise(t + .6, 1.4, .3, { type: 'lowpass', f0: 400, f1: 50 }); osc('sawtooth', 55, 30, t + .6, 2, .12); }
         else { bell(hz(0, 2), t + .6, .12, { len: 2.5, sour: true }); noise(t + .5, 1.8, .15, { type: 'lowpass', f0: 800, f1: 60 }); }
       }
     }

@@ -1,19 +1,19 @@
 // 把遊玩數據畫成圖表網頁。平常雙擊 scripts/stats.cmd，由本機伺服器（watch.js）每次開啟時重抓資料。
 // 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡玩家只以代號顯示（前四碼或你在 players.json 取的名字），不含完整編號。
 const fs = require('fs'), path = require('path');
-const { load, picks, wilson, source, who } = require('./stats.js');
+const { decided, load, picks, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
 const engine = v => require(`../games/eerie-cultivation/v${v}/engine.js`);
 // 規則相同（引擎除第一行說明外一致）的版本合併看
-const rules = v => fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation', `v${v}`, 'engine.js'), 'utf8').replace(/\r\n/g, '\n').split('\n').slice(1).join('\n');
+const rules = v => fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation', `v${v}`, 'engine.js'), 'utf8').replace(/\r\n/g, '\n').split('\n').slice(1).filter(l => !l.includes('@結局別名')).join('\n');
 
 // 結果分類固定順序與顏色；其他敗因併成一類
-const OUTCOMES = [['win', '通關'], ['beast', '化詭（人性歸零）'], ['thunder', '修為不足'], ['heart', '心劫'], ['other', '其他敗因'], ['quit', '中途放棄']];
-const kindOf = g => (!g.over ? 'quit' : g.win ? 'win' : ['beast', 'thunder', 'heart'].includes(g.why) ? g.why : 'other');
+const OUTCOMES = [['win', '通關'], ['beast', '化詭（人性歸零）'], ['thunder', '修為不足'], ['heart', '心劫'], ['other', '其他敗因'], ['quit', '中途放棄'], ['ghost', '詭道（不計勝負）']];
+const kindOf = g => (!g.over ? 'quit' : g.win ? 'win' : ['beast', 'thunder', 'heart', 'ghost'].includes(g.why) ? g.why : 'other');
 
 // 每位玩家各自的成績；first 是他的前 3 局
 function byPlayer(list, authors) {
-  const share = l => [l.filter(g => g.win).length, l.filter(g => g.over).length];
+  const share = l => [l.filter(g => g.win).length, l.filter(decided).length];
   return [...new Set(list.map(g => g.player))].map(id => {
     const mine = list.filter(g => g.player === id);
     return { name: who(id), author: authors.has(id), games: mine.length, all: share(mine), first: share(mine.filter(g => g.nth <= 3)), later: share(mine.filter(g => g.nth > 3)), month: Math.round(10 * mine.reduce((t, g) => t + g.month, 0) / mine.length) / 10 };
@@ -21,7 +21,7 @@ function byPlayer(list, authors) {
 }
 
 function summarise(label, mode, list, authors) {
-  const done = list.filter(g => g.over), wins = done.filter(g => g.win).length, E = engine(list[0].version);
+  const done = list.filter(decided), wins = done.filter(g => g.win).length, E = engine(list[0].version);
   const { item, fused } = picks(list);
   const outcomes = OUTCOMES.map(([k]) => list.filter(g => kindOf(g) === k).length);
   const months = Array.from({ length: 18 }, (_, i) => done.filter(g => !g.win && g.month === i + 1).length);
@@ -58,7 +58,7 @@ const PAGE = data => `<!doctype html>
 <title>飧仚 遊玩數據</title>
 <style>
   :root { color-scheme:dark; --bg:#070505; --surface:#110c0c; --text:#e2d6c0; --muted:#a8978a; --line:#2e1d1c; --track:#1d1312; --paper:#c9b687; --blood:#9c201a; --hot:#e0463a; --candle:#c8903f; --serif:"Noto Serif TC","PMingLiU","MingLiU",serif;
-    --s1:#c08a2e; --s2:#c63b2e; --s3:#3f9a78; --s4:#5b7fd0; --s5:#b85a9a; --s6:#8a9a3a; }
+    --s1:#c08a2e; --s2:#c63b2e; --s3:#3f9a78; --s4:#5b7fd0; --s5:#b85a9a; --s6:#8a9a3a; --s7:#8667c9; }
   * { box-sizing:border-box; }
   body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 50% 0%,#1d0a0a,#070505 60%) fixed; color:var(--text); font:14px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
   main { max-width:980px; margin:0 auto; padding:24px 16px 60px; }
@@ -159,7 +159,7 @@ function draw(k) {
 }
 // 這位玩家的每一局（不分版本與難度），新的在上
 function history() {
-  const done = one.list.filter(x => x.over), wins = done.filter(x => x.win).length;
+  const done = one.list.filter(x => x.over && x.result.indexOf('詭道') < 0), wins = done.filter(x => x.win).length;
   return '<section><h2>逐局紀錄</h2><p class="muted">' + one.name + '：共 ' + one.list.length + ' 局，完局 ' + done.length + '、通關 ' + wins + '。不分版本與難度；第幾局是這個瀏覽器開過的局數（含引導局）。<a style="color:var(--candle)" href="/?who=' + encodeURIComponent(one.name) + '">到觀察模式看盤面 →</a></p><table><tr><th>第幾局</th><th>最後更新</th><th>版本</th><th>難度</th><th>結果</th><th>走到第幾月</th></tr>'
     + one.list.map(x => '<tr><td>' + x.nth + '</td><td>' + x.date + '</td><td>v' + x.version + '</td><td>' + (x.mode === 'deep' ? '深修' : '淺修') + '</td><td>' + x.result + '</td><td>' + x.month + '</td></tr>').join('') + '</table></section>';
 }

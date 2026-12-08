@@ -33,8 +33,11 @@ function wilson(k, n) {
   return `${pct(Math.max(0, mid - half))}–${pct(Math.min(1, mid + half))}`;
 }
 const byPlayer = list => { const m = new Map(); list.forEach(g => m.set(g.player, [...(m.get(g.player) || []), g])); return [...m.values()]; };
+// 詭道不算贏也不算輸
+const decided = g => g.over && g.why !== 'ghost';
 const rate = list => list.filter(g => g.win).length / list.length;
 function winLine(label, list) {
+  list = list.filter(decided);
   if (!list.length) return `- ${label}：沒有資料`;
   const groups = byPlayer(list), mean = groups.reduce((t, g) => t + rate(g), 0) / groups.length;
   return `- ${label}：${list.length} 局、${groups.length} 人；逐人平均 ${pct(mean)}；全部局 ${pct(rate(list))}（95% 區間 ${wilson(list.filter(g => g.win).length, list.length)}${groups.length < list.length ? '，同一人的局不獨立，實際區間更寬' : ''}）`;
@@ -76,7 +79,7 @@ function picks(list) {
     months.forEach(m => m.offers.forEach(id => {
       const x = item[id] || (item[id] = { offered: 0, picked: 0, yes: [0, 0], no: [0, 0] });
       const hit = m.picked.has(id); x.offered++; if (hit) x.picked++;
-      if (g.over) { const side = hit ? x.yes : x.no; side[1]++; if (g.win) side[0]++; }
+      if (decided(g)) { const side = hit ? x.yes : x.no; side[1]++; if (g.win) side[0]++; }
     }));
     new Set(g.steps.flatMap(x => x.s.last.events.filter(e => e.fused).map(e => e.fused))).forEach(id => { fused[id] = (fused[id] || 0) + 1; });
   }
@@ -91,8 +94,9 @@ function report({ games, skipped, total }) {
     out.push('', `## v${version} ${mode === 'deep' ? '深修（目標 20–35%）' : '淺修（目標 50–70%）'}`, '');
     out.push(`- 完局率：${pct(done.length / list.length)}（${done.length}/${list.length}，目標 ≥ 60%）`);
     out.push(winLine('通關率（完局）', done), winLine('通關率（不含每人首局）', done.filter(g => g.nth > 1)), winLine('第 1–3 局', done.filter(g => g.nth <= 3)), winLine('第 4 局以後', done.filter(g => g.nth > 3)));
-    out.push(`- 敗因：${tally(done.filter(g => !g.win).map(g => g.why))}`);
-    out.push(`- 結束月份（敗局）：${tally(done.filter(g => !g.win).map(g => `第${g.month}月`))}`);
+    out.push(`- 敗因：${tally(done.filter(g => decided(g) && !g.win).map(g => g.why))}`);
+    out.push(`- 結束月份（敗局）：${tally(done.filter(g => decided(g) && !g.win).map(g => `第${g.month}月`))}`);
+    if (done.some(g => !decided(g))) out.push(`- 詭道（不計勝負）：${done.filter(g => !decided(g)).length} 局`);
     out.push(`- 放棄時的月份：${tally(list.filter(g => !g.over).map(g => `第${g.month}月`))}`);
 
     const E = require(`../games/eerie-cultivation/v${version}/engine.js`);
@@ -120,7 +124,7 @@ async function source(file) {
   return res.text();
 }
 
-module.exports = { load, report, picks, wilson, source, parseCsv, who };
+module.exports = { decided, load, report, picks, wilson, source, parseCsv, who };
 if (require.main === module) (async () => {
   const text = await source(process.argv[2]);
   if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
