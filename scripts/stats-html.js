@@ -5,7 +5,9 @@ const { decided, load, picks, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
 const engine = v => require(`../games/eerie-cultivation/v${v}/engine.js`);
 // 規則相同（引擎除第一行說明外一致）的版本合併看
-const rules = v => fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation', `v${v}`, 'engine.js'), 'utf8').replace(/\r\n/g, '\n').split('\n').slice(1).filter(l => !l.includes('@結局別名')).join('\n');
+// 引擎標了「@規則同 vNN」的版本（只改引導局等）和那一版合併
+const rules = v => { const same = /@規則同 v(\d+)/.exec(fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation', `v${v}`, 'engine.js'), 'utf8')); return same ? rules(+same[1]) : text(v); };
+const text = v => fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation', `v${v}`, 'engine.js'), 'utf8').replace(/\r\n/g, '\n').split('\n').slice(1).filter(l => !l.includes('@結局別名')).join('\n');
 
 // 結果分類固定順序與顏色；其他敗因併成一類
 const OUTCOMES = [['win', '通關'], ['beast', '化詭（人性歸零）'], ['thunder', '修為不足'], ['heart', '心劫'], ['other', '其他敗因'], ['quit', '中途放棄'], ['ghost', '詭道（不計勝負）']];
