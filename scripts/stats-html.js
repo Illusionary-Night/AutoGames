@@ -36,11 +36,16 @@ function groups(games, authors) {
     const same = sets.find(s => rules(s[0]) === rules(v));
     if (same) same.push(v); else sets.push([v]);
   });
-  return sets.flatMap(set => ['deep', 'shallow'].map(mode => {
+  // 全版本：淺深仍分開（目標不同）；名稱與配方表用其中最新版本的引擎
+  const every = sets.length < 2 && (!sets[0] || sets[0].length < 2) ? [] : ['deep', 'shallow'].map(mode => {
+    const list = games.filter(g => g.mode === mode).sort((a, b) => b.version - a.version);
+    return new Set(list.map(g => g.version)).size > 1 ? { ...summarise(`全版本 ${mode === 'deep' ? '深修' : '淺修'}`, mode, list, authors), mixed: true } : null;
+  }).filter(Boolean);
+  return every.concat(sets.flatMap(set => ['deep', 'shallow'].map(mode => {
     const list = games.filter(g => set.includes(g.version) && g.mode === mode);
     const label = `${set.slice().sort((a, b) => a - b).map(v => 'v' + v).join('＋')} ${mode === 'deep' ? '深修' : '淺修'}`;
     return list.length ? summarise(label, mode, list, authors) : null;
-  })).filter(Boolean);
+  })).filter(Boolean));
 }
 
 const PAGE = data => `<!doctype html>
@@ -133,7 +138,7 @@ function draw(k) {
   const found = g.recipes.filter(r => r.games).sort((a, b) => b.games - a.games), never = g.recipes.filter(r => !r.games);
   const most = Math.max(1, ...found.map(r => r.games));
   const tile = (label, value, note) => '<section><span>' + label + '</span><b>' + value + '</b><span>' + note + '</span></section>';
-  $('view').innerHTML = (g.done < 20 || g.players < 5 ? '<p class="muted">這一組只有 ' + g.done + ' 局完局、' + g.players + ' 位玩家，比例的誤差很大，先當線索看。</p>' : '')
+  $('view').innerHTML = (g.mixed ? '<p class="muted">這是不同版本合在一起的總覽，版本之間規則與難度不同。看整體玩了多少、選了什麼可以用；判斷難度要看單一版本。</p>' : '') + (g.done < 20 || g.players < 5 ? '<p class="muted">這一組只有 ' + g.done + ' 局完局、' + g.players + ' 位玩家，比例的誤差很大，先當線索看。</p>' : '')
     + '<div class="tiles">' + tile('局數', g.games, g.players + ' 位玩家') + tile('通關率', pct(g.wins, g.done), '目標 ' + g.target[0] + '–' + g.target[1] + '%')
     + tile('可能範圍（95%）', g.interval, '局數越多越窄') + tile('出現過的合成', found.length + ' / ' + g.recipes.length, '這一組裡至少一局長出來') + '</div>'
     + '<div class="two"><section><h2>結果組成</h2><p class="muted">每一局怎麼結束</p>' + donut(g.outcomes) + '</section>'
@@ -162,7 +167,7 @@ document.addEventListener('mousemove', e => {
   tip.textContent = t.dataset.tip;
   tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
 });
-const biggest = () => ALL.reduce((best, g, k) => (g.games > ALL[best].games ? k : best), 0);
+const biggest = () => ALL.reduce((best, g, k) => (!g.mixed && (ALL[best].mixed || g.games > ALL[best].games) ? k : best), 0);
 // 選擇記在網址的 # 後面，重新整理抓新資料時不會跳回全部
 function pick() {
   one = D.players.find(p => p.name === $('who').value) || null;
