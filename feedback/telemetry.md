@@ -14,6 +14,12 @@
 
 `node scripts/stats-html.js` 產生 `feedback/stats.html`（本機網頁，不推到 GitHub）：通關率與誤差範圍、結果組成、敗在第幾月、各詭物被選比例、合成出現局數。規則相同的版本會合併成一組。
 
+玩家以匿名編號前四碼顯示；要替某個編號取名（例如「我」），寫在 `feedback/players.json`（只在本機）。
+
+## 觀察模式
+
+雙擊 `scripts/watch.cmd`（或 `node scripts/watch.js --open`）：本機開一個網頁，用該版本的原版遊戲介面逐步重播每一局，只能看不能操作。只監聽 127.0.0.1。
+
 ## 讀取數據
 
 試算表「檔案 → 共用 → 發佈到網路」，只選 `plays` 分頁、格式 CSV，把網址存到本機 `feedback/plays.url`（不上傳）。或下載 CSV 後 `node scripts/stats.js 檔名.csv`。

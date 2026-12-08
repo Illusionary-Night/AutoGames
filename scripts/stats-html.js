@@ -1,7 +1,7 @@
 // 把遊玩數據畫成圖表網頁。用法：node scripts/stats-html.js [plays.csv]　不給檔名時讀 feedback/plays.url
 // 輸出 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡只有彙總數字，不含玩家編號。
 const fs = require('fs'), path = require('path');
-const { load, picks, wilson, source } = require('./stats.js');
+const { load, picks, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
 const engine = v => require(`../games/eerie-cultivation/v${v}/engine.js`);
 // 規則相同（引擎除第一行說明外一致）的版本合併看
@@ -11,17 +11,26 @@ const rules = v => fs.readFileSync(path.join(ROOT, 'games', 'eerie-cultivation',
 const OUTCOMES = [['win', '通關'], ['beast', '化詭（人性歸零）'], ['thunder', '修為不足'], ['heart', '心劫'], ['other', '其他敗因'], ['quit', '中途放棄']];
 const kindOf = g => (!g.over ? 'quit' : g.win ? 'win' : ['beast', 'thunder', 'heart'].includes(g.why) ? g.why : 'other');
 
-function summarise(label, mode, list) {
+// 每位玩家各自的成績；first 是他的前 3 局
+function byPlayer(list, authors) {
+  const share = l => [l.filter(g => g.win).length, l.filter(g => g.over).length];
+  return [...new Set(list.map(g => g.player))].map(id => {
+    const mine = list.filter(g => g.player === id);
+    return { name: who(id), author: authors.has(id), games: mine.length, all: share(mine), first: share(mine.filter(g => g.nth <= 3)), later: share(mine.filter(g => g.nth > 3)), month: Math.round(10 * mine.reduce((t, g) => t + g.month, 0) / mine.length) / 10 };
+  }).sort((a, b) => b.games - a.games);
+}
+
+function summarise(label, mode, list, authors) {
   const done = list.filter(g => g.over), wins = done.filter(g => g.win).length, E = engine(list[0].version);
   const { item, fused } = picks(list);
   const outcomes = OUTCOMES.map(([k]) => list.filter(g => kindOf(g) === k).length);
   const months = Array.from({ length: 18 }, (_, i) => done.filter(g => !g.win && g.month === i + 1).length);
   const items = Object.entries(item).map(([id, x]) => ({ name: E.ORGANS[id].name, offered: x.offered, picked: x.picked, win: x.yes, lose: x.no })).sort((a, b) => b.picked / b.offered - a.picked / a.offered);
   const recipes = E.RECIPES.map(r => ({ name: E.ORGANS[r[2]].name, from: `${E.ORGANS[r[0]].name}＋${E.ORGANS[r[1]].name}`, games: fused[r[2]] || 0 }));
-  return { label, mode, games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
+  return { label, mode, people: byPlayer(list, authors), games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
 }
 
-function groups(games) {
+function groups(games, authors) {
   const sets = [];
   [...new Set(games.map(g => g.version))].sort((a, b) => b - a).forEach(v => {
     const same = sets.find(s => rules(s[0]) === rules(v));
@@ -30,7 +39,7 @@ function groups(games) {
   return sets.flatMap(set => ['deep', 'shallow'].map(mode => {
     const list = games.filter(g => set.includes(g.version) && g.mode === mode);
     const label = `${set.slice().sort((a, b) => a - b).map(v => 'v' + v).join('＋')} ${mode === 'deep' ? '深修' : '淺修'}`;
-    return list.length ? summarise(label, mode, list) : null;
+    return list.length ? summarise(label, mode, list, authors) : null;
   })).filter(Boolean);
 }
 
@@ -81,6 +90,7 @@ const PAGE = data => `<!doctype html>
   <h1>飧仚　遊玩數據</h1>
   <p class="muted" id="meta"></p>
   <div class="filters" id="filters"></div>
+  <label class="muted"><input type="checkbox" id="noauthor"> 不含作者的局</label>
   <div id="view"></div>
 </main>
 <div id="tip" hidden></div>
@@ -105,9 +115,11 @@ function months(list) {
   return '<div class="cols">' + list.map((v, i) => '<div class="col" data-tip="第 ' + (i + 1) + ' 月：' + v + ' 局"><small>' + (v || '') + '</small><i style="height:' + (v ? Math.max(4, 85 * v / max) : 0) + '%"></i></div>').join('') + '</div><div class="axis">' + list.map((v, i) => '<span class="' + ([6, 12, 18].includes(i + 1) ? 'trial' : '') + '">' + (i + 1) + '</span>').join('') + '</div>';
 }
 const row = (name, share, head, note, thin, tip) => '<div class="row' + (thin ? ' thin' : '') + '" data-tip="' + tip + '"><span>' + name + '</span><div class="track"><i style="width:' + (100 * share) + '%"></i></div><span class="num"><b>' + head + '</b>' + note + '</span></div>';
+let ALL = D.groups;
 function draw(k) {
-  const g = D.groups[k];
-  $('filters').innerHTML = D.groups.map((x, i) => '<button data-k="' + i + '" class="' + (i === k ? 'on' : '') + '">' + x.label + '（' + x.games + '）</button>').join('');
+  const g = ALL[k];
+  if (!g) { $('filters').innerHTML = ''; $('view').textContent = '這個條件下沒有紀錄。'; return; }
+  $('filters').innerHTML = ALL.map((x, i) => '<button data-k="' + i + '" class="' + (i === k ? 'on' : '') + '">' + x.label + '（' + x.games + '）</button>').join('');
   $('filters').querySelectorAll('button').forEach(b => { b.onclick = () => draw(+b.dataset.k); });
   const found = g.recipes.filter(r => r.games).sort((a, b) => b.games - a.games), never = g.recipes.filter(r => !r.games);
   const most = Math.max(1, ...found.map(r => r.games));
@@ -117,6 +129,8 @@ function draw(k) {
     + tile('可能範圍（95%）', g.interval, '局數越多越窄') + tile('出現過的合成', found.length + ' / ' + g.recipes.length, '這一組裡至少一局長出來') + '</div>'
     + '<div class="two"><section><h2>結果組成</h2><p class="muted">每一局怎麼結束</p>' + donut(g.outcomes) + '</section>'
     + '<section><h2>敗在第幾月</h2><p class="muted">只算完局的敗局；粗體是天劫月</p>' + months(g.months) + '</section></div>'
+    + '<section><h2>依玩家</h2><p class="muted">代號是瀏覽器的匿名編號，同一人換瀏覽器會變成另一個。括號內是完局數</p><table><tr><th>玩家</th><th>局數</th><th>通關率</th><th>他的前 3 局</th><th>第 4 局以後</th><th>平均走到第幾月</th></tr>'
+    + g.people.map(p => '<tr><td>' + p.name + (p.author ? '（作者）' : '') + '</td><td>' + p.games + '</td>' + [p.all, p.first, p.later].map(x => '<td>' + pct(x[0], x[1]) + '（' + x[1] + '）</td>').join('') + '<td>' + p.month + '</td></tr>').join('') + '</table></section>'
     + '<section><h2>各詭物被選比例</h2><p class="muted">有送上門的月份裡，玩家選了它的比例。淡色是出現不到 10 次，不足為據</p><div class="rows">'
     + g.items.map(x => row(x.name, x.picked / x.offered, pct(x.picked, x.offered), '出現 ' + x.offered + ' 次', x.offered < 10, x.name + '：' + x.offered + ' 次裡選了 ' + x.picked + ' 次')).join('') + '</div>'
     + '<details><summary>看數字（含選與沒選之後的通關比例）</summary><table><tr><th>詭物</th><th>出現</th><th>選了</th><th>選了之後通關</th><th>沒選通關</th></tr>'
@@ -132,7 +146,9 @@ document.addEventListener('mousemove', e => {
   tip.textContent = t.dataset.tip;
   tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
 });
-if (D.groups.length) draw(D.groups.reduce((best, g, k) => (g.games > D.groups[best].games ? k : best), 0)); else $('view').textContent = '還沒有可用的紀錄。';
+const biggest = () => ALL.reduce((best, g, k) => (g.games > ALL[best].games ? k : best), 0);
+$('noauthor').onchange = e => { ALL = e.target.checked ? D.others : D.groups; draw(ALL.length ? biggest() : 0); };
+if (ALL.length) draw(biggest()); else $('view').textContent = '還沒有可用的紀錄。';
 </script>
 </body>
 </html>
@@ -142,7 +158,9 @@ if (D.groups.length) draw(D.groups.reduce((best, g, k) => (g.games > D.groups[be
   const text = await source(process.argv[2]);
   if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
   const { games, total } = load(text);
-  const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games) };
+  // 作者：任何一局標過 self，或在 players.json 裡取名為「我」
+  const authors = new Set(games.filter(g => g.self || who(g.player) === '我').map(g => g.player));
+  const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
   const out = path.join(ROOT, 'feedback', 'stats.html');
   fs.writeFileSync(out, PAGE(data));
   console.log(`已寫到 ${out}（${data.groups.length} 組、${games.length} 局）`);

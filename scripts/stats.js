@@ -18,6 +18,13 @@ function parseCsv(text) {
   return rows.filter(r => r.some(x => x.trim()));
 }
 
+// 匿名編號的顯示名稱：預設取前四碼；feedback/players.json（只在本機）可替特定編號取名
+function who(id) {
+  const file = path.join(__dirname, '..', 'feedback', 'players.json');
+  const names = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
+  return names[id] || `玩家 ${String(id).slice(0, 4)}`;
+}
+
 const pct = x => `${Math.round(x * 100)}%`;
 // Wilson 95% 區間
 function wilson(k, n) {
@@ -50,7 +57,7 @@ function load(text, now = Date.now()) {
     try { run = replay(d.record.replace(/^'/, '')); } catch (e) { skipped.重播不符++; continue; }
     const { s, steps } = run;
     if (steps.length !== +d.steps || steps.some(x => x.illegal || x.s.power !== x.rec.power || x.s.human !== x.rec.human) || over !== !!s.over) { skipped.重播不符++; continue; }
-    games.push({ version: +code[1], mode: d.mode, player: d.playerId, nth: +d.playerGame, over, win: over && !!s.over.win, why: over ? s.over.why : '放棄', month: s.month, s, steps });
+    games.push({ version: +code[1], mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over, win: over && !!s.over.win, why: over ? s.over.why : '放棄', month: s.month, s, steps });
   }
   return { games, skipped, total: rows.length };
 }
@@ -113,7 +120,7 @@ async function source(file) {
   return res.text();
 }
 
-module.exports = { load, report, picks, wilson, source };
+module.exports = { load, report, picks, wilson, source, parseCsv, who };
 if (require.main === module) (async () => {
   const text = await source(process.argv[2]);
   if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');

@@ -4,3 +4,4 @@ feedback/source.url
 *.zip
 feedback/plays.url
 feedback/stats.html
+feedback/players.json
