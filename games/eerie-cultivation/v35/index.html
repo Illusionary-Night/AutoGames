@@ -55,7 +55,7 @@
   #coach:empty { visibility:hidden; }
   #coachbox { flex:none; width:100%; max-width:760px; height:92px; display:flex; justify-content:center; }
   #coachbox #coach { width:100%; max-width:100%; height:100%; min-height:0; overflow:auto; scrollbar-width:none; line-height:1.65; display:flex; flex-direction:column; justify-content:safe center; }
-  #coach .how { color:var(--candle); } #coach .eff { font-size:13px; color:var(--muted); }
+  #coach .how { color:var(--candle); } #coach .eff { font-size:13px; color:var(--muted); } #coach .mad { color:var(--hot); }
   button[hidden] { display:none !important; }
   #coach .raving { margin:0; }
   #coach .more { font:12px system-ui,"Microsoft JhengHei",sans-serif; color:var(--candle); background:none; border:1px solid #5a4116; padding:0 7px; margin-left:8px; vertical-align:1px; }
@@ -310,9 +310,9 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=c92dba0f"></script>
+<script src="engine.js?v=1403925f"></script>
 <script src="transfer.js?v=d5dc7512"></script>
-<script src="guide.js?v=a18a2b8d"></script>
+<script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=ee9485c5"></script>
 <script src="lore.js?v=bb51486a"></script>
@@ -347,12 +347,10 @@ let echo = [];
 function story(a, eventId) {
   echo = []; recalled = false;
   const out = [], full = (key, x) => { if (mark(book.seen, key)) out.push(x); else echo.push(x.text[0]); }, ev = g.last.events, has = t => ev.some(e => e.text.includes(t));
-  g.cells.forEach(o => { if (o && E.isOrgan(o)) mark(book.organs, o.id); });
-  if (a.type === 'eat' || a.type === 'gorge') { const id = g.history.at(-1).offers[a.offer]; mark(book.organs, id); }
+  g.cells.forEach(o => { if (o && E.isOrgan(o) && !(g.tutorial && o.id === 'elder')) mark(book.organs, o.id); });
+  if (a.type === 'eat' || a.type === 'gorge') { const id = g.history.at(-1).offers[a.offer]; if (!(g.tutorial && id === 'elder')) mark(book.organs, id); }
   if (g.tutorial) {
-    const taken = ev.filter(e => e.row !== undefined);
-    if (taken.length) { const x = L.SCENES.harvest; full('harvest', { kicker: x[0], glyph: x[1], title: x[2], text: x[3], effect: taken.map(e => e.text).join('　'), button: '繼續' }); }
-    if (g.over) SCRIPT.WAKE.forEach(x => out.push({ ...x, button: '……' }));
+    if (ev.some(e => e.row !== undefined)) SCRIPT.TAKEN.forEach(x => out.push({ ...x, button: '……' }));
     return out;
   }
   if (a.type === 'event') {
@@ -476,7 +474,7 @@ function offerDetail() {
   const k = peek ?? sel;
   if (k === null || !g || g.over) return g && !g.over && g.ruleMonth === g.month ? reapRule() : '';
   const id = E.offers(g)[k], o = E.ORGANS[id];
-  return `<b>${o.name}</b><br>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支只是普通的舊簪。</span><br>' : ''}${o.text}<span class="ties">${ties(id)}</span>`;
+  return `<b>${o.name}</b><br>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支只是普通的舊簪。</span><br>' : ''}${about(id)}<span class="ties">${ties(id)}</span>`;
 }
 const price = n => (n > 0 ? '人性 −' + n : n < 0 ? '人性 +' + -n : '無代價');
 const art = id => `<span class="g o-${id}">${E.ORGANS[id].glyph}</span>`;
@@ -549,47 +547,54 @@ setInterval(() => {
 }, 1100);
 
 /* ── 引導 ── */
-// 引導局：腳本在 guide.js。每個操作只放行 allow 裡的事，教到的按鈕才出現
+// 引導局：腳本在 guide.js。每個操作只放行腳本裡的事，教到的按鈕才出現
 const SCRIPT = GUIDE_SCRIPT;
 const guideStep = () => (g && g.tutorial && !g.over ? SCRIPT.STEPS[g.history.length] || null : null);
 const same = (x, y) => x.type === y.type && x.offer === y.offer && x.cell === y.cell && x.sleep === y.sleep && x.pick === y.pick;
-const allowed = a => { const s = guideStep(); return !s || !!s.free || s.allow.some(x => same(x, a)); };
-// 某一類操作現在能不能按
-const may = test => { const s = guideStep(); return !s || !!s.free || s.allow.some(test); };
+// trap 那一步：除了哄睡（睡著的師父抓不到），什麼都按得下去
+const loose = s => !s || !!s.silent;
+const baited = a => a.type === 'eat' || a.type === 'gorge' || a.type === 'cut';
+const allowed = a => { const s = guideStep(); return loose(s) || s.allow.some(x => same(x, a)) || (!!s.trap && baited(a)); };
+const may = test => { const s = guideStep(); return loose(s) || s.allow.some(test) || (!!s.trap && [{ type: 'eat', offer: 0 }, { type: 'eat', offer: 1 }, { type: 'eat', offer: 2 }, { type: 'gorge', offer: 0 }, { type: 'gorge', offer: 1 }, { type: 'gorge', offer: 2 }, { type: 'cut' }].some(test)); };
 // 第幾個操作起才出現的按鈕
-const SHOWN = { cut: 5, rest: 7, lull: 8, gorge: 10 };
+const SHOWN = { gorge: 6, cut: 8, lull: 9, rest: 9 };
+// 這個動作會不會要了命（引導局裡引擎會攔下來，用事件判斷）
+const fatal = a => E.step(g, a).last.events.some(e => e.held);
+const about = id => (g && g.tutorial && id === 'elder' ? '修為 7。上一個坐在蒲團上的人，現在替你看路。' : E.ORGANS[id].text);
 function instruction(a) {
   const cell = i => `<b>${E.at(i)}</b>`, organ = i => `<b>${E.ORGANS[g.cells[i].id].name}</b>`;
-  if (a.type === 'eat') return `點 <b>${E.ORGANS[E.offers(g)[a.offer]].name}</b>，再點發亮的 ${cell(a.cell)}`;
+  if (a.type === 'eat') return `點 <b>${g.history.length ? E.ORGANS[E.offers(g)[a.offer]].name : '那捧灰'}</b>，再點發亮的 ${cell(a.cell)}`;
   if (a.type === 'gorge') return `按 <b>狂吞</b>，點 <b>${E.ORGANS[E.offers(g)[a.offer]].name}</b>，再點 ${cell(a.cell)}`;
-  if (a.type === 'cut') return `按 <b>剜除</b>，再點 ${organ(a.cell)}`;
-  if (a.type === 'rest') return a.sleep === undefined ? '按 <b>靜坐</b>' : `按 <b>靜坐哄睡</b>，再點 ${organ(a.sleep)}`;
+  if (a.type === 'cut') return `按 <b>剜除</b>，再點新分出來的 ${organ(a.cell)}（${E.at(a.cell)}）`;
+  if (a.type === 'rest') return a.sleep === undefined ? '按 <b>靜坐</b>' : `按 <b>靜坐哄睡</b>，再點 ${organ(a.sleep)}（${E.at(a.sleep)}）`;
   return `選 <b>${E.EVENTS[g.event][a.pick][0]}</b>`;
 }
 // 效果直接用引擎試算，不另外寫死
 function effect(a) {
+  if (fatal(a)) return '<span class="down">人性歸零，你會化詭</span>';
   const t = E.step(g, a), l = t.last, out = [`修為 ${signed(l.dp)}`, `人性 ${signed(l.dh)}`];
-  l.events.filter(e => e.other !== undefined).forEach(() => out.push('兩件纏上了'));
+  if (l.events.some(e => e.other !== undefined)) out.push('有東西纏上了');
   l.events.filter(e => e.fused).forEach(e => out.push(`長成${E.ORGANS[e.fused].name}`));
-  if (l.events.some(e => e.row !== undefined)) out.push('師父摘走一件');
   if (g.trials[g.month] && a.type !== 'gorge' && a.type !== 'event') out.push(t.power >= g.need[g.month] ? '過得了雷劫' : '修為還差一點');
   return out.join('　');
 }
 function coachText() {
   const s = guideStep();
   if (!s) return '';
-  const a = s.allow[0];
-  const how = s.allow.length > 1 || s.free ? '建議：' : '';
-  return `<div><b>師姐：</b>「${s.why}」</div><div class="how">${how}${instruction(a)}</div><div class="eff">效果：${effect(a)}</div>`;
+  const who = s.who === '' ? '' : '前人';
+  const said = who ? `<div><b>${who}：</b>「${s.say}」</div>` : `<div>${s.say}</div>`;
+  if (s.silent) return said + `<div class="eff">下一劫：修為 ${g.power}／${g.need[E.nextTrial(g.month, g.trials) ?? g.month]}　人性 ${g.human}</div>`;
+  if (s.trap) return `<div class="mad"><b>前人：</b>「${s.say}」</div><div class="eff">照他說的吞：${effect(s.trap)}　｜　靜坐：${effect(s.allow[0])}</div>`;
+  return `${said}<div class="how">${instruction(s.allow[0])}</div><div class="eff">效果：${effect(s.allow[0])}</div>`;
 }
 
-// 發亮提示：指出這一步要按的東西
+// 發亮提示：指出這一步要按的東西；他不在了就不指
 function spotlight(idle) {
-  const s = guideStep(), a = s && idle && !s.free ? s.allow : [];
-  $('hbar').parentNode.classList.toggle('spot', !!s && g.history.length === 7);
-  $('trialtext').parentNode.classList.toggle('spot', !!s && (g.history.length === 6 || g.history.length === 14));
+  const s = guideStep(), a = s && idle && !s.trap ? s.allow : [];
+  $('hbar').parentNode.classList.toggle('spot', !!s && (g.history.length === 9 || !!s.trap));
+  $('trialtext').parentNode.classList.toggle('spot', !!s && g.history.length === 6);
   $('codexbtn').classList.remove('spot');
-  $('rest').classList.toggle('spot', a.some(x => x.type === 'rest' && x.sleep === undefined) && a.length === 1);
+  $('rest').classList.toggle('spot', !!(s && idle && s.trap));
   $('lull').classList.toggle('spot', mode !== 'lull' && a.some(x => x.sleep !== undefined));
   $('cut').classList.toggle('spot', mode !== 'cut' && a.some(x => x.type === 'cut'));
   $('gorge').classList.toggle('spot', mode !== 'gorge' && a.some(x => x.type === 'gorge'));
@@ -601,13 +606,15 @@ function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 function start(seed, tutorial, deep) {
   if (tutorial) seed = E.GUIDE.seed;
   const first = !book.tales.includes('m0'), intro = [];
-  if (first) { const x = L.SCENES.prologue; intro.push({ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }); mark(book.tales, 'm0'); mark(book.tales, 't1'); book.played.push('m0'); saveBook(); }
+  if (first || tutorial) { const x = L.SCENES.prologue; intro.push({ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }); }
+  if (first) { mark(book.tales, 'm0'); mark(book.tales, 't1'); book.played.push('m0'); saveBook(); }
   begin(seed, tutorial, deep); scenes(intro, () => {});
 }
 function begin(seed, tutorial, deep) { clearTimers(); busy = false; g = E.create(seed, tutorial, deep); Object.assign(g, TM.newGame('eerie-cultivation')); sel = mode = hover = null; store.set(SAVE, g); upload(); hide(); $('say').innerHTML = '<div class="line muted">丹田裡很黑，也很安靜。</div>'; render(); }
 
 function act(a) {
   if (busy || !g || !E.legal(g, a) || !allowed(a)) return;
+  if (guideStep() && guideStep().trap && baited(a)) { sel = hover = null; mode = null; render(); showScene({ ...SCRIPT.TRAP, button: '回過神' }, render); return; }
   const old = g.cells, eventId = g.event;
   g = E.step(g, a); store.set(SAVE, g); upload();
   sel = hover = null; mode = null;
@@ -690,7 +697,7 @@ function showEvent() {
   drawEvent(e);
 }
 function drawEvent(e) {
-  overlay(`<p class="kicker">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p class="tale">${e.text}</p><p class="now">目前　修為 ${g.power}　人性 ${g.human}</p>${guideStep() ? `<p class="sis">師姐：「${guideStep().why}」</p>` : ''}<div class="picks"></div>
+  overlay(`<p class="kicker">第 ${g.month} 月 · 異事</p><h3>${e.title}</h3><p class="tale">${e.text}</p><p class="now">目前　修為 ${g.power}　人性 ${g.human}</p>${guideStep() ? `<p class="sis">前人：「${guideStep().say}」</p>` : ''}<div class="picks"></div>
     <button type="button" id="look">看盤面（Tab）</button>`, 'event');
   const box = $('card').querySelector('.picks');
   eventChoices().forEach(c => {
@@ -711,7 +718,7 @@ const eventDetail = () => eventChoices().map(c => `<div class="pick"><b>${c.name
 function ending() {
   if (g.tutorial) {
     if (A && soundMode) A.ending(g.over);
-    page({ kicker: '引導結束', glyph: '醒', title: '出師', text: ['夢裡學到的，醒了還記得。', '這次沒有人替你按住人性，天劫也不會放水。'], effect: '引導局不算在結局裡' });
+    page({ kicker: '引導結束', glyph: '禾', title: '出師', text: SCRIPT.DONE, effect: '引導局不算在結局裡。之後化詭是真的化詭，天劫也不放水。' });
     choices([['開始正式修行', '淺修', () => start(newSeed(), false, false)], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回山門', '', title]]);
     return;
   }
@@ -738,7 +745,7 @@ const zhuyin = (c, zy) => `<div class="ch"><span>${c}</span><span class="zy">${A
 function title() {
   clearTimers(); busy = false;
   const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && !saved.over;
-  const tutorial = ['拜入觀中', '第一夜的夢（引導）', () => start(newSeed(), true, false)];
+  const tutorial = ['拜入觀中', '有人帶路（引導）', () => start(newSeed(), true, false)];
   const list = [
     ok ? ['續上次的修行', `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }] : tutorial,
     ['淺修', '門檻較低', () => start(newSeed(), false, false)],
@@ -931,6 +938,7 @@ function describe(a) {
   if (bonding.length > recalled.length) warn.push('<span style="color:var(--bile)">有東西會纏在一起 → ？</span>');
   const effects = recalled.map(e => `<div class="small muted">${E.ORGANS[e.result].name}：${E.ORGANS[e.result].text}</div>`).join('');
   l.events.filter(e => e.fused).forEach(e => warn.push(known(e.fused) ? `會長成${outcome(e.fused)}` : '<span style="color:var(--candle)">會長成你沒見過的東西</span>'));
+  if (g.tutorial && l.events.some(e => e.held)) warn.push('<span class="down">這一步之後，你會化詭</span>');
   if (t.over && !t.over.win) {
     // 說出死因；結果未知時不透露數字
     const why = hidden ? '' : { beast: '人性歸零', ghost: '人性歸零', empty: '師父三次都空手', thunder: `修為只有 ${t.power}，這一劫要 ${t.need[g.month]}`, heart: `心劫要人性至少 4，只剩 ${t.human}`, host: `萬身劫要體內至少 6 件，只有 ${t.cells.filter(E.isOrgan).length} 件`, bond: `因緣劫要 ${E.BONDS} 件合成物，只有 ${E.bound(t.cells)} 件` }[t.over.why];
@@ -1011,7 +1019,7 @@ function renderGrid() {
   if (a && a.sleep !== undefined) cells[a.sleep].asleep = true;
   const out = E.outputs(cells), prey = new Set(), bond = new Set(), step = guideStep();
   // 這一步要點的格子
-  const target = new Set((step ? (step.free ? step.allow.slice(0, 1) : step.allow) : []).map(x => (x.type === 'eat' ? (sel === x.offer && !mode ? x.cell : undefined) : x.type === 'gorge' ? (sel === x.offer && mode === 'gorge' ? x.cell : undefined)
+  const target = new Set((step && !step.trap && !step.silent ? step.allow : []).map(x => (x.type === 'eat' ? (sel === x.offer && !mode ? x.cell : undefined) : x.type === 'gorge' ? (sel === x.offer && mode === 'gorge' ? x.cell : undefined)
     : x.type === 'cut' ? (mode === 'cut' ? x.cell : undefined) : x.sleep !== undefined && mode === 'lull' ? x.sleep : undefined)));
   const doom = new Set(), preyLinks = new Set(), bondLinks = new Set(), link = (i, j) => Math.min(i, j) + '-' + Math.max(i, j);
   cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) { prey.add(j); preyLinks.add(link(i, j)); } } });
@@ -1041,7 +1049,7 @@ function renderGrid() {
       if (fake) cls += ' fake';
       if (d.blight) cls += ' rot'; else if (d.fused) cls += ' fused';
       if (o.asleep) { cls += ' asleep'; html += '<span class="cd">眠</span>'; }
-      else if (d.every && !fake) { const left = d.every - (o.age % d.every); html += `<span class="cd">${left === 1 ? '即將' : left - 1 + ' 月後'}${d.verb}</span>`; if (left === 1 && !g.over) cls += ' soon'; }
+      else if (d.every && !fake && !(g.tutorial && o.id === 'elder')) { const left = d.every - (o.age % d.every); html += `<span class="cd">${left === 1 ? '即將' : left - 1 + ' 月後'}${d.verb}</span>`; if (left === 1 && !g.over) cls += ' soon'; }
     }
     if (doom.has(i)) cls += ' blight'; else if (bond.has(i)) cls += ' bond';
     if (reach === i) cls += ' reach'; else if (reach !== undefined && g.graph.adj[reach].includes(i)) cls += ' reachnb'; else if (nextReach === i) cls += ' next';
@@ -1056,7 +1064,7 @@ function renderGrid() {
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   });
   const o = typeof hover === 'number' && g.cells[hover];
-  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${E.ORGANS[o.id].text}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
+  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${E.ORGANS[o.id].name}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${about(o.id)}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
 }
 
 function renderSay() {
@@ -1113,7 +1121,7 @@ function coach() {
   }
   const mad = raving(), list = mad && L.MAD[g.human <= 2 ? 'deep' : 'mild'], lesson = coachText();
   const aside = g.over ? '' : lesson ? `<div>${lesson}</div>` : mad ? `<span class="raving">${list[(g.seed + g.month) % list.length]}</span>` : L.MONTHLY[g.month] ? `<div>${L.MONTHLY[g.month]}</div>` : '';
-  const head = g.tutorial ? '' : headline(), box = $('coach');
+  const quiet = g.tutorial && !(guideStep() || {}).silent, head = quiet ? '' : headline(), box = $('coach');
   box.classList.toggle('mad', mad);
   box.innerHTML = (head ? `<div>${head}</div>` : '') + aside;
   const more = box.querySelector('.more');
@@ -1147,14 +1155,14 @@ function render() {
   $('vignette').style.boxShadow = `inset 0 0 ${60 + (12 - g.human) * 12}px ${(12 - g.human) * 2}px ${lost ? '#4a0502cc' : '#000d'}`;
   const idle = !busy && !g.over && !g.event, step = guideStep();
   const eatable = k => may(x => x.offer === k && x.type === (mode === 'gorge' ? 'gorge' : 'eat'));
-  const wanted = k => !!step && !step.free && step.allow.length === 1 && step.allow[0].offer === k && sel !== k && step.allow[0].type === (mode === 'gorge' ? 'gorge' : 'eat');
+  const wanted = k => !!step && !step.silent && !!(step.trap ? sel === null : step.allow[0].offer === k) && sel !== k && (!!step.trap || step.allow[0].type === (mode === 'gorge' ? 'gorge' : 'eat'));
   const box = $('offers'); box.innerHTML = ''; peek = null;
   if (!g.over) E.offers(g).forEach((id, k) => {
     const o = E.ORGANS[id], b = document.createElement('button');
     b.className = 'offer' + (sel === k ? ' on' : '') + (wanted(k) ? ' guide' : '');
     b.disabled = !idle || g.gorged === k || !eatable(k);
     const cost = o.cost + (mode === 'gorge' ? 2 : 0);
-    b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span class="${cost > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(cost)}</span></span><small>${oldPin(id) || BRIEF[id]}</small><span class="ties">${tieCount(id)}</span></span>`;
+    b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span class="${cost > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(cost)}</span></span><small>${oldPin(id) || (g.tutorial && id === 'elder' ? about(id) : BRIEF[id])}</small><span class="ties">${tieCount(id)}</span></span>`;
     b.onmouseenter = b.onfocus = () => { peek = k; $('detail').innerHTML = offerDetail(); };
     b.onmouseleave = b.onblur = () => { peek = null; $('detail').innerHTML = offerDetail(); };
     b.onclick = () => { audio(); tick(); sel = sel === k ? null : k; if (mode === 'cut' || mode === 'lull') mode = null; render(); };

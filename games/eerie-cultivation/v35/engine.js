@@ -1,4 +1,4 @@
-// 飧仚 v35（引導局改成 12 個月的夢；正式局規則同 v34）規則引擎。
+// 飧仚 v35（引導局改成 12 個月、前人帶路；正式局規則同 v34）規則引擎。
 // @規則同 v34丹田是由種子生成的不規則連結圖。頁面與 scripts/sim 共用。所有隨機只由種子決定。
 (function (root) {
   const SIZE = 4, CELLS = 16, MONTHS = 18, HMAX = 12, HSTART = 10, LOST = 4;
@@ -101,10 +101,10 @@
     glass: { title: '水缸裡的你慢了半拍', text: '你停下了，它還在動。', a: ['對它笑', '修為 +30，人性 −2。'], b: ['蓋上缸蓋', '下一劫門檻 +20。蓋子底下有指節敲擊聲。'] },
   };
 
-  // 引導局：固定地形與每月供物，12 個月、兩次雷劫、第 10 月一次收成；不會死（師姐的夢）
-  const TUTORIAL = { 1: ['eye', 'grass', 'embryo'], 2: ['grass', 'mouth', 'bud'], 3: ['keep', 'bud', 'embryo'], 4: ['bud', 'grass', 'tongue'], 5: ['embryo', 'bud', 'grass'], 6: ['grass', 'embryo', 'eye'],
-    7: ['bud', 'eye', 'grass'], 8: ['eye', 'embryo', 'bud'], 9: ['embryo', 'bud', 'grass'], 10: ['grass', 'eye', 'embryo'], 11: ['embryo', 'grass', 'bud'], 12: ['eye', 'embryo', 'grass'] };
-  const GUIDE = { seed: 1927, months: 12, events: { 4: 'ash', 9: 'glass' }, reap: { 10: 12 }, need: { 6: 45, 12: 170 } };
+  // 引導局：固定地形與每月供物，12 個月、兩次雷劫、第 10 月一次收成；不會死（前人帶路）
+  const TUTORIAL = { 1: ['elder', 'grass', 'embryo'], 2: ['eye', 'grass', 'bud'], 3: ['mouth', 'embryo', 'grass'], 4: ['bud', 'embryo', 'grass'], 5: ['mouth', 'embryo', 'eye'], 6: ['embryo', 'eye', 'bud'],
+    7: ['embryo', 'grass', 'eye'], 8: ['eye', 'embryo', 'bud'], 9: ['embryo', 'eye', 'mouth'], 10: ['embryo', 'eye', 'mouth'], 11: ['grass', 'embryo', 'eye'], 12: ['embryo', 'eye', 'grass'] };
+  const GUIDE = { seed: 165, months: 12, events: { 4: 'bone', 9: 'glass' }, reap: { 10: 5 }, need: { 6: 101, 12: 360 } };
 
   function rng(seed) {
     let a = seed >>> 0;
@@ -327,7 +327,7 @@
       const p = s.cells.findIndex(o => o && o.id === 'paper'), q = s.cells.findIndex(o => o && o.id === 'doll');
       if (q >= 0) { say('替身偶替你燒了，人性回到 8', { cell: q, kind: 'good' }); s.cells[q] = null; s.human = 8; burned = true; }
       else if (p >= 0) { say('紙替身替你燒了，人性回到 5', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 5; burned = true; }
-      else if (s.tutorial) { s.human = 1; say('師姐按住了你。「還不到時候。」', { kind: 'omen' }); }
+      else if (s.tutorial) { s.human = 1; say('你猛地咬住舌頭，硬是撐住了。', { kind: 'omen', held: true }); }
       else { s.human = 0; s.over = { win: false, why: 'beast' }; }
       if (s.over && s.month > 12 && s.power >= s.need[MONTHS]) s.over.why = 'ghost';   // @結局別名：道行夠深時化詭，只換結局不改規則
     };
@@ -434,7 +434,7 @@
       if (o.id === 'mouth') lose('說起胡話');
       if (o.id === 'demon') lose('貼著你的心口低語');
       if (o.id === 'face') lose('喊了你一聲爹');
-      if (o.id === 'elder') lose('想借你的身子活過來');
+      if (o.id === 'elder' && !s.tutorial) lose('想借你的身子活過來');
       if (o.id === 'idol') lose('笑了');
       if (o.id === 'tongue') {
         const j = preyOf(s.cells, i);
@@ -482,7 +482,7 @@
       else {
         const id = s.cells[k].id; say(`師父伸手進來，摘走了${nm(k)}`, { cell: k, row, kind: 'bad' }); s.cells[k] = null;
         if (id === 'paper') { s.need[18] -= PAPERCUT; say(`紙邊割開了他的手指。最後一劫門檻 −${PAPERCUT}`, { row, kind: 'omen' }); }
-        if (BAIT.includes(id)) { s.need[18] -= CHOKE; say(`他嚼了兩下就嘔出黑血。最後一劫門檻 −${CHOKE}`, { row, kind: 'omen' }); }
+        if (BAIT.includes(id)) { s.need[s.tutorial ? GUIDE.months : 18] -= CHOKE; say(`他嚼了兩下就嘔出黑血。${s.tutorial ? '下一劫' : '最後一劫'}門檻 −${CHOKE}`, { row, kind: 'omen' }); }
       }
     }
 
@@ -521,6 +521,8 @@
     s.cells.forEach(o => { if (o) delete o.asleep; });
     if (!s.over) {
       s.month++; s.gorged = null; s.event = s.events[s.month] || null;
+      // 引導局：師父瞄準的是前人當時所在的球
+      if (s.tutorial && (s.month === 9 || s.month === 10)) { const k = s.cells.findIndex(o => o && o.id === 'elder'); if (k >= 0) s.reap = { 10: k }; }
       if (GROW[s.month]) {
         const opened = s.graph.order.slice(0, openAt(s.month)).filter(i => s.cells[i] && s.cells[i].id === 'closed');
         opened.forEach(i => { s.cells[i] = null; });
