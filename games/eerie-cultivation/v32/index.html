@@ -103,7 +103,7 @@
   .cell.reachnb { border:1px dashed #b0453a; box-shadow:inset 0 0 14px #5d1511; }
   .cell.ghost { border:2px dashed var(--candle); } .cell.ghost .g { opacity:.5; }
   .cell.closed { opacity:.16; pointer-events:none; border-style:dotted; background:transparent; }
-  .vein.far { opacity:.18; }
+  .vein.far { stroke:#241211; opacity:.18; }        /* 未開闢：維持最淡，放在沒有光暈的那一層 */
   .cell.scar { background:repeating-linear-gradient(45deg,#2b1514,#2b1514 3px,#100808 3px,#100808 9px); }
   .cell.hit { animation:hit .75s; }
   .cell.reach { border:2px solid #d8cdb4; box-shadow:0 0 16px #e0463a, inset 0 0 20px #000; }
@@ -281,7 +281,7 @@
     <div class="col" id="stage">
       <div id="coachbox"><div id="coach"></div></div>
       <div id="boardwrap"><div id="body">
-        <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bolt"><stop offset="55%" stop-color="#b9c9ff" stop-opacity=".85"/><stop offset="74%" stop-color="#6f8cff" stop-opacity=".45"/><stop offset="100%" stop-color="#3a4fc0" stop-opacity="0"/></radialGradient></defs><g id="strike"></g><g id="veins"></g></svg>
+        <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bolt"><stop offset="55%" stop-color="#b9c9ff" stop-opacity=".85"/><stop offset="74%" stop-color="#6f8cff" stop-opacity=".45"/><stop offset="100%" stop-color="#3a4fc0" stop-opacity="0"/></radialGradient></defs><g id="strike"></g><g id="veinsfar"></g><g id="veins"></g></svg>
         <div id="grid"></div>
         <div id="hand">手</div>
       </div></div>
@@ -930,7 +930,7 @@ const CS = 15.6;
 let veins = [];
 // 這一局的地形：每顆圓球的位置與血管
 function buildVeins() {
-  $('veins').innerHTML = ''; veins = [];
+  $('veins').innerHTML = ''; $('veinsfar').innerHTML = ''; veins = [];
   const pos = g.graph.pos;
   for (let i = 0; i < 16; i++) for (const j of g.graph.adj[i]) if (j > i) {
     const [x1, y1] = pos[i], [x2, y2] = pos[j], k = ((i * 7 + j) % 5 - 2) * 1.6, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
@@ -972,7 +972,11 @@ function renderGrid() {
   cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) { prey.add(j); preyLinks.add(link(i, j)); } } });
   const into = {};
   E.pairs(cells).forEach(([i, j, result]) => { into[i] = into[j] = result; const set = knownBad(result) ? doom : bond; set.add(i); set.add(j); bondLinks.add(link(i, j)); });
-  veins.forEach(([i, j, p]) => p.setAttribute('class', 'vein' + (cells[i] && cells[i].id === 'closed' || cells[j] && cells[j].id === 'closed' ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : '')));
+  veins.forEach(([i, j, p]) => {
+    const far = cells[i] && cells[i].id === 'closed' || cells[j] && cells[j].id === 'closed', layer = $(far ? 'veinsfar' : 'veins');
+    if (p.parentNode !== layer) layer.appendChild(p);
+    p.setAttribute('class', 'vein' + (far ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : ''));
+  });
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
   const zone = !g.over && g.trials[12] === 'split' && E.nextTrial(g.month, g.trials) === 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
   const halo = zone.map(i => `<circle class="${i === g.strike ? 'core' : ''}" cx="${g.graph.pos[i][0]}" cy="${g.graph.pos[i][1]}" r="${CS * .75}"/>`).join('');
