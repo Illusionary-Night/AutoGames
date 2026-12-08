@@ -60,6 +60,7 @@ const PAGE = data => `<!doctype html>
   h1 { font:900 28px var(--serif); letter-spacing:.25em; color:var(--paper); text-shadow:0 0 24px var(--blood); margin:0; }
   h2 { font:700 15px var(--serif); letter-spacing:.2em; color:var(--paper); margin:0 0 4px; }
   .muted { color:var(--muted); font-size:12.5px; margin:0 0 10px; }
+  .stale { border:1px solid var(--hot); background:#2a0d0b; border-radius:4px; padding:8px 12px; } .stale a { color:var(--candle); }
   .filters { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
   .filters button { font:inherit; color:var(--muted); background:#170f0f; border:1px solid var(--line); border-radius:3px; padding:5px 12px; cursor:pointer; }
   .filters button:hover { border-color:var(--blood); }
@@ -91,6 +92,7 @@ const PAGE = data => `<!doctype html>
 <body>
 <main>
   <header><h1>飧仚</h1><span class="muted" style="margin:0">遊玩數據</span><a href="/">觀察模式 →</a></header>
+  <p class="stale" id="stale" hidden>這是存檔快照，重新整理<b>不會</b>抓新資料。要看即時內容：雙擊 <code>scripts/stats.cmd</code>，或在它開著時前往 <a href="http://127.0.0.1:8765/stats">http://127.0.0.1:8765/stats</a>。</p>
   <p class="muted" id="meta"></p>
   <div class="filters" id="filters"></div>
   <label class="muted"><input type="checkbox" id="noauthor"> 不含作者的局</label>
@@ -101,7 +103,8 @@ const PAGE = data => `<!doctype html>
 const D = ${JSON.stringify(data).replace(/</g, '\\u003c')};
 const $ = id => document.getElementById(id), pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '—');
 const OUT = D.outcomeNames, color = i => 'var(--s' + (i + 1) + ')';
-$('meta').textContent = '產生時間 ' + D.made + '　·　試算表共 ' + D.total + ' 列，納入 ' + D.used + ' 局（排除引導局、沒有行動、測試與無法重播的紀錄）';
+$('stale').hidden = !D.snapshot;
+$('meta').textContent = (D.snapshot ? '存檔時間 ' : '剛剛抓取 ') + D.made + '　·　試算表共 ' + D.total + ' 列 ＝ 納入 ' + D.used + ' 局' + D.skipped.map(x => ' ＋ ' + x[0] + ' ' + x[1]).join('') + (D.snapshot ? '' : '　·　Google 發佈的資料可能比試算表晚幾分鐘');
 function donut(values) {
   const total = values.reduce((a, b) => a + b, 0), R = 54, C = 2 * Math.PI * R, gap = values.filter(v => v).length > 1 ? 2 : 0;
   let at = 0;
@@ -158,18 +161,18 @@ if (ALL.length) draw(biggest()); else $('view').textContent = '還沒有可用�
 `;
 
 // 抓資料並產生整頁
-async function build(file) {
+async function build(file, snapshot = false) {
   const text = await source(file);
   if (text === null) throw new Error('找不到資料來源：給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
-  const { games, total } = load(text);
+  const { games, total, skipped } = load(text);
   // 作者：任何一局標過 self，或在 players.json 裡取名為「我」
   const authors = new Set(games.filter(g => g.self || who(g.player) === '我').map(g => g.player));
-  const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
+  const data = { made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, snapshot, skipped: Object.entries(skipped).filter(x => x[1]).map(([k, n]) => [k === '還在玩' ? '一天內未完' : k, n]), outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
   return { html: PAGE(data), count: data.groups.length, used: games.length };
 }
 module.exports = { build };
 if (require.main === module) (async () => {
-  const { html, count, used } = await build(process.argv[2]), out = path.join(ROOT, 'feedback', 'stats.html');
+  const { html, count, used } = await build(process.argv[2], true), out = path.join(ROOT, 'feedback', 'stats.html');
   fs.writeFileSync(out, html);
   console.log(`已寫到 ${out}（${count} 組、${used} 局）`);
 })().catch(e => { console.error(e.message); process.exit(1); });
