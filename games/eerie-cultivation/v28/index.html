@@ -15,6 +15,7 @@
   button:disabled { opacity:.45; cursor:default; }
   button.on { border-color:var(--hot); box-shadow:0 0 12px #9c201a99, inset 0 0 10px #9c201a55; }
   button.guide { animation:guide 1.1s ease-in-out infinite; }
+  .spot { animation:guide 1.1s ease-in-out infinite; }
   @keyframes guide { 50% { box-shadow:0 0 0 3px var(--candle), 0 0 18px var(--candle); } }
   h1 { display:flex; gap:.2em; font:900 28px/1 var(--serif); margin:0; color:var(--paper); }
   a.feedback { border:1px solid var(--candle); color:var(--candle); border-radius:3px; padding:5px 11px; text-decoration:none; }
@@ -285,7 +286,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=4f368cb6"></script>
+<script src="engine.js?v=650911b3"></script>
 <script src="telemetry.js?v=13c8156c"></script>
 <script src="audio.js?v=f7f6decf"></script>
 <script src="lore.js?v=6fef47ff"></script>
@@ -516,17 +517,47 @@ setInterval(() => {
 
 /* ── 引導 ── */
 const guideStep = () => (g && g.tutorial && !g.over && !g.event ? { 1: { offer: 0, cell: g.guide[1] }, 2: { offer: 0, cell: g.guide[2] } }[g.month] : null);
+// 引導局：前兩步固定；之後先講眼前的危險，沒有危險才講這個月的新東西
+const badBond = () => E.pairs(g.cells).some(([, , result]) => E.BLIGHTS.includes(result));
+const LESSON = {
+  3: '它們纏住了，這次運轉後會長成別的。左下的<b>人性</b>歸零就化詭。<b>娘的髮簪</b>放在周圍空曠處，能幫你記住自己是誰。',
+  4: '遇到<b>異事</b>要先選一邊。選完照舊做一件事：吞食、<b>靜坐</b>（人性 +2）或剜除。',
+  5: '左上角寫著下一次<b>天劫</b>要什麼，下個月結束時要達標。餓急了可以<b>狂吞</b>，同一個月多吞一口。丹田也開出了新的球。',
+  6: '今夜雷劫。把滑鼠停在空格上，能看出這一步之後修為夠不夠。',
+  7: '你撐過來了。<b>異聞錄</b>記著你認得的糾纏；認得的配方，放下前就會告訴你結果。',
+  8: '道行開始啃人性了（月份格紅底線）。不想讓某件東西發作或纏上，可以<b>靜坐哄睡</b>它一個月，或<b>剜除</b>。',
+  9: '丹田又開了幾處。相連的球才算鄰居，放之前先看血管通到哪裡。',
+  10: '下一劫不只看修為。左上角打 ✗ 的那一項，要在第 12 月結束前補上。',
+  11: '有些東西纏在一起會變成<b>孽物</b>。看到不祥的徵兆，趁還沒長成，拆開它們。',
+  13: '師父快要收成了。他會摘走瞄準那顆球上的東西，可以故意放一件不要的在那裡。',
+  14: '他吞到心魔、屍丹或孽物會受傷，最後一劫的門檻跟著降低。',
+  15: '那附近如果什麼都沒有，他會扯走你的人性。收成前記得留一件給他。',
+  18: '最後一劫。撐過去，而且還像個人，就能看到不一樣的結局。',
+};
 function coachText() {
   if (!g || !g.tutorial || g.over) return '';
-  return {
-    1: '師父：「徒兒，張嘴。」　點右邊發亮的<b>鬼眼</b>，再點發亮的那一格。鬼眼喜歡周圍空著。',
-    2: '師父：「一個太寂寞了。」　把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。',
-    3: '它們纏住了。這次運轉後會長成別的東西。本月隨你：<b>娘的髮簪</b>要放在空曠處，才能幫你記住自己是誰。',
-    4: '異事會自己找上門，不答不行。之後照舊挑一件事做：吞食、靜坐或剜除。',
-    5: '左上角的紅格是<b>天劫</b>。下個月結束時修為要達標。餓急了可以按<b>狂吞</b>，同一個月多吞一口。',
-    6: '今夜雷劫。把滑鼠停在空格上，能看出這一步之後修為夠不夠。',
-    7: '你撐過來了。從現在起，更凶的東西會送上門；下個月開始，道行會慢慢啃掉你的人性。',
-  }[g.month] || '';
+  if (g.month === 1) return '師父：「徒兒，張嘴。」　點右邊發亮的<b>鬼眼</b>，再點發亮的那一格。鬼眼喜歡周圍空著。';
+  if (g.month === 2) return '師父：「一個太寂寞了。」　把<b>第二張嘴</b>放在眼睛旁邊。有些東西挨在一起，會出事。';
+  // 每種警告只在第一次遇到的那個月講，之後靠按鈕發亮提醒；不蓋掉當月的課
+  const warnings = [
+    ['bond', badBond(), '有兩件東西正纏成不好的東西。<b>剜除</b>或<b>靜坐哄睡</b>其中一件，就能拆開。'],
+    ['lost', g.human <= E.LOST, '你<b>失守</b>了：修為多兩成，但最能幹的那件會亂爬。<b>靜坐</b>把人性拉回來。'],
+    ['low', g.human > E.LOST && g.human <= 5, '人性不多了。<b>靜坐</b>可以回 2 點；歸零就沒有下一個月。'],
+    ['full', g.cells.every(o => o), '沒有空球了。這個月靜坐，或剜掉一件騰出位置。'],
+  ];
+  const taught = g.taught || (g.taught = {});
+  const now = warnings.find(([key, on]) => on && (taught[key] === undefined || taught[key] === g.month));
+  if (now) taught[now[0]] = g.month;
+  return [now && now[2], LESSON[g.month]].filter(Boolean).join('<br>');
+}
+// 發亮提示：該看的面板、該按的按鈕
+function spotlight(idle) {
+  const on = g.tutorial && !g.over;
+  $('hbar').parentNode.classList.toggle('spot', on && g.month === 3);
+  $('trialtext').parentNode.classList.toggle('spot', on && (g.month === 5 || g.month === 10));
+  $('codexbtn').classList.toggle('spot', on && g.month === 7);
+  $('rest').classList.toggle('guide', on && idle && g.month > 2 && g.human <= 5);
+  if (on && idle && g.month > 2 && badBond()) { $('cut').classList.add('guide'); $('lull').classList.add('guide'); }
 }
 
 /* ── 流程 ── */
@@ -708,7 +739,7 @@ const HELP = {
   ])],
   time: ['天劫與歲月', () => rows([
     ['天劫', '第 6、12、18 月運轉後判定。左上角寫著下一劫是哪一種、要什麼。'],
-    ['劫的種類', '<b>雷劫</b>只看修為。<b>蝕劫</b>過關後劈掉修為最高的一件。<br><b>心劫</b>另要人性至少 4。<b>萬身劫</b>另要腹中至少 6 件。<br><b>裂身劫</b>過關後劈掉標明那處與相連球上的東西。<br><b>因緣劫</b>另要至少 2 件合成物（孽物不算）。'],
+    ['劫的種類', '<b>雷劫</b>只看修為。<b>蝕劫</b>過關後劈掉修為最高的一件。<br><b>心劫</b>另要人性至少 4。<b>萬身劫</b>另要腹中至少 6 件。<br>只有深修：<b>裂身劫</b>過關後劈掉標出那處與相連球上的東西；<br><b>因緣劫</b>另要至少 2 件合成物（孽物不算）。'],
     ['道行侵蝕', '第 8、10、12 月，以及第 13 月起每月，人性 −1（月份格紅底線）。'],
     ['太擠', '只有深修：第 13 月起腹中達 10 件，每月再扣 1 人性。'],
     ['異事', '第 4、9、15 月出現，二選一。有些會影響之後的天劫或收成。'],
@@ -733,7 +764,7 @@ const HELP = {
   marks: ['盤面標記', () => rows([
     ['紅光', '這件下次運轉會發作。'],
     ['紅虛線', '長舌的獵物；收成月則是師父的手碰得到的範圍。'],
-    ['藍白雷光', '裂身劫會劈的球；寫著「雷」的是中心。還沒開闢的球，開了才會亮。'],
+    ['藍白雷光', '裂身劫會劈的球；寫著「雷」的是中心。輪到它是下一劫時才亮（第 7 月起）；還沒開闢的球，開了才會亮。'],
     ['綠光', '兩件東西纏住了。'],
     ['紫光', '你認得出的孽緣。'],
     ['→ 名稱', '纏住後會長成什麼。沒發現過的配方顯示「？」。'],
@@ -865,7 +896,7 @@ function renderGrid() {
   E.pairs(cells).forEach(([i, j, result]) => { into[i] = into[j] = result; const set = knownBad(result) ? doom : bond; set.add(i); set.add(j); bondLinks.add(link(i, j)); });
   veins.forEach(([i, j, p]) => p.setAttribute('class', 'vein' + (cells[i] && cells[i].id === 'closed' || cells[j] && cells[j].id === 'closed' ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : '')));
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
-  const zone = !g.over && g.trials[12] === 'split' && g.month <= 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
+  const zone = !g.over && g.trials[12] === 'split' && E.nextTrial(g.month, g.trials) === 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
   const halo = zone.map(i => `<circle class="${i === g.strike ? 'core' : ''}" cx="${g.graph.pos[i][0]}" cy="${g.graph.pos[i][1]}" r="${CS * .75}"/>`).join('');
   if ($('strike').dataset.html !== halo) { $('strike').innerHTML = halo; $('strike').dataset.html = halo; }
   const hand = $('hand'), handRow = reach !== undefined ? reach : nextReach;
@@ -981,8 +1012,10 @@ function render() {
   $('hint').textContent = '先點一樣東西，再點空格。滑到卡片上看完整說明。';
   const reach = g.over ? undefined : g.reap[g.month];
   const useful = reach !== undefined ? `<b class="down">師父瞄準了 ${E.at(reach)}。</b>本月運轉後，那裡有東西他就摘走；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件（亮紅底，虛線框是他的手能碰到的範圍）。都沒有就扯你的腸子。有些東西他吞了會吐血。`
-    : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() + (g.tutorial ? `<br>${coachText()}` : '') : coachText() || (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
-  coach(useful);
+    : g.reap[g.month + 1] !== undefined && !g.over && g.early !== g.month ? `下個月，師父要來收成，瞄準<b>${E.at(g.reap[g.month + 1])}</b>（虛線）。` : omen() ? omen() : (g.over ? '' : g.deep && g.month === 13 ? '從這個月起，<b>腹中詭物達 10 件就會互啃</b>，每月多扣 1 人性。' : '');
+  const splitNews = !g.over && g.month === 7 && g.trials[12] === 'split' ? '下一劫是<b>裂身劫</b>：盤面上泛藍白雷光的球，過劫時裡面的東西會被劈掉。' : '';
+  coach([useful, splitNews, coachText()].filter(Boolean).join('<br>'));
+  spotlight(idle);
   $('log').innerHTML = g.history.slice().reverse().map(h => `<div><b>第 ${h.month} 月</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
   renderGrid(); renderSay();
 }

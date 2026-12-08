@@ -1,4 +1,4 @@
-// 飧仚 v27（裂身劫、因緣劫、肉芽／長舌／紙替身加強）規則引擎。丹田是由種子生成的不規則連結圖。頁面與 scripts/sim 共用。所有隨機只由種子決定。
+// 飧仚 v28（裂身劫、因緣劫限深修）規則引擎。丹田是由種子生成的不規則連結圖。頁面與 scripts/sim 共用。所有隨機只由種子決定。
 (function (root) {
   const SIZE = 4, CELLS = 16, MONTHS = 18, HMAX = 12, HSTART = 10, LOST = 4;
   const TRIAL_MONTHS = [6, 12, 18], EVENT_MONTHS = [4, 9, 15], REAP_MONTHS = [14, 16, 17];
@@ -81,7 +81,7 @@
     gnaw:    { name: '蝕劫', text: '修為達標後，劫火仍會劈掉你修為最高的一件詭物。' },
     heart:   { name: '心劫', text: '修為達標，且人性至少 4。' },
     host:    { name: '萬身劫', text: '修為達標，且體內至少有 6 件詭物。' },
-    split:   { name: '裂身劫', text: '修為達標後，劫雷劈在預先標出的那一處：那顆球與相連球上的詭物全毀。睡著的躲得過。' },
+    split:   { name: '裂身劫', text: '修為達標後，劫雷劈在標出的那一處（第 7 月起顯示）：那顆球與相連球上的詭物全毀。睡著的躲得過。' },
     bond:    { name: '因緣劫', text: '修為達標，且體內至少有 2 件糾纏長成的詭物（孽物不算）。' },
   };
 
@@ -131,8 +131,8 @@
     const r = sub(seed, 100), ev = Object.keys(EVENTS).filter(id => id !== 'early'), events = {};
     EVENT_MONTHS.forEach(m => { events[m] = ev.splice((r() * ev.length) | 0, 1)[0]; });
     if (sub(seed, 300)() < EARLY_CHANCE) events[15] = 'early';
-    // 引導局不出新的兩種劫
-    const trials = { 6: 'thunder', 12: ['gnaw', 'heart', 'split'][(r() * (tutorial ? 2 : 3)) | 0], 18: ['heart', 'host', 'bond'][(r() * (tutorial ? 2 : 3)) | 0] };
+    // 裂身劫與因緣劫只在深修（引導局是淺修）
+    const trials = { 6: 'thunder', 12: ['gnaw', 'heart', 'split'][(r() * (deep && !tutorial ? 3 : 2)) | 0], 18: ['heart', 'host', 'bond'][(r() * (deep && !tutorial ? 3 : 2)) | 0] };
     const strike = (sub(seed, 400)() * CELLS) | 0;   // 裂身劫的落點
     const graph = makeGraph(seed), rr = sub(seed, 200), nodes = Array.from({ length: CELLS }, (_, i) => i), reap = {};
     REAP_MONTHS.forEach(m => { reap[m] = nodes.splice((rr() * nodes.length) | 0, 1)[0]; });   // 師父瞄準的節點
