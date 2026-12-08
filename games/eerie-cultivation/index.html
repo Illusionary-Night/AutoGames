@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>飧仚</title>
+<style>
+  :root { color-scheme:dark; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; background:#0a0606; color:#d9ceb5; font:15px/1.8 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; text-align:center; }
+  main { padding:24px; max-width:420px; }
+  a { display:block; margin:10px 0; padding:10px 16px; color:#d9ceb5; text-decoration:none; border:1px solid #3a2323; border-radius:4px; background:#170f0f; }
+  a:first-of-type { border-color:#9c201a; box-shadow:0 0 14px #9c201a66; }
+  a:hover, a:focus-visible { border-color:#c63b2e; outline:none; }
+</style>
+</head>
+<body>
+<main id="box">……</main>
+<noscript><p>需要開啟 JavaScript。</p></noscript>
+<script>
+// 固定入口：轉到目前發佈的版本。固定了舊版、或舊版有沒打完的局時，先問一下。
+(async () => {
+  const KEY = 'eerie-cultivation-version', SKIP = 'eerie-cultivation-skip';
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const url = n => 'v' + n + '/index.html' + location.search;
+  const box = document.getElementById('box');
+  let list;
+  try { list = await (await fetch('versions.json', { cache: 'no-cache' })).json(); }
+  catch (e) { box.innerHTML = '讀不到版本清單。<a href="../../index.html">回首頁</a>'; return; }
+  const published = list.filter(x => x.date), latest = published[0].v, open = published.slice(0, 3).map(x => x.v);
+  const pref = get(KEY) || { auto: true };
+  const pinned = !pref.auto && pref.pin !== latest && open.includes(pref.pin);
+  const target = pinned ? pref.pin : latest;
+  function ask(text, choices) {
+    box.innerHTML = '<p>' + text + '</p>' + choices.map((c, i) => '<a href="' + c[1] + '" data-i="' + i + '">' + c[0] + '</a>').join('');
+    box.querySelectorAll('a').forEach(a => { a.addEventListener('click', () => { const f = choices[a.dataset.i][2]; if (f) f(); }); });
+  }
+  if (pinned) return ask('你固定在 v' + target + '，目前最新是 v' + latest + '。', [
+    ['進入 v' + target, url(target)],
+    ['改回自動跟上最新版', url(latest), () => set(KEY, { auto: true })],
+  ]);
+  // 其他版本裡最新的一局未完紀錄（走過至少一步），只問一次
+  const left = list.map(x => x.v).concat(25, 26).filter(n => n < target).sort((a, b) => b - a).map(n => ({ n, s: get('eerie-cultivation-v' + n) }))
+    .find(x => x.s && !x.s.over && x.s.history && x.s.history.length);
+  const id = left && left.n + ':' + (left.s.gid || left.s.seed);
+  if (left && get(SKIP) !== id) return ask('v' + left.n + ' 還有一局沒打完（第 ' + left.s.month + ' 月）。新版接不了舊版的進度。', [
+    ['回 v' + left.n + ' 打完', url(left.n)],
+    ['放著，進 v' + target, url(target), () => set(SKIP, id)],
+  ]);
+  location.replace(url(target));
+})();
+</script>
+</body>
+</html>

@@ -67,7 +67,7 @@
       <h3>${g.name}</h3>
       <div class="meta">${g.version} · 更新於 ${g.updated}</div>
       <div>${g.summary}</div>
-      <div class="actions"><a class="btn primary" href="games/${g.id}/${g.version}/index.html">開始玩</a>${feedback}</div>
+      <div class="actions"><a class="btn primary" href="${g.entry || `games/${g.id}/${g.version}/index.html`}">開始玩</a>${feedback}</div>
     </div>`;
   }).join('');
 })();
