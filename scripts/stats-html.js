@@ -43,7 +43,9 @@ function groups(games, authors) {
   }).filter(Boolean);
   return every.concat(sets.flatMap(set => ['deep', 'shallow'].map(mode => {
     const list = games.filter(g => set.includes(g.version) && g.mode === mode);
-    const label = `${set.slice().sort((a, b) => a - b).map(v => 'v' + v).join('＋')} ${mode === 'deep' ? '深修' : '淺修'}`;
+    // 合併的版本寫成範圍（v10-12），只算這一組實際有資料的版本
+    const vs = list.map(g => g.version), low = Math.min(...vs), high = Math.max(...vs);
+    const label = `v${low}${high > low ? '-' + high : ''} ${mode === 'deep' ? '深修' : '淺修'}`;
     return list.length ? summarise(label, mode, list, authors) : null;
   })).filter(Boolean));
 }
