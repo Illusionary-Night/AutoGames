@@ -14,8 +14,10 @@
   style.textContent = '.release h4 { margin:14px 0 4px; } .release h4 small { margin-left:10px; font-weight:400; color:var(--muted); } .release ul { margin:0; padding-left:1.3em; } .switch { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; } .auto { display:block; margin:4px 0; } .card.home .foot button#versions { margin-left:10px; } .card.home .foot button#versions.ready { color:var(--hot); font-weight:700; }';
   document.head.appendChild(style);
 
+  // 有「設置」的版本（v31 起）把入口放在設置裡，不在標題頁底部加連結
+  const inSettings = typeof showSettings === 'function';
   function versionLink() {
-    if (!active() || !onTitle() || $('versions')) return;
+    if (inSettings || !active() || !onTitle() || $('versions')) return;
     const foot = $('card').querySelector('.foot');
     if (!foot) return;
     const b = document.createElement('button'); b.id = 'versions'; b.type = 'button';
@@ -25,7 +27,7 @@
     foot.appendChild(b);
   }
   const notes = x => `<div class="release"><h4>v${x.v}${x.v === MINE ? '（這一版）' : ''}<small>${x.date || '尚未發佈'}</small></h4><ul>${x.notes.map(n => `<li>${n}</li>`).join('')}</ul></div>`;
-  function show() {
+  function show(ret) {
     const pref = store.get(VERSION) || { auto: true }, open = published().slice(0, 3).map(x => x.v);
     // 開過尚未發佈版本的人（試玩中），在舊版也能回去
     const preview = store.get(PREVIEW), back = preview > MINE && preview > latest() && versions.some(x => x.v === preview) ? preview : 0;
@@ -36,7 +38,7 @@
     $('auto').onchange = e => store.set(VERSION, e.target.checked ? { auto: true } : { auto: false, pin: MINE });
     $('card').querySelectorAll('[data-v]').forEach(x => { x.onclick = () => goto(+x.dataset.v); });
     if (back) $('back').onclick = () => { location.href = `../v${back}/index.html`; };
-    choices([['回山門', '', title]]);
+    choices([[ret ? '返回' : '回山門', '', ret || title]]);
   }
   // 每個新版本只主動跳一次：自己這版的更新內容，或「有更新的版本」
   function announce() {
@@ -55,5 +57,7 @@
   }
   // 標題頁每次重畫（含切換上傳開關）後補上按鈕
   new MutationObserver(versionLink).observe($('card'), { childList: true, subtree: true });
-  fetch('../versions.json', { cache: 'no-cache' }).then(r => r.json()).then(list => { versions = list; if (MINE > latest()) store.set(PREVIEW, MINE); versionLink(); announce(); }).catch(() => {});
+  fetch('../versions.json', { cache: 'no-cache' }).then(r => r.json()).then(list => { versions = list; if (MINE > latest()) store.set(PREVIEW, MINE);
+    if (inSettings) { window.VERSIONS = { show, newer: () => (latest() > MINE ? latest() : 0) }; onVersions(); }
+    versionLink(); announce(); }).catch(() => {});
 })();

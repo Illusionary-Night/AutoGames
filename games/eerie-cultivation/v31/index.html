@@ -28,14 +28,8 @@
   header button, summary { font-size:13px; }
   .badge { font:12px var(--serif); letter-spacing:.2em; color:var(--candle); border:1px solid #5a4116; border-radius:2px; padding:1px 4px 1px 8px; }
   .badge:empty { display:none; }
-  #more { position:relative; }
-  #more summary { list-style:none; cursor:pointer; border:1px solid var(--line); border-radius:3px; padding:5px 11px; background:#170f0f; color:var(--muted); user-select:none; }
-  #more summary::-webkit-details-marker { display:none; }
-  #more summary::after { content:" ▾"; }
-  #more summary:hover, #more[open] summary { border-color:var(--blood); color:var(--fg); }
-  #more.ready summary { background:var(--candle); border-color:var(--candle); color:#140c04; font-weight:700; }
-  #more .drop { position:absolute; right:0; top:calc(100% + 4px); z-index:8; width:180px; display:flex; flex-direction:column; gap:6px; padding:8px; background:#120b0a; border:1px solid var(--line); box-shadow:0 8px 30px #000; text-align:center; }
-  #more .drop p { margin:2px 0 0; }
+  .settings { width:100%; max-width:460px; margin:6px auto 0; text-align:left; } .settings .item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; padding:11px 2px; border-bottom:1px solid var(--line); } .settings .item > span:first-child { letter-spacing:.2em; } .settings .ctl { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; align-items:center; } .settings .item[hidden] { display:none; } .settings a.feedback { text-decoration:none; } .settings .info { margin:12px 2px; }
+  #setbtn.ready, .gate button.ready { color:var(--hot); } #setbtn.ready { border-color:var(--hot); font-weight:700; }
   main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
   .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
   .panel { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:8px 11px; }
@@ -245,16 +239,8 @@
     <div class="right">
       <button id="codexbtn">異聞錄</button>
       <button id="help">觀規</button>
-      <button id="sound">聲音：開</button>
       <button id="menu">回山門</button>
-      <details id="more">
-        <summary>紀錄與回饋</summary>
-        <div class="drop">
-          <a class="feedback" id="feedback" href="https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform" target="_blank" rel="noopener">給回饋</a>
-          <button id="copy">複製遊玩紀錄</button>
-          <p class="small muted">代號 <span id="code">EC-31</span><br>種子 <span id="seed"></span></p>
-        </div>
-      </details>
+      <button id="setbtn">設置</button>
     </div>
   </header>
   <main>
@@ -407,6 +393,7 @@ function scenes(list, after) { if (!list.length) return after(); showScene(list[
 
 // 回饋表單用的遊戲代號：尾碼 T 引導局、S 淺修、D 深修
 const gameCode = () => 'EC-31' + (!g ? '' : g.tutorial ? 'T' : g.deep ? 'D' : 'S');
+const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform';
 const copyCode = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('hint').textContent = `已複製遊戲代號 ${gameCode()}`; }, () => {});
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
 const newSeed = () => (Math.random() * 1e9) >>> 0;
@@ -665,7 +652,7 @@ function ending() {
   const t = L.ENDINGS[g.over.why];
   if (A && soundMode) A.ending(g.over);
   page({ kicker: '結局', glyph: t[0], title: t[1], text: lines(t[2]), effect: `${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}` });
-  choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open($('feedback').href, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+  choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
 }
 
 // 背景：像丹田的血脈與圓球
@@ -692,16 +679,42 @@ function title() {
     ['深修', '門檻高，後期太擠', () => start(newSeed(), false, true)],
     ...(ok ? [tutorial] : []),
     ['異聞錄', progress(), () => showCodex('tales', title)],
+    ['設置', '聲音、版本、紀錄', () => showSettings(title)],
   ];
   overlay(`${VEINS}<div class="cover"><div class="gate"></div>${poem()}<div class="name" aria-label="飧仚">${zhuyin('飧', 'ㄙㄨㄣ')}${zhuyin('仚', 'ㄒㄧㄢ')}</div></div>`, 'home');
   const gate = $('card').querySelector('.gate');
   list.forEach(([name, sub, fn]) => { const b = document.createElement('button'); b.innerHTML = `${name}<small>${sub}</small>`; b.onclick = () => { audio(); tick(); fn(); }; gate.appendChild(b); });
   const note = document.createElement('div'); note.className = 'foot';
-  const draw = () => {
-    note.innerHTML = `遊玩紀錄（種子、每一步、結果）會匿名上傳到作者的試算表，用來調整平衡，不含姓名等個人資料。<button id="upload" type="button">紀錄上傳：${TM.enabled() ? '開' : '關'}</button>`;
-    note.querySelector('button').onclick = ev => { ev.stopPropagation(); TM.setEnabled(!TM.enabled()); draw(); };
-  };
-  draw(); $('card').appendChild(note);
+  note.textContent = `遊玩紀錄（種子、每一步、結果）會匿名上傳到作者的試算表，用來調整平衡，不含姓名等個人資料。${TM.enabled() ? '可在「設置」裡關閉。' : '目前已關閉。'}`;
+  $('card').appendChild(note);
+  gate.lastElementChild.id = 'gateset';
+  onVersions();
+}
+
+/* ── 設置：聲音、版本、紀錄、回饋。版本畫面由 ../versions-ui.js 提供 ── */
+const newer = () => (window.VERSIONS ? window.VERSIONS.newer() : 0);
+function onVersions() {
+  [$('setbtn'), $('gateset')].forEach(b => { if (b) b.classList.toggle('ready', !!newer()); });
+  if ($('setver')) $('setver').hidden = !window.VERSIONS;
+}
+// back 有值代表從標題頁進來
+function showSettings(back = null) {
+  const again = () => showSettings(back), has = !!(g && g.history.length);
+  overlay(`<h3>設置</h3><div class="settings">
+    <div class="item"><span>聲音</span><span class="ctl"><button type="button" id="sound">${SOUND_NAME[soundMode]}</button></span></div>
+    <div class="item" id="setver"><span>版本</span><span class="ctl"><button type="button" id="verbtn">${newer() ? `有新版 v${newer()}` : '版本與更新'}</button></span></div>
+    <div class="item"><span>紀錄上傳</span><span class="ctl"><button type="button" id="upload">${TM.enabled() ? '開' : '關'}</button></span></div>
+    <div class="item"><span>遊玩紀錄</span><span class="ctl"><button type="button" id="copy" ${has ? '' : 'disabled'}>${has ? '複製遊玩紀錄' : '還沒有紀錄'}</button></span></div>
+    <div class="item"><span>回饋</span><span class="ctl"><a class="feedback" id="feedback" href="${FORM}" target="_blank" rel="noopener">給回饋（複製代號）</a></span></div>
+    <p class="small muted info">代號 <span id="code">${gameCode()}</span>${g ? `　種子 <span id="seed">${g.seed}</span>` : ''}</p>
+  </div>`, 'book');
+  onVersions();
+  $('sound').onclick = () => { soundMode = (soundMode + 2) % 3; store.set('eerie-cultivation-sound', soundMode); audio(); applyMode(); if (soundMode) tick(); again(); };
+  $('upload').onclick = () => { TM.setEnabled(!TM.enabled()); again(); };
+  $('copy').onclick = () => navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; }, () => { $('copy').textContent = '無法複製'; });
+  $('feedback').onclick = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('feedback').textContent = `已複製代號 ${gameCode()}`; }, () => {});
+  $('verbtn').onclick = () => window.VERSIONS.show(again);
+  choices([[back ? '回山門' : '回到遊戲', '', () => { if (back) return back(); hide(); if (g && !busy) next(); }]]);
 }
 
 const eventKeys = () => Object.keys(E.EVENTS).flatMap(id => ['a', 'b'].map(k => [id, k]));
@@ -1017,7 +1030,7 @@ function render() {
   if (!g) return;
   syncAudio();
   if (lastMonthHeard !== g.month) { if (lastMonthHeard !== null && A && soundMode) A.cue('month'); lastMonthHeard = g.month; }
-  $('seed').textContent = g.seed; $('code').textContent = gameCode(); $('more').classList.toggle('ready', !!g.over); $('feedback').classList.toggle('ready', !!g.over); $('mode').textContent = g.deep ? '深修' : '淺修';
+  $('mode').textContent = g.deep ? '深修' : '淺修';
   $('month').textContent = `${g.month} / 18`;
   $('months').innerHTML = Array.from({ length: 18 }, (_, k) => { const m = k + 1, tr = g.trials[m], ev = g.events[m], rp = g.reap[m] !== undefined; return `<span title="第 ${m} 月${tr ? '：' + E.TRIALS[tr].name : ev ? '：異事' : rp ? '：師父收成' : ''}" class="${E.drain(m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
   const nm = E.nextTrial(g.month, g.trials) ?? g.month, need = g.need[nm];
@@ -1081,27 +1094,22 @@ function record() {
 }
 
 $('gorge').onclick = () => { audio(); tick(); mode = mode === 'gorge' ? null : 'gorge'; render(); };
-$('feedback').onclick = copyCode;
 $('lull').onclick = () => { audio(); tick(); mode = mode === 'lull' ? null : 'lull'; sel = null; render(); };
 $('cut').onclick = () => { audio(); tick(); mode = mode === 'cut' ? null : 'cut'; sel = null; render(); };
 $('rest').onclick = ev => { audio(); ev.stopPropagation(); hover = null; act({ type: 'rest' }); };
 $('rest').onmouseenter = () => { if (!busy) { hover = 'rest'; renderSay(); } };
 $('rest').onmouseleave = () => { if (!busy) { hover = null; renderSay(); } };
-$('sound').textContent = '聲音：' + SOUND_NAME[soundMode];
-$('sound').onclick = () => { soundMode = (soundMode + 2) % 3; store.set('eerie-cultivation-sound', soundMode); audio(); applyMode(); $('sound').textContent = '聲音：' + SOUND_NAME[soundMode]; if (soundMode) tick(); };
 $('codexbtn').onclick = () => { if (!busy) showCodex(); };
 // 點一下讓文字立刻浮現完
 $('card').addEventListener('click', e => { if (!e.target.closest('button')) $('card').classList.add('done'); });
 $('help').onclick = () => { if (!busy) showHelp(); };
 $('menu').onclick = title;
-$('copy').onclick = () => g && navigator.clipboard?.writeText(record()).then(() => { $('copy').textContent = '已複製'; setTimeout(() => { $('copy').textContent = '複製遊玩紀錄'; }, 1500); }, () => {});
-// 點到別處就收起選單
-document.addEventListener('click', e => { if (!$('more').contains(e.target)) $('more').open = false; });
+$('setbtn').onclick = () => { if (!busy) { audio(); tick(); showSettings(); } };
 // 運轉中點中間區域可快轉
 $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 
 title();
 </script>
-<script src="../versions-ui.js?v=805ab665"></script>
+<script src="../versions-ui.js?v=2900f8db"></script>
 </body>
 </html>
