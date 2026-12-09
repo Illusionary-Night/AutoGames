@@ -5,7 +5,7 @@
   const TRIAL_MONTHS = [6, 12, 18], EVENT_MONTHS = [4, 9, 15], REAP_MONTHS = [14, 16, 17];
   // 孽物：纏壞了的組合。師父吞了同樣會受傷
   const BLIGHTS = ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse', 'fiend', 'glutton', 'pact'], CURSE = 25;
-  const HEIR_HARVEST = 7, REVENGE_MARGIN = [500, 400, 300, 200];   // 結局門檻：「收」夠多＝下一任；修為超出末劫的量，師父受傷越多次要求越低＝還手
+  const HEIR_HARVEST = 7, REVENGE_MARGIN = [500, 450, 400, 350];   // 結局門檻：「收」夠多＝同流合汙；修為超出末劫的量，師父受傷越多次要求越低＝反其道而行
   const BAIT = ['demon', 'elder', 'corpse', 'shadow', 'miasma', ...BLIGHTS], CHOKE = 40;   // 師父吞到這些會傷到自己
   const NEEDS = { shallow: { 6: 45, 12: 220, 18: 520 }, deep: { 6: 70, 12: 330, 18: 800 } };
   // 深修：第 13 月起，運轉後腹中詭物達 CROWD 件，再扣 1 人性
