@@ -44,7 +44,7 @@
     zhi:     { name: '人芝', glyph: '芝', cost: 0, fused: true, every: 3, verb: '喊疼', text: '修為 9。每 3 月喊疼，人性 −1。' },
     fungus:  { name: '菌人', glyph: '菌', cost: 0, fused: true, every: 3, verb: '落孢', text: '修為 5。每 3 月在旁邊長出一株靈草。' },
     slander: { name: '讒口', glyph: '讒', cost: 0, fused: true, every: 2, verb: '搬弄', text: '每個鄰居 +3。每 2 月人性 −1。' },
-    infant:  { name: '嬰靈', glyph: '嬰', cost: 0, fused: true, every: 3, verb: '喚娘', text: '修為 5，每在體內一月再 +1，最多 14。每 3 月人性 +1。' },
+    infant:  { name: '嬰靈', glyph: '嬰', cost: 0, fused: true, every: 3, verb: '喚娘', text: '修為 5，每在體內一月再 +1，最多 14。每 3 月人性 +1。靜坐哄睡它，人性也 +1。' },
     shadow:  { name: '紙影', glyph: '影', cost: 0, fused: true, text: '修為 6。師父分不出它是真是假，吞下去會嘔血。' },
     whisper: { name: '心聲', glyph: '聲', cost: 0, fused: true, every: 2, verb: '附和', text: '修為 12。每 2 月人性 −1。' },
     relic:   { name: '舍利', glyph: '舍', cost: 0, fused: true, every: 2, verb: '放光', text: '修為 5。鄰居的週期效果不扣人性。每 2 月人性 +1。' },
@@ -396,7 +396,12 @@
       say(`${a.type === 'gorge' ? '你忍不住又吞下' : '吞下'}${nm(a.cell)}${cost ? `，人性 ${cost > 0 ? '−' + cost : '+' + -cost}` : ''}`, { cell: a.cell, kind: a.type });
       if (a.type === 'gorge') { s.gorged = a.offer; die(); log(0); return s; }
     } else if (a.type === 'rest') {
-      if (a.sleep !== undefined) { s.cells[a.sleep].asleep = true; say(`你哼著歌，把${nm(a.sleep)}哄睡了`, { cell: a.sleep }); }
+      if (a.sleep !== undefined) {
+        const lull = s.cells[a.sleep];
+        lull.asleep = true;
+        if (lull.id === 'infant') { s.human += 1; say(`你哼著不成調的歌，${nm(a.sleep)}打了個小小的嗝，睡著了。人性 +1`, { cell: a.sleep, kind: 'good' }); }
+        else say(`你哼著歌，把${nm(a.sleep)}哄睡了`, { cell: a.sleep });
+      }
       const k = s.cells.findIndex(o => o && o.id === 'blank' && !o.asleep);
       if (k >= 0) say(`你靜坐，可是想不起自己的名字。${nm(k)}把它舔掉了`, { cell: k, kind: 'bad' });
       else { s.human += 2; say('你靜坐，默念自己的名字，人性 +2', { kind: 'good' }); }
@@ -433,7 +438,7 @@
       if (o.id === 'whisper') lose('附和了你心裡最壞的那句');
       if (o.id === 'masks') lose('千張臉齊聲喚你');
       if (o.id === 'usurp') lose('要搶你的身子', 2);
-      if (o.id === 'infant') gift('抱著你喊娘', 1);
+      if (o.id === 'infant') gift('朝你伸出小手，喊了一聲娘。你下意識把肚子護緊了些', 1);
       if (o.id === 'gestate') gift('胎裡的胎動了一下', 1);
       if (o.id === 'monk') gift('閉著眼入了定', 1);
       if (o.id === 'reunion') gift('喚你回家', 3);
@@ -504,7 +509,7 @@
       const k = victimOf(s.cells, row);
       if (k < 0) { s.misses = (s.misses || 0) + 1; s.human -= 3; say('師父在那附近摸了很久，沒摸到看得上眼的，扯走了一段腸子。人性 −3', { row, kind: 'bad' }); }
       else {
-        const id = s.cells[k].id; say(`師父伸手進來，摘走了${nm(k)}`, { cell: k, row, kind: 'bad' }); s.cells[k] = null;
+        const id = s.cells[k].id; say(`師父伸手進來，摘走了${nm(k)}${id === 'infant' ? '。它被拎出去的時候，還在喊娘' : ''}`, { cell: k, row, kind: 'bad' }); s.cells[k] = null;
         if (id === 'paper') { s.need[18] -= PAPERCUT; say(`紙邊割開了他的手指。最後一劫門檻 −${PAPERCUT}`, { row, kind: 'omen' }); }
         if (BAIT.includes(id)) { s.need[s.tutorial ? GUIDE.months : 18] -= CHOKE; say(`他嚼了兩下就嘔出黑血。${s.tutorial ? '下一劫' : '最後一劫'}門檻 −${CHOKE}`, { row, kind: 'omen' }); }
       }
@@ -541,7 +546,7 @@
       else {
         const proxy = kind === 'heart' && burned;
         say(proxy ? '心劫問你是誰。紙替身燒剩的灰替你答了。劫退了' : `${TRIALS[kind].name}落下，你還站著`, { kind: 'omen', proxy });
-        if (kind === 'gnaw') { const k = strongest(s.cells); if (k >= 0) { say(`劫火劈掉了${nm(k)}`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
+        if (kind === 'gnaw') { const k = strongest(s.cells); if (k >= 0) { say(`劫火劈掉了${nm(k)}${s.cells[k].id === 'infant' ? '。它最後一聲是在叫你' : ''}`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
         if (kind === 'split') for (const k of [s.strike, ...nb(s.cells, s.strike)]) if (isOrgan(s.cells[k]) && !s.cells[k].asleep) { say(`裂身雷劈掉了${nm(k)}`, { cell: k, kind: 'bad' }); s.cells[k] = null; }
         const holds = id => s.cells.some(o => o && o.id === id);
         if (s.tutorial && s.month === GUIDE.months) s.over = { win: true, why: 'wake' };   // 夢醒，不是結局

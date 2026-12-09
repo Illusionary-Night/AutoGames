@@ -150,7 +150,8 @@
       embryo: (t, v) => { osc('sine', 70, 55, t, .14, v * 1.6); osc('sine', 70, 55, t + .18, .14, v); },
       ghost: (t, v) => vowel(520, 900, 1500, t, .6, v * 2), elder: (t, v) => vowel(82, 420, 620, t, 1, v * 3.4), corpse: (t, v) => osc('sine', 60, 110, t, .5, v * 1.5),
     };
-    Object.assign(ORG, { zhi: ORG.ghost, fungus: ORG.bud, slander: ORG.mouth, infant: ORG.ghost, shadow: ORG.self, whisper: ORG.demon, relic: ORG.bone, masks: ORG.face, truth: ORG.idol, usurp: ORG.elder,
+    Object.assign(ORG, { zhi: ORG.ghost, fungus: ORG.bud, slander: ORG.mouth, infant: (t, v) => { const k = v * 3.2, br = { type: 'bandpass', f0: 3200, q: 1.2 };
+      [0, .85].forEach((d, n) => { vowel(240, 300, 460, t + d, .14, k * .5, { glide: .95, q: 4 }); vowel(n ? 450 : 430, 700, 1800, t + d + .12, .55, k, { glide: .8, q: 5, a: .35 }); noise(t + d + .1, .55, k * .08, br); }); }, shadow: ORG.self, whisper: ORG.demon, relic: ORG.bone, masks: ORG.face, truth: ORG.idol, usurp: ORG.elder,
       bowl: (t, v) => { bell(520, t, v * .45, { len: .5 }); }, thread: ORG.bud, lotus: ORG.bone, quilt: ORG.face, lamp: ORG.keep,
       stink: ORG.tumor, treasure: ORG.bowl, miasma: ORG.tumor, gestate: ORG.ghost, monk: ORG.idol, grove: ORG.fungus, void: ORG.maw, doll: ORG.self, gu: ORG.demon, reunion: ORG.keep, palace: ORG.lotus });
     // 各詭物聲音在 OBASE 音量下量到的峰值（離線渲染），用來補償成一樣響
