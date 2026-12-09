@@ -144,8 +144,8 @@
   #reapfx { position:absolute; inset:-70%; --ox:70%; --oy:70%; pointer-events:none; z-index:6; opacity:0; transition:opacity .5s; background:radial-gradient(circle 62cqw at calc(var(--x) * .4167 + 29.17%) calc(var(--y) * .4167 + 29.17%), transparent 0, transparent 14%, #000c 40%, transparent 100%); }
   #body.rintro #reapfx { opacity:1; }
   #reaphand { position:absolute; z-index:7; pointer-events:none; font:900 30cqw/1 var(--serif); color:#050202; text-shadow:0 0 28px #8a0f08, 0 0 6px #e0463a; opacity:0; transform:translate(0,-50%); transition:left 1.3s cubic-bezier(.2,.7,.2,1), opacity .5s; }
-  #reaphand.in { opacity:.85; } #reaphand.hold { animation:wave .5s ease-in-out 3; }
-  @keyframes wave { 0%, 100% { transform:translate(0,-50%) rotate(0); } 25% { transform:translate(-9%,-56%) rotate(-11deg); } 55% { transform:translate(11%,-44%) rotate(9deg); } 80% { transform:translate(-4%,-52%) rotate(-4deg); } }
+  #reaphand.in { opacity:.85; } #reaphand.hold { animation:grope 2.4s ease-in-out 1; }
+  @keyframes grope { 0% { transform:translate(0,-50%) rotate(0); } 14% { transform:translate(7%,-60%) rotate(2deg); } 30% { transform:translate(7%,-60%) rotate(2deg); } 46% { transform:translate(-6%,-36%) rotate(-3deg); } 60% { transform:translate(-6%,-36%) rotate(-3deg); } 78% { transform:translate(9%,-47%) rotate(3deg); } 90% { transform:translate(3%,-54%) rotate(1deg); } 100% { transform:translate(0,-50%) rotate(0); } }
   .cell.twitch { animation:twitch .5s steps(5); }
   @keyframes twitch { 25% { transform:translate(2px,-2px) rotate(4deg); } 55% { transform:translate(-3px,1px) rotate(-5deg) scale(1.08); } 80% { transform:translate(1px,2px); } }
   .cell.asleep { opacity:.55; border-color:#6d7f9e; box-shadow:inset 0 0 22px #1c2c4a; }
@@ -1102,11 +1102,11 @@ function reapFx(game) {
   hand.style.top = y + '%'; hand.style.left = '-40%'; hand.className = '';
   body.classList.add('rintro');
   void hand.offsetWidth; hand.className = 'in'; hand.style.left = (x - 27) + '%';
-  // 手伸進來 → 揮三下 → 手退場 → 蓋印章 → 結束（留下印章與範圍染色）
+  // 手伸進來 → 在目標附近慢慢摸索 → 手退場 → 蓋印章 → 結束（留下印章與範圍染色）
   reapTimers.push(setTimeout(() => { hand.classList.add('hold'); }, 1300));
-  reapTimers.push(setTimeout(() => { hand.className = ''; }, 2900));
-  reapTimers.push(setTimeout(() => { body.classList.add('rstamp'); if (A && soundMode) A.cue('bad'); }, 3400));
-  reapTimers.push(setTimeout(() => { body.classList.remove('rintro'); reapTimers.push(setTimeout(() => body.classList.remove('rstamp'), 600)); }, 4300));
+  reapTimers.push(setTimeout(() => { hand.className = ''; }, 3700));
+  reapTimers.push(setTimeout(() => { body.classList.add('rstamp'); if (A && soundMode) A.cue('bad'); }, 4200));
+  reapTimers.push(setTimeout(() => { body.classList.remove('rintro'); reapTimers.push(setTimeout(() => body.classList.remove('rstamp'), 600)); }, 5100));
 }
 function placeHand(node) { const [x, y] = g.graph.pos[node], h = $('hand'); h.style.left = (x - CS / 2 - 12) + '%'; h.style.top = (y - 6) + '%'; }
 
