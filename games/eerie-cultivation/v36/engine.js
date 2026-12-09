@@ -27,7 +27,7 @@
     corpse: { name: '屍丹', glyph: '丹', cost: 1, weight: 2, from: 7, every: 3, verb: '炸開', text: '第 3 月炸開：修為 +36，連旁邊的孽物和死肉一起炸乾淨，然後消失。' },
     bone:   { name: '佛骨', glyph: '骨', cost: 0, weight: 2, from: 7, every: 3, verb: '誦經', text: '每個鄰居 +1。鄰居的週期效果不扣人性。每 3 月人性 +1。' },
     tongue: { name: '長舌', glyph: '舌', cost: 1, weight: 2, from: 7, every: 2, verb: '吞食', text: '修為 3。每 2 月吃掉一個鄰居，永久獲得它的修為 +5；嚼掉孽物時再多 8 點，並讓你人性 +2。能和它纏在一起的（肉芽、嘴）它不吃。銅鏡只能嚼到倒影，永久只 +5。' },
-    paper:  { name: '紙替身', glyph: '紙', cost: 0, weight: 2, from: 7, text: '修為 1。人性將歸零時燒掉它，人性回到 5；心劫時人性在 4 以下，它也替你答。師父的手碰得到它時會先抓它，被紙邊割傷，末劫門檻 −20。' },
+    paper:  { name: '紙替身', glyph: '紙', cost: 0, weight: 4, from: 9, text: '修為 1。人性將歸零時燒掉它，人性回到 4；心劫時人性在 4 以下，它也替你答。師父的手碰得到它時會先抓它，被紙邊割傷，末劫門檻 −20。' },
     bowl:   { name: '空碗', glyph: '碗', cost: 0, weight: 2, from: 4, every: 2, verb: '盛著', text: '修為 1。每 2 月人性 +1，但每個相鄰詭物修為 −1。它什麼也不裝，所以旁邊的東西都吃不飽。' },
     thread: { name: '紅繩', glyph: '繩', cost: 1, weight: 2, from: 5, text: '修為 1，每個相鄰詭物再 +1。繞在它旁邊的兩件詭物，一次運轉就纏在一起（不用等兩次）。包括你不想讓它們纏的那種。' },
     stink:  { name: '腐臭', glyph: '臭', cost: 1, weight: 2, from: 6, every: 3, verb: '熏', text: '修為 3。相鄰的詭物沾了臭味，沒人下得了口：長舌、餓鬼吃不了它們，師父也最後才摘它們。每 3 月人性 −1。' },
@@ -59,7 +59,7 @@
     monk:    { name: '肉身佛', glyph: '禪', cost: 0, fused: true, every: 2, verb: '入定', text: '修為 16。鄰居不扣人性、長舌也咬不動。每 2 月人性 +1。' },
     grove:   { name: '人林', glyph: '林', cost: 0, fused: true, every: 2, verb: '抽芽', text: '修為 = 相鄰靈草數 ×3。每 2 月在旁邊長出一株靈草。每 4 月林子裡有人喊疼，人性 −1。' },
     void:    { name: '無間洞', glyph: '洞', cost: 0, fused: true, every: 3, verb: '空得發慌', text: '修為 = 丹田裡每個空位 ×4，最多 24。每 3 月人性 −1。' },
-    doll:    { name: '替身偶', glyph: '偶', cost: 0, fused: true, text: '修為 8。人性將歸零時燒掉它，人性回到 8（比紙替身多 3）；心劫時人性在 4 以下，它也替你答。' },
+    doll:    { name: '替身偶', glyph: '偶', cost: 0, fused: true, text: '修為 8。人性將歸零時燒掉它，人性回到 8（比紙替身多 4）；心劫時人性在 4 以下，它也替你答。' },
     gu:      { name: '蠱心', glyph: '蠱', cost: 0, fused: true, every: 1, verb: '啃心', text: '修為 30。每月人性 −1。' },
     reunion: { name: '團圓', glyph: '圓', cost: 0, fused: true, every: 2, verb: '喚你回家', text: '修為 10。每 2 月人性 +3。' },
     palace:  { name: '蓮宮', glyph: '宮', cost: 0, fused: true, every: 2, verb: '落花', text: '修為 14。每 2 月人性 +1，並在旁邊長出一株靈草。' },
@@ -373,7 +373,7 @@
       if (s.human > 0) return;
       const p = s.cells.findIndex(o => o && o.id === 'paper'), q = s.cells.findIndex(o => o && o.id === 'doll');
       if (q >= 0) { say('替身偶替你燒了，人性回到 8', { cell: q, kind: 'good' }); s.cells[q] = null; s.human = 8; burned = true; }
-      else if (p >= 0) { say('紙替身替你燒了，人性回到 5', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 5; burned = true; }
+      else if (p >= 0) { say('紙替身替你燒了，人性回到 4', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 4; burned = true; }
       else if (s.tutorial) { s.human = 1; say('你猛地咬住舌頭，硬是撐住了。', { kind: 'omen', held: true }); }
       else { s.human = 0; s.over = { win: false, why: 'beast' }; }
       if (s.over && s.month > 12 && s.power >= s.need[MONTHS]) s.over.why = 'ghost';   // @結局別名：道行夠深時化詭，只換結局不改規則
@@ -567,7 +567,7 @@
       if (kind === 'heart' && !burned && !s.tutorial && s.human <= 4 && s.power >= need) {   // 心劫：人性不夠時，紙替身／替身偶替你答
         const q = s.cells.findIndex(o => o && o.id === 'doll'), p = s.cells.findIndex(o => o && o.id === 'paper');
         if (q >= 0) { say('替身偶替你燒了，人性回到 8', { cell: q, kind: 'good' }); s.cells[q] = null; s.human = 8; burned = true; }
-        else if (p >= 0) { say('紙替身替你燒了，人性回到 5', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 5; burned = true; }
+        else if (p >= 0) { say('紙替身替你燒了，人性回到 4', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 4; burned = true; }
       }
       const fail = s.power < need ? 'thunder' : kind === 'heart' && s.human < 4 ? 'heart' : kind === 'host' && count < 6 ? 'host' : kind === 'bond' && bound(s.cells) < BONDS ? 'bond' : null;
       if (fail && !s.tutorial) s.over = { win: false, why: fail };
