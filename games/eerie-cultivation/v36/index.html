@@ -345,12 +345,12 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=9d062b16"></script>
+<script src="engine.js?v=5712addc"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
-<script src="audio.js?v=ee9485c5"></script>
-<script src="lore.js?v=57040b67"></script>
+<script src="audio.js?v=a1037bd5"></script>
+<script src="lore.js?v=b5f0f92e"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v36', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -488,11 +488,11 @@ function ties(id) {
 const BRIEF = {
   grass: '修為 2，越養越高（最多 5）。<br>吞下時人性 +1。',
   eye: '修為 1。<br>旁邊每個空位再 +1.5。',
-  mouth: '每個相鄰詭物 +3。<br>每 4 月人性 −1。',
+  mouth: '每個相鄰詭物 +3（最多算 3 個）。<br>每 4 月人性 −1。',
   bud: '修為 2。<br>每 3 月分出一個新芽。',
   embryo: '修為隨在體內的月數成長，<br>最多 9。',
   keep: '修為 1。周圍空曠時，<br>每 2 月人性 +2。',
-  demon: '修為 6。<br>每 2 月人性 −1。',
+  demon: '修為 6。<br>每 3 月人性 −1。',
   mirror: '修為照抄鄰居中最高的。',
   corpse: '第 3 月炸開，修為 +36，<br>然後消失。',
   bone: '鄰居 +1，發作不扣人性。<br>每 3 月人性 +1。',
@@ -500,7 +500,7 @@ const BRIEF = {
   paper: '人性歸零時救你一次。<br>能替別的東西擋師父。',
   bowl: '每 2 月人性 +1。<br>相鄰詭物修為 −1。',
   thread: '鄰居越多修為越高。<br>身旁的糾纏快一倍。',
-  stink: '修為 3。<br>每月把鄰居熏到別處。',
+  stink: '修為 3。鄰居沾了臭，<br>長舌、餓鬼、師父都最後才動它們。<br>每 3 月人性 −1。',
 };
 const oldPin = id => (id === 'keep' && g.spent ? '<span class="down">舊簪：修為 1，沒有回憶。<br>但還能糾纏。</span>' : '');
 function tieCount(id) {
@@ -972,7 +972,7 @@ const HELP = {
     ['紙替身', '手碰得到的範圍裡有紙替身時，他先抓它，並被割傷：末劫門檻 −20。'],
     ['摘哪件', '瞄準的球上有東西就摘它；沒有（或是肉芽、睡著的），改摘與它相連、<b>最晚出現</b>的一件。'],
     ['落空', '那附近沒有可摘的：扣 3 人性。'],
-    ['餵他吃壞的', '他吞到心魔、屍丹、前人、紙影或任何孽物會受傷，最後一劫門檻 −40。'],
+    ['餵他吃壞的', '他吞到心魔、屍丹、屍瘴、前人、紙影或任何孽物會受傷，最後一劫門檻 −40。'],
   ])],
   bind: ['糾纏', () => rows([
     ['怎麼發生', '能糾纏的兩件相鄰，滿兩次運轉就合成一件，人性 −1。旁邊有紅繩只要一次。'],

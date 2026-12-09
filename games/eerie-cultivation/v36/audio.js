@@ -152,7 +152,7 @@
     };
     Object.assign(ORG, { zhi: ORG.ghost, fungus: ORG.bud, slander: ORG.mouth, infant: ORG.ghost, shadow: ORG.self, whisper: ORG.demon, relic: ORG.bone, masks: ORG.face, truth: ORG.idol, usurp: ORG.elder,
       bowl: (t, v) => { bell(520, t, v * .45, { len: .5 }); }, thread: ORG.bud, lotus: ORG.bone, quilt: ORG.face, lamp: ORG.keep,
-      stink: ORG.tumor, gestate: ORG.ghost, monk: ORG.idol, grove: ORG.fungus, void: ORG.maw, doll: ORG.self, gu: ORG.demon, reunion: ORG.keep, palace: ORG.lotus });
+      stink: ORG.tumor, treasure: ORG.bowl, miasma: ORG.tumor, gestate: ORG.ghost, monk: ORG.idol, grove: ORG.fungus, void: ORG.maw, doll: ORG.self, gu: ORG.demon, reunion: ORG.keep, palace: ORG.lotus });
     // 各詭物聲音在 OBASE 音量下量到的峰值（離線渲染），用來補償成一樣響
     const PEAK = { eye: .1, mouth: .069, bud: .112, embryo: .116, keep: .152, demon: .058, corpse: .129, bone: .086, tongue: .109, face: .098, maw: .124, eyes: .104, elder: .083, ghost: .044, idol: .087, self: .055, tumor: .038, devil: .144, pus: .09, blank: .049, hungry: .069, curse: .073, bowl: .077 };
     const normOf = id => { const f = ORG[id]; const base = Object.keys(PEAK).find(k => ORG[k] === f); return base ? OTARGET / PEAK[base] : 1.4; };
