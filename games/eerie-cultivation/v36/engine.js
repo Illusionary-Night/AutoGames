@@ -64,6 +64,7 @@
     reunion: { name: '團圓', glyph: '圓', cost: 0, fused: true, every: 2, verb: '喚你回家', text: '修為 10。每 2 月人性 +3。' },
     palace:  { name: '蓮宮', glyph: '宮', cost: 0, fused: true, every: 2, verb: '落花', text: '修為 14。每 2 月人性 +1，並在旁邊長出一株靈草。' },
     // 孽物。tell：剛纏上時的徵兆
+    matchmaker: { name: '紅娘', glyph: '媒', cost: 0, fused: true, every: 1, verb: '牽線', text: '修為 6，每個鄰居再 +3，最多算 4 個。每月把一件詭物往它的搭檔挪一格，只牽能合成好東西的。旁邊的糾纏快一倍，每 4 月人性 −1。' },
     tumor:  { name: '肉瘤', glyph: '瘤', cost: 0, fused: true, blight: true, every: 3, verb: '蔓延', tell: '纏住的地方硬得像石頭', text: '沒有修為。每 3 月把旁邊一個空格長成死肉，再也不能用。' },
     devil:  { name: '魔胎', glyph: '孽', cost: 0, fused: true, blight: true, every: 2, verb: '踢你', tell: '胎動忽然停了，另一種動靜接了上來', text: '修為 4。每 2 月人性 −2。' },
     pus:    { name: '膿眼', glyph: '膿', cost: 0, fused: true, blight: true, tell: '纏住的地方滲出黃水', text: '沒有修為。相鄰詭物的修為各 −3。' },
@@ -74,7 +75,7 @@
   const RECIPES = [['eye', 'mouth', 'face'], ['embryo', 'corpse', 'ghost'], ['bone', 'demon', 'idol'], ['keep', 'paper', 'self'], ['bud', 'tongue', 'maw'], ['eye', 'mirror', 'eyes'],
     ['grass', 'corpse', 'zhi'], ['grass', 'bud', 'fungus'], ['mouth', 'tongue', 'slander'], ['embryo', 'keep', 'infant'], ['mirror', 'paper', 'shadow'], ['demon', 'mouth', 'whisper'], ['corpse', 'bone', 'relic'],
     ['grass', 'bone', 'lotus'], ['thread', 'mirror', 'quilt'], ['face', 'mirror', 'masks'], ['ghost', 'embryo', 'gestate'], ['idol', 'bone', 'monk'], ['zhi', 'grass', 'grove'], ['maw', 'bowl', 'void'], ['shadow', 'self', 'doll'], ['slander', 'whisper', 'gu'], ['infant', 'keep', 'reunion'], ['lotus', 'fungus', 'palace'], ['idol', 'self', 'truth'], ['ghost', 'elder', 'usurp'],
-    ['bud', 'mouth', 'tumor'], ['embryo', 'demon', 'devil'], ['eye', 'corpse', 'pus'], ['keep', 'tongue', 'blank'], ['corpse', 'tongue', 'hungry'], ['paper', 'demon', 'curse'], ['bowl', 'mirror', 'treasure'], ['stink', 'corpse', 'miasma']];
+    ['bud', 'mouth', 'tumor'], ['embryo', 'demon', 'devil'], ['eye', 'corpse', 'pus'], ['keep', 'tongue', 'blank'], ['corpse', 'tongue', 'hungry'], ['paper', 'demon', 'curse'], ['bowl', 'mirror', 'treasure'], ['thread', 'paper', 'matchmaker'], ['stink', 'corpse', 'miasma']];
   const BOUND = RECIPES.map(r => r[2]).filter(id => !BLIGHTS.includes(id)), BONDS = 2, PAPERCUT = 20, ROT_MEAL = 8;
   const bound = cells => cells.filter(o => o && BOUND.includes(o.id)).length;
   const recipeOf = (a, b) => { const r = RECIPES.find(([x, y]) => (x === a && y === b) || (x === b && y === a)); return r && r[2]; };
@@ -231,6 +232,7 @@
       case 'lotus': return 6;
       case 'stink': return 3;
       case 'treasure': return 2;
+      case 'matchmaker': return 6 + 3 * Math.min(4, full);
       case 'miasma': return 6;
       case 'gestate': return Math.min(30, 14 + o.age);
       case 'monk': return 16;
@@ -312,6 +314,27 @@
       if (j !== undefined) { used.add(i); used.add(j); out.push([i, j, recipeOf(o.id, cells[j].id), `${o.born}-${cells[j].born}`]); }
     });
     return out;
+  }
+
+  // 紅娘牽線：挑一對隔著空格的搭檔（只算能合成好東西的），把其中一件往另一件挪一格。已經在糾纏中的不拆
+  function matchMove(cells) {
+    const busy = new Set(); pairs(cells).forEach(p => { busy.add(p[0]); busy.add(p[1]); });
+    const distFrom = src => { const d = new Array(cells.length).fill(Infinity); d[src] = 0; const q = [src]; for (let h = 0; h < q.length; h++) for (const k of nb(cells, q[h])) if (d[k] === Infinity) { d[k] = d[q[h]] + 1; q.push(k); } return d; };
+    const live = []; cells.forEach((o, i) => { if (isOrgan(o) && !o.asleep) live.push(i); });
+    const cand = [];
+    for (const a of live) for (const b of live) {
+      if (cells[a].born >= cells[b].born) continue;
+      const r = recipeOf(cells[a].id, cells[b].id);
+      if (!r || BLIGHTS.includes(r) || MOM.includes(r) && cells.some(x => x && x.id === r)) continue;
+      const d = distFrom(b); if (d[a] > 1 && d[a] < Infinity) cand.push([d[a], cells[a].born, a, b]);
+    }
+    cand.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    for (const [, , a, b] of cand) for (const [m, t] of [[a, b], [b, a]]) {
+      if (busy.has(m)) continue;
+      const d = distFrom(t), k = emptyAt(cells, m).find(e => d[e] < d[m]);
+      if (k !== undefined) return { m, k, t };
+    }
+    return null;
   }
 
   // action：{type:'event', pick:'a'|'b'}｜{type:'gorge', offer, cell}｜{type:'eat', offer, cell}｜{type:'rest'}｜{type:'cut', cell}｜{type:'wait'}
@@ -429,6 +452,11 @@
       const safe = o.id !== 'idol' && guarded(s.cells, i);
       const lose = (text, n = 1) => { if (safe) say(`${nm(i)}${text}，被經聲壓住了`, { cell: i }); else { s.human -= n; say(`${nm(i)}${text}，人性 −${n}`, { cell: i, kind: 'bad' }); } };
       const gift = (text, n) => { s.human += n; say(`${nm(i)}${text}，人性 +${n}`, { cell: i, kind: 'good' }); };
+      if (o.id === 'matchmaker') {
+        if (o.age % 4 === 0) lose('牽線牽到了你身上');
+        const mv = matchMove(s.cells);
+        if (mv) { const who = nm(mv.m), mate = nm(mv.t); s.cells[mv.k] = s.cells[mv.m]; s.cells[mv.m] = null; say(`${nm(i)}牽著${who.replace(/\(.\)$/, '')}往${mate}走，到了 ${at(mv.k)}`, { cell: mv.k, from: mv.m, kind: 'omen' }); }
+      }
       if (o.id === 'devil') lose('在裡面踢你，一下比一下準', 2);
       if (o.id === 'tumor') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = { id: 'scar' }; say(`${nm(i)}漫了開來，${at(j)}成了死肉`, { birth: true, cell: j, kind: 'bad' }); } }
       if (o.id === 'hungry') { const j = organsAt(s.cells, i).find(k => !s.cells[k].asleep && !stinky(s.cells, k)); if (j !== undefined) { say(`${nm(i)}把${nm(j)}啃得什麼也不剩`, { cell: j, kind: 'bad' }); s.cells[j] = null; } }
@@ -487,7 +515,7 @@
       flush('fuse');
       const n = (s.bonds[key] || 0) + 1;
       const bad = ORGANS[result].blight;
-      const fast = [i, j].some(k => organsAt(s.cells, k).some(m => s.cells[m].id === 'thread' && !s.cells[m].asleep));
+      const fast = [i, j].some(k => organsAt(s.cells, k).some(m => (s.cells[m].id === 'thread' || s.cells[m].id === 'matchmaker') && !s.cells[m].asleep));
       if (n < (fast ? 1 : 2)) { bonds[key] = n; say(`${nm(i)}和${nm(j)}纏在了一起……${bad ? ORGANS[result].tell : ''}`, { cell: i, other: j, kind: bad ? 'bad' : 'omen', result }); continue; }
       const a1 = nm(i), a2 = nm(j), boost = s.cells[i].boost + s.cells[j].boost;
       // 娘的記憶只能纏一次
