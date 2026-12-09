@@ -343,6 +343,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let g = null, sel = null, mode = null, hover = null, busy = false, timers = [], mute = false;
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+// 結算播放速度：設置裡可調。倍率越小越快；「瞬間」不分段，一次全顯示
+const SPEEDS = [['慢', 1.4], ['標準', 1], ['快', .6], ['很快', .3], ['瞬間', 0]];
+let speed = store.get('eerie-cultivation-speed');
+if (![0, 1, 2, 3, 4].includes(speed)) speed = 1;
 let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
 const L = LORE, BOOK = 'eerie-cultivation-lore';
 const book = Object.assign({ organs: [], events: {}, endings: [], tales: [], played: [], long: [], seen: [], unread: false }, store.get(BOOK) || {});
@@ -672,7 +676,8 @@ function view(v) { const real = g; g = v; try { render(); } finally { g = real; 
 function play(old, fresh, told) {
   if (g.last.events.some(e => e.proxy)) store.set(PROXY, true);
   const events = g.last.events.slice(); busy = true;
-  const marks = g.last.marks || [], phased = !still && marks.length > 0;
+  const K = SPEEDS[speed][1], instant = still || K === 0;
+  const marks = g.last.marks || [], phased = !instant && marks.length > 0;
   // 分段播放時，月份、事件、結局先停在這個月；全部播完才換成結算後的畫面
   const at = (cells, power, human) => ({ ...g, cells, power, human, month: g.over ? g.month : g.month - 1, event: null, over: null });
   if (phased) view(at(old, g.power - g.last.dp, g.human - g.last.dh)); else render();
@@ -702,7 +707,7 @@ function play(old, fresh, told) {
     const rest = () => scenes(told, next);
     if (fresh.length) reveal(fresh, rest); else rest();
   };
-  const dur = e => (e.kind === 'fuse' ? 1100 : 520);
+  const dur = e => Math.round((e.kind === 'fuse' ? 850 : 400) * K);
   // 切成段：每個階段有自己的盤面快照；最後剩下的（開闢新丹田等）用結算後的盤面
   let start = 0, prev = old;
   let lastPower = g.power - g.last.dp, lastHuman = g.human - g.last.dh;
@@ -713,16 +718,16 @@ function play(old, fresh, told) {
     lastPower = m.power; lastHuman = m.human; start = m.upto; prev = m.cells; return seg;
   }) : [];
   const tail = { evs: events.slice(start), before: phased ? prev : old };
-  if (still) { events.forEach(e => show(e, old, g.cells)); return done(); }
+  if (instant) { events.forEach(e => show(e, old, g.cells)); return done(); }
   let t = 0;
   const order = [];   // [時間, 動作]，跳過時才好一次補完
   let shown = '';
   segs.filter(x => x.evs.length).forEach(seg => {
-    const label = phaseName(seg), head = label !== shown || label === '移動' || label === '誕生';
+    const label = phaseName(seg), head = seg.name !== 'act' && (label !== shown || label === '移動' || label === '誕生');
     shown = label;
-    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += head ? 420 : 200;
+    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
     seg.evs.forEach(e => { order.push([t, () => show(e, seg.before, seg.cells)]); t += dur(e); });
-    t += 380;
+    t += Math.round(250 * K);
   });
   tail.evs.forEach(e => { order.push([t, () => show(e, tail.before, g.cells)]); t += dur(e); });
   if (!phased) { order.length = 0; t = 0; events.forEach(e => { order.push([t, () => show(e, old, g.cells)]); t += dur(e); }); }
@@ -862,6 +867,7 @@ function showSettings(back = null) {
   const again = () => showSettings(back), game = g || store.get(SAVE), has = !!(game && game.history && game.history.length);
   overlay(`<h3>設置</h3><div class="settings">
     <div class="item"><span>聲音</span><span class="ctl"><button type="button" id="sound">${SOUND_NAME[soundMode]}</button></span></div>
+    <div class="item"><span>結算速度<small>每個月結算時，一步一步播放的快慢</small></span><span class="ctl"><button type="button" id="speed">${SPEEDS[speed][0]}</button></span></div>
     <div class="item" id="setver"><span>版本</span><span class="ctl"><button type="button" id="verbtn">${newer() ? `有新版 v${newer()}` : '版本與更新'}</button></span></div>
     <div class="item"><span>紀錄上傳</span><span class="ctl"><button type="button" id="upload">${TM.enabled() ? '開' : '關'}</button></span></div>
     <div class="item"><span>遊玩紀錄<small>${has ? `第 ${game.month} 月${game.over ? '（已結束）' : ''}這一局的每一步，回報問題時貼給作者` : '開始一局後，可複製每一步的文字'}</small></span><span class="ctl"><button type="button" id="copy" ${has ? '' : 'disabled'}>${has ? '複製遊玩紀錄' : '還沒有紀錄'}</button></span></div>
@@ -872,6 +878,7 @@ function showSettings(back = null) {
   </div>`, 'book');
   onVersions();
   $('sound').onclick = () => { soundMode = (soundMode + 2) % 3; store.set('eerie-cultivation-sound', soundMode); audio(); applyMode(); if (soundMode) tick(); again(); };
+  $('speed').onclick = () => { speed = (speed + 1) % SPEEDS.length; store.set('eerie-cultivation-speed', speed); again(); };
   $('upload').onclick = () => { TM.setEnabled(!TM.enabled()); again(); };
   $('copy').onclick = () => navigator.clipboard?.writeText(record(game)).then(() => { $('copy').textContent = '已複製'; }, () => { $('copy').textContent = '無法複製'; });
   $('feedback').onclick = () => { const code = gameCode(has ? game : null); navigator.clipboard?.writeText(code).then(() => { $('feedback').textContent = `已複製代號 ${code}`; }, () => {}); };
