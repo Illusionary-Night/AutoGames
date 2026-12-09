@@ -327,7 +327,8 @@
     return a.type === 'rest' && (a.sleep === undefined || isOrgan(s.cells[a.sleep]));
   }
 
-  const at = i => 'ABCDEFGHIJKLMNOP'[i];
+  const LABELS = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰午';   // 位置標記；16 格剛好，略過巳（和己太像）
+  const at = i => LABELS[i];
 
   function step(state, a) {   // trials 與 need 會被「雷劫提前」改寫，下面一併複製
     if (!legal(state, a)) throw new Error('不合法的行動');
@@ -566,7 +567,7 @@
   }
 
   const nextTrial = (month, trials) => (trials ? Object.keys(trials).map(Number) : TRIAL_MONTHS).find(m => m >= month);
-  const api = { GUIDE, BOUND, BONDS, PAPERCUT, bound, openAt, GROW, OPEN0, makeGraph, SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, CROWD, crowded, WARDS, REAP_MONTHS, BAIT, CHOKE, BLIGHTS, CURSE, fakeKeep, victimOf, NEEDS, TRIALS, EVENTS, TUTORIAL,
+  const api = { LABELS, GUIDE, BOUND, BONDS, PAPERCUT, bound, openAt, GROW, OPEN0, makeGraph, SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, CROWD, crowded, WARDS, REAP_MONTHS, BAIT, CHOKE, BLIGHTS, CURSE, fakeKeep, victimOf, NEEDS, TRIALS, EVENTS, TUTORIAL,
     drain, rng, offers, create, neighbors, isOrgan, outputs, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
   if (typeof module !== 'undefined') module.exports = api; else root.EC = api;
 })(this);

@@ -1,7 +1,8 @@
 // 重播《腹中諸物》v2 起的遊玩紀錄並核對修為與人性。用法：node scripts/eerie-cultivation-replay.js <紀錄.txt>
 const fs = require('fs');
 let E;
-const cellOf = t => (/[A-P]/.test(t[0]) ? 'ABCDEFGHIJKLMNOP'.indexOf(t[0]) : '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1));
+// v36 起位置標記是天干地支（引擎的 LABELS）；更早的版本是 A–P，v2 是「甲1」這種
+const cellOf = t => (E.LABELS ? E.LABELS.indexOf(t[0]) : /[A-P]/.test(t[0]) ? 'ABCDEFGHIJKLMNOP'.indexOf(t[0]) : '甲乙丙丁'.indexOf(t[0]) * 4 + (+t[1] - 1));
 
 function parse(line) {
   const m = line.match(/^M(\d+) \[[^\]]*\] (.+?) → 修為(\d+) 人性(\d+)/);
