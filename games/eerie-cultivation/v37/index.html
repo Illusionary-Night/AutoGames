@@ -345,12 +345,12 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=4be9cc5d"></script>
+<script src="engine.js?v=467aae2e"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=b24f31ef"></script>
-<script src="lore.js?v=65981472"></script>
+<script src="lore.js?v=f71d9926"></script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v37', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -363,11 +363,28 @@ let speed = store.get('eerie-cultivation-speed');
 if (![0, 1, 2, 3, 4].includes(speed)) speed = 1;
 let codex = (store.get(CODEX) || []).filter(id => E.ORGANS[id]);
 const L = LORE, BOOK = 'eerie-cultivation-lore';
-const book = Object.assign({ organs: [], events: {}, endings: [], tales: [], played: [], long: [], seen: [], unread: false }, store.get(BOOK) || {});
+const book = Object.assign({ organs: [], events: {}, endings: [], tales: [], played: [], long: [], seen: [], deeds: [], unread: false }, store.get(BOOK) || {});
 // 舊版已發現的糾纏與應劫一併帶入
 codex.forEach(id => { if (!book.organs.includes(id)) book.organs.push(id); });
 if (store.get('eerie-cultivation-proxy') && !book.endings.includes('proxy')) book.endings.push('proxy');
 const saveBook = () => store.set(BOOK, book);
+// 事蹟：從這一局的紀錄推算，不影響規則。沒有達成就不顯示（引導局不算）
+function deedsOf(game) {
+  if (!game || game.tutorial) return [];
+  const evs = (game.history || []).flatMap(h => h.events || []), n = re => evs.filter(t => re.test(t)).length;
+  const won = !!(game.over && game.over.win && game.over.why !== 'early');
+  const got = [];
+  if ((game.blood || 0) >= 3) got.push('blood');
+  if ((game.peakBlight || 0) >= 4) got.push('debt');
+  if (n(/整個吞了，又大了一圈/) >= 5) got.push('bottomless');
+  if (n(/牽著/) >= 5) got.push('matchmaker');
+  if (n(/打了個小小的嗝/) >= 6) got.push('lullaby');
+  if (won && !(game.history || []).some(h => h.action && h.action.type === 'rest')) got.push('sleepless');
+  if (won && n(/替你燒了/) === 0) got.push('selfanswer');
+  if (won && game.deep) got.push('deep');
+  if (Object.keys(E.ORGANS).filter(id => id !== 'scar' && id !== 'closed').every(id => book.organs.includes(id))) got.push('hundred');
+  return got;
+}
 function mark(list, id) { if (list.includes(id)) return false; list.push(id); book.unread = true; saveBook(); return true; }
 // 身世與觀中舊事解鎖時不打斷遊玩，只記下來並提示一行
 let recalled = false;
@@ -424,6 +441,7 @@ function story(a, eventId) {
   if (g.month >= 15 && !g.over) recall('m6');
   if ((g.over && g.over.why === 'human') || ev.some(e => e.fused === 'reunion')) recall('m7');
   // 仍為人的結局停在門前，不接「天門之後」
+  if (g.over) { deedsOf(g).forEach(id => mark(book.deeds, id)); }
   if (g.over) { mark(book.endings, g.over.why); if (!['human', 'reunion', 'empty', 'ghost'].includes(g.over.why)) tale(g.over.win ? 't11' : 't10'); }
   if (E.RECIPES.every(x => codex.includes(x[2]))) tale('t12');
   if (g.over) {
@@ -820,7 +838,7 @@ function ending() {
   }
   const t = L.ENDINGS[g.over.why];
   if (A && soundMode) A.ending(g.over);
-  page({ kicker: '結局', glyph: t[0], title: t[1], text: lines(t[2]), effect: `${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}` });
+  page({ kicker: '結局', glyph: t[0], title: t[1], text: lines(t[2]), effect: `${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}${deedsOf(g).length ? ` · 事蹟：${deedsOf(g).map(id => L.DEEDS.find(d => d[0] === id)[1]).join('、')}` : ''}` });
   choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
 }
 
@@ -916,6 +934,7 @@ function counts() {
     fusions: [E.RECIPES.filter(x => codex.includes(x[2])).length, E.RECIPES.length],
     events: [eventKeys().filter(([id, k]) => (seen[id] || []).includes(k)).length, eventKeys().length],
     endings: [Object.keys(L.ENDINGS).filter(id => book.endings.includes(id)).length, Object.keys(L.ENDINGS).length],
+    deeds: [L.DEEDS.filter(d => book.deeds.includes(d[0])).length, L.DEEDS.length],
   };
 }
 function progress() { const c = Object.values(counts()); return `${c.reduce((s, x) => s + x[0], 0)}／${c.reduce((s, x) => s + x[1], 0)}`; }
@@ -940,6 +959,7 @@ const PAGES = {
     return rows + entry(all, '米', all ? '後山' : '？？？　· 最後一段', all ? para(L.FINAL) : '<small>把九個不是「隱藏」的結局全文都讀過。</small>');
   }],
 };
+PAGES.deeds = ['事蹟', () => L.DEEDS.map(([id, name, rumor, hint]) => { const open = book.deeds.includes(id); return entry(open, '蹟', open ? name : '？？？', open ? `<p>${rumor}</p>` : `<small>${hint}</small>`); }).join('')];
 function showCodex(tab = 'story', back = null) {
   // 打開過就不用再提示
   if (g && g.tutorial && g.month >= 7) { (g.taught || (g.taught = {})).codex = true; $('codexbtn').classList.remove('spot'); }

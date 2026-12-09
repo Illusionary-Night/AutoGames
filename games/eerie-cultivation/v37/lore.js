@@ -193,6 +193,18 @@
     heir: ['汙', '同流合汙', '天門開著。你沒有進去，回到了觀裡。山門外來了個小孩，怯生生地望著你。你笑了，笑得和當年的他一模一樣。「來，」你說，「進來坐。」'],
     ghost: ['詭', '詭道', '人性歸零，你沒有倒下。你站起來，比觀高，比山高。師父仰頭看你，第一次忘了笑。'],
   });
+  // 事蹟：[id, 名稱, 傳聞（達成後，旁人的口氣）, 暗語（還沒達成時）]
+  const DEEDS = [
+    ['blood', '三口黑血', '後來觀裡的人都說，那年師父的袖口，月月都有洗不掉的黑。', '他吃進去的，不一定都消化得了。'],
+    ['debt', '滿身債', '村裡人說，那孩子肚子裡的債多得數不清，可他還在笑。', '壞東西，也可以養得很多。'],
+    ['bottomless', '無底', '有人看見他吃完飯，又低頭看了看自己的肚子，像是在問它夠不夠。', '讓餓的那個，一直有東西吃。'],
+    ['matchmaker', '牽線人', '鎮上的媒婆，都不敢和他搶生意。', '有人專替別人牽線。'],
+    ['lullaby', '搖籃曲', '夜裡有人聽見觀裡有人哼歌，不成調，但哄得很好。', '它睡得著，你才睡得著。'],
+    ['sleepless', '不曾閉眼', '他十八個月沒有閉過眼。師父說這孩子不太像人，倒像一把刀。', '有人不睡覺，也能撐過去。'],
+    ['selfanswer', '無人代答', '劫問他是誰，他自己答的。', '這一關，別讓任何東西替你。'],
+    ['deep', '深處', '別人在淺處走，他一路往下。', '有人走得比別人更深。'],
+    ['hundred', '百物錄', '他什麼都吃過，連名字都叫得出來。', '把能見的，都見一遍。'],
+  ];
   const HIDDEN = ['early', 'reunion', 'elder', 'empty', 'ghost', 'revenge', 'heir'];
 
   // 沒走到時的暗語
@@ -319,6 +331,6 @@
     m7: [['並排貼著'], ['大小剛好'], ['兩個都是你的'], ['大概']],
   };
 
-  const api = { EERIE, RAVE, RED, MAD, WARP, HIDDEN, CLUES, LONG, FINAL, ORGANS, HINTS, AFTER, SCENES, MONTHLY, TALES, ENDINGS, STORY };
+  const api = { EERIE, RAVE, RED, MAD, WARP, HIDDEN, CLUES, LONG, FINAL, ORGANS, HINTS, AFTER, SCENES, MONTHLY, TALES, ENDINGS, STORY, DEEDS };
   if (typeof module !== 'undefined') module.exports = api; else root.LORE = api;
 })(this);

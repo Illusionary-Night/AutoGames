@@ -159,7 +159,7 @@
     const graph = makeGraph(seed), rr = sub(seed, 200), nodes = Array.from({ length: CELLS }, (_, i) => i), reap = {};
     REAP_MONTHS.forEach(m => { reap[m] = nodes.splice((rr() * nodes.length) | 0, 1)[0]; });   // 師父瞄準的節點
     const s = { seed, tutorial, deep, month: 1, power: 0, human: deep ? HSTART : HMAX, graph, strike, grew: 0, cells: withGraph(Array.from({ length: CELLS }, (_, i) => (graph.order.indexOf(i) < OPEN0 ? null : { id: 'closed' })), graph), reap, need: { ...NEEDS[deep ? 'deep' : 'shallow'] }, trials, events,
-      event: null, gorged: null, spent: false, shield: false, bonds: {}, serial: 0, harvest: 0, blood: 0, over: null, history: [] };
+      event: null, gorged: null, spent: false, shield: false, bonds: {}, serial: 0, harvest: 0, blood: 0, peakBlight: 0, over: null, history: [] };
     if (tutorial) Object.assign(s, { events: { ...GUIDE.events }, trials: { 6: 'thunder', 12: 'thunder' }, need: { ...GUIDE.need, 18: s.need[18] }, reap: { ...GUIDE.reap } });
     return s;
   }
@@ -574,6 +574,7 @@
     if (!s.over && s.misses === REAP_MONTHS.length) { say('師父的手第三次空著抽出來。他看著你，很久。「那就收你吧。」', { kind: 'bad' }); s.over = { win: false, why: 'empty' }; }
 
     flush('crawl');
+    s.peakBlight = Math.max(s.peakBlight || 0, s.cells.filter(o => isOrgan(o) && BLIGHTS.includes(o.id)).length);   // 事蹟用：同時養過幾件孽緣
     mark('tally', { outs: out.map((v, i) => [bornAt[i], v]).filter(x => x[0] != null && x[1]) });   // 每件的產出，畫面用
     const kind = s.trials[s.month];
     if (!s.over && kind) {
