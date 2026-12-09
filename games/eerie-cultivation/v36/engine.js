@@ -1,4 +1,4 @@
-// 飧仚 v36（心劫時人性 4 以下，紙替身／替身偶替你答；其餘同 v35）規則引擎。
+// 飧仚 v36（心劫時人性 4 以下，紙替身／替身偶替你答；其餘同 v35。另外記下每個階段的盤面快照供畫面分段播放）規則引擎。
 // 丹田是由種子生成的不規則連結圖。頁面與 scripts/sim 共用。所有隨機只由種子決定。
 (function (root) {
   const SIZE = 4, CELLS = 16, MONTHS = 18, HMAX = 12, HSTART = 10, LOST = 4;
@@ -314,11 +314,13 @@
     const s = { ...state, cells: withGraph(state.cells.map(o => o && { ...o }), state.graph), need: { ...state.need }, trials: { ...state.trials }, bonds: { ...state.bonds }, history: state.history.slice() };
     s.grew = 0;
     const ev = [], say = (text, o = {}) => ev.push({ text, ...o });
+    // 畫面分段播放用：每個階段結束時記下盤面快照與事件切點，不影響規則
+    const marks = [], mark = name => marks.push({ name, upto: ev.length, cells: withGraph(s.cells.map(o => o && { ...o }), s.graph), power: s.power, human: s.human });
     const nm = i => `${ORGANS[s.cells[i].id].name}(${at(i)})`;
     const before = { power: s.power, human: s.human };
     let waste = 0;   // 超過人性上限而白白浪費的點數
     const log = gain => {
-      s.last = { gain, dp: s.power - before.power, dh: s.human - before.human, wasted: waste, events: ev, action: a };
+      s.last = { gain, dp: s.power - before.power, dh: s.human - before.human, wasted: waste, events: ev, action: a, marks };
       s.history.push({ month: state.month, action: a, offers: offers(state), event: state.event, gain, power: s.power, human: s.human, events: ev.map(e => e.text) });
     };
     let burned = false;
@@ -379,6 +381,7 @@
     }
     else if (a.type === 'cut') { say(`你剜出了${nm(a.cell)}，人性 −1`, { cell: a.cell, kind: 'bad' }); s.cells[a.cell] = null; s.human -= 1; }
 
+    mark('act');
     // 一、產出（同時結算）。人性低時詭物更賣力
     const lost = s.human <= LOST;
     const out = outputs(s.cells);
@@ -473,6 +476,7 @@
     if (asleep) for (const [key, n] of Object.entries(state.bonds)) if (key.split('-').includes(String(asleep.born))) bonds[key] = n;
     s.bonds = bonds;
 
+    mark('turn');
     // 師父收成：抓瞄準的那一格；落空就抓相連、最晚出現的
     const row = s.reap[s.month];
     if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一次他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
@@ -486,6 +490,7 @@
       }
     }
 
+    if (s.reap[s.month] !== undefined) mark('reap');
     // 四、失守：人性低時，修為最高的詭物自己爬走
     if (s.human <= LOST) {
       const k = strongest(s.cells);
@@ -501,6 +506,7 @@
     // 師父三次都空手：他改收別的
     if (!s.over && s.misses === REAP_MONTHS.length) { say('師父的手第三次空著抽出來。他看著你，很久。「那就收你吧。」', { kind: 'bad' }); s.over = { win: false, why: 'empty' }; }
 
+    mark('tally');
     const kind = s.trials[s.month];
     if (!s.over && kind) {
       const need = s.need[s.month], count = s.cells.filter(isOrgan).length;
@@ -522,6 +528,7 @@
         else if (s.month === MONTHS) s.over = { win: true, why: proxy ? 'proxy' : holds('reunion') ? 'reunion' : holds('elder') ? 'elder' : s.human >= 7 ? 'human' : s.human > LOST ? 'half' : 'husk' };
       }
     }
+    if (kind) mark('trial');
     log(gain);
     s.cells.forEach(o => { if (o) delete o.asleep; });
     if (!s.over) {
