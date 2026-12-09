@@ -325,7 +325,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=393d5153"></script>
+<script src="engine.js?v=ad1f664f"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -639,8 +639,10 @@ function act(a) {
   hide(); play(old, fresh, told);
 }
 
-// 一個月的結算分階段播：你的動作 → 運轉 → 師父收成 → 結算 → 天劫。每段先換上該階段的盤面，再一條一條播事件
-const PHASES = { act: '你的動作', turn: '運轉', reap: '師父收成', tally: '結算', trial: '天劫' };
+// 一個月的結算分段播：你的動作 → 各件詭物依序發作（含搬家與新生）→ 糾纏 → 師父收成 → 結算 → 天劫。每段先換上該段結束時的盤面，再播事件
+const FIXED = { act: '你的動作', reap: '師父收成', tally: '結算', trial: '天劫', fuse: '糾纏' };
+// 每一件的發作、每一組的糾纏各是一段；搬家與新生單獨標出來，一個個看
+const phaseName = seg => FIXED[seg.name] || (seg.evs.some(e => e.from !== undefined) ? '移動' : seg.evs.some(e => e.birth) ? '誕生' : seg.name === 'crawl' ? '結算' : '運轉');
 function view(v) { const real = g; g = v; try { render(); } finally { g = real; } }
 function play(old, fresh, told) {
   if (g.last.events.some(e => e.proxy)) store.set(PROXY, true);
@@ -688,8 +690,11 @@ function play(old, fresh, told) {
   if (still) { events.forEach(e => show(e, old, g.cells)); return done(); }
   let t = 0;
   const order = [];   // [時間, 動作]，跳過時才好一次補完
+  let shown = '';
   segs.filter(x => x.evs.length).forEach(seg => {
-    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); lines.push({ text: '── ' + PHASES[seg.name] + ' ──', kind: 'phase' }); paint(); }]); t += 420;
+    const label = phaseName(seg), head = label !== shown || label === '移動' || label === '誕生';
+    shown = label;
+    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); }]); t += head ? 420 : 200;
     seg.evs.forEach(e => { order.push([t, () => show(e, seg.before, seg.cells)]); t += dur(e); });
     t += 380;
   });

@@ -315,7 +315,8 @@
     s.grew = 0;
     const ev = [], say = (text, o = {}) => ev.push({ text, ...o });
     // 畫面分段播放用：每個階段結束時記下盤面快照與事件切點，不影響規則
-    const marks = [], mark = name => marks.push({ name, upto: ev.length, cells: withGraph(s.cells.map(o => o && { ...o }), s.graph), power: s.power, human: s.human });
+    let cut = 0;
+    const marks = [], mark = name => marks.push({ name, upto: (cut = ev.length), cells: withGraph(s.cells.map(o => o && { ...o }), s.graph), power: s.power, human: s.human });
     const nm = i => `${ORGANS[s.cells[i].id].name}(${at(i)})`;
     const before = { power: s.power, human: s.human };
     let waste = 0;   // 超過人性上限而白白浪費的點數
@@ -392,7 +393,9 @@
     // 依「吞下的先後」從最早吞下的開始逐件發作（不看位置字母）；中途被吃掉、搬走的，輪到時找它現在的位置
     const acting = s.cells.filter(o => isOrgan(o) && !o.asleep).sort((x, y) => x.born - y.born).map(o => [-1, o]);
     acting.forEach(([, o]) => o.age++);
+    const flush = name => { if (ev.length > cut) mark(name); };
     for (const [, o] of acting) {
+      flush('effect');
       const i = s.cells.indexOf(o);
       if (i < 0) continue;
       const def = ORGANS[o.id];
@@ -401,7 +404,7 @@
       const lose = (text, n = 1) => { if (safe) say(`${nm(i)}${text}，被經聲壓住了`, { cell: i }); else { s.human -= n; say(`${nm(i)}${text}，人性 −${n}`, { cell: i, kind: 'bad' }); } };
       const gift = (text, n) => { s.human += n; say(`${nm(i)}${text}，人性 +${n}`, { cell: i, kind: 'good' }); };
       if (o.id === 'devil') lose('在裡面踢你，一下比一下準', 2);
-      if (o.id === 'tumor') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = { id: 'scar' }; say(`${nm(i)}漫了開來，${at(j)}成了死肉`, { cell: j, kind: 'bad' }); } }
+      if (o.id === 'tumor') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = { id: 'scar' }; say(`${nm(i)}漫了開來，${at(j)}成了死肉`, { birth: true, cell: j, kind: 'bad' }); } }
       if (o.id === 'hungry') { const j = organsAt(s.cells, i).find(k => !s.cells[k].asleep); if (j !== undefined) { say(`${nm(i)}把${nm(j)}啃得什麼也不剩`, { cell: j, kind: 'bad' }); s.cells[j] = null; } }
       if (o.id === 'curse') { nextNeed(CURSE); say(`${nm(i)}在催命，下一劫門檻 +${CURSE}`, { cell: i, kind: 'bad' }); }
       if (o.id === 'zhi') lose('喊起疼來');
@@ -413,15 +416,16 @@
       if (o.id === 'gestate') gift('胎裡的胎動了一下', 1);
       if (o.id === 'monk') gift('閉著眼入了定', 1);
       if (o.id === 'reunion') gift('喚你回家', 3);
-      if (o.id === 'palace') { gift('落下一瓣花', 1); const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}落花處長出一株靈草(${at(j)})`, { cell: j }); } }
+      if (o.id === 'palace') { gift('落下一瓣花', 1); const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}落花處長出一株靈草(${at(j)})`, { birth: true, cell: j }); } }
       if (o.id === 'grove') {
-        const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}抽出一株靈草(${at(j)})`, { cell: j }); }
+        const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}抽出一株靈草(${at(j)})`, { birth: true, cell: j }); }
         if (o.age % 4 === 0) lose('林子裡有人喊疼');
       }
       if (o.id === 'void') lose('空得發慌');
       if (o.id === 'gu') lose('啃了一口你的心');
       if (o.id === 'stink') {
         for (const j of organsAt(s.cells, i).filter(x => !s.cells[x].asleep).sort((x, y) => s.cells[x].born - s.cells[y].born)) {
+          flush('effect');   // 一隻一隻逃，每隻各一段
           const near = nb(s.cells, i), dist = k => (s.graph.pos[k][0] - s.graph.pos[i][0]) ** 2 + (s.graph.pos[k][1] - s.graph.pos[i][1]) ** 2;
           const to = nb(s.cells, j).filter(k => !s.cells[k] && k !== i && !near.includes(k)).sort((x, y) => dist(y) - dist(x) || x - y)[0];
           if (to === undefined) { say(`${nm(j)}被${nm(i)}熏得難受，卻沒地方逃`, { cell: j, kind: 'bad' }); continue; }
@@ -433,7 +437,7 @@
       if (o.id === 'lamp') { gift('燈火晃了晃，你想起了自己的名字', 1); if (o.age >= 6) { say(`${nm(i)}燃盡了，滅了`, { cell: i, kind: 'omen' }); s.cells[i] = null; } }
       if (o.id === 'relic') gift('放出一點溫光', 1);
       if (o.id === 'truth') gift('反問你一句，你答上了', 1);
-      if (o.id === 'fungus') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}落下孢子，長出一株靈草(${at(j)})`, { cell: j }); } }
+      if (o.id === 'fungus') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'grass'); say(`${nm(i)}落下孢子，長出一株靈草(${at(j)})`, { birth: true, cell: j }); } }
       if (o.id === 'mouth') lose('說起胡話');
       if (o.id === 'demon') lose('貼著你的心口低語');
       if (o.id === 'face') lose('喊了你一聲爹');
@@ -443,7 +447,7 @@
         const j = preyOf(s.cells, i);
         if (j !== undefined) { const rot = ORGANS[s.cells[j].id].blight, meal = (s.cells[j].id === 'mirror' ? 0 : out[j]) + 5 + (rot ? ROT_MEAL : 0); if (rot) { s.human += 2; say(`${nm(i)}嚼掉了爛的那塊，人性 +2`, { cell: i, kind: 'good' }); } say(`${nm(i)}把${nm(j)}捲進去嚼了，修為永久 +${meal}${s.cells[j].id === 'mirror' ? '（只嚼到倒影）' : ''}`, { cell: j, kind: 'bad' }); o.eaten += meal; s.cells[j] = null; }
       }
-      if (o.id === 'bud') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'bud'); say(`${nm(i)}裂開，擠出一個新芽(${at(j)})`, { cell: j }); } }
+      if (o.id === 'bud') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'bud'); say(`${nm(i)}裂開，擠出一個新芽(${at(j)})`, { birth: true, cell: j }); } }
       if (o.id === 'corpse') {
         gain += 36; say(`${nm(i)}炸開了，修為 +36`, { cell: i, kind: 'omen' });
         for (const j of nb(s.cells, i)) { const t = s.cells[j]; if (t && !t.asleep && (t.id === 'scar' || ORGANS[t.id].blight)) { say(`${t.id === 'scar' ? `${at(j)} 的死肉` : nm(j)}被一起炸乾淨了`, { cell: j, kind: 'good' }); s.cells[j] = null; } }
@@ -457,9 +461,11 @@
       }
     }
 
+    flush('effect');
     // 三、糾纏：能纏的兩件相鄰滿兩次運轉就合而為一
     const bonds = {};
     for (const [i, j, result, key] of pairs(s.cells)) {
+      flush('fuse');
       const n = (s.bonds[key] || 0) + 1;
       const bad = ORGANS[result].blight;
       const fast = [i, j].some(k => organsAt(s.cells, k).some(m => s.cells[m].id === 'thread' && !s.cells[m].asleep));
@@ -471,12 +477,12 @@
       s.cells[i] = { ...make(s, result), boost }; s.cells[j] = null; s.human -= 1;
       say(`${a1}與${a2}長成了一個東西——${ORGANS[result].name}。人性 −1`, { cell: i, fused: result, blight: bad, kind: 'fuse' });
     }
+    flush('fuse');
     // 睡著的那件，糾纏進度暫停不歸零
     const asleep = s.cells.find(o => o && o.asleep);
     if (asleep) for (const [key, n] of Object.entries(state.bonds)) if (key.split('-').includes(String(asleep.born))) bonds[key] = n;
     s.bonds = bonds;
 
-    mark('turn');
     // 師父收成：抓瞄準的那一格；落空就抓相連、最晚出現的
     const row = s.reap[s.month];
     if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一次他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
@@ -506,6 +512,7 @@
     // 師父三次都空手：他改收別的
     if (!s.over && s.misses === REAP_MONTHS.length) { say('師父的手第三次空著抽出來。他看著你，很久。「那就收你吧。」', { kind: 'bad' }); s.over = { win: false, why: 'empty' }; }
 
+    flush('crawl');
     mark('tally');
     const kind = s.trials[s.month];
     if (!s.over && kind) {
