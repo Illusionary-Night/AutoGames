@@ -122,6 +122,12 @@
   .cell.victim { background:radial-gradient(circle,#8a1d16,#150606 76%); border:3px solid #ff6a55; animation:aim 1.1s ease-in-out infinite; }
   .cell.next { border:2px dotted #d8a98b; animation:aimsoft 1.8s ease-in-out infinite; }
   .flash { animation:flashtext 1.2s ease-out; }
+  .float { position:absolute; z-index:6; transform:translate(-50%,-50%); font:700 17px/1.15 var(--serif); text-align:center; pointer-events:none; white-space:nowrap; text-shadow:0 0 6px #000, 0 0 2px #000; animation:floatup 1.25s ease-out forwards; }
+  .float .p, .delta .p { color:#f0c869; } .float .h.down, .delta .h.down { color:#ff7a66; } .float .h.up, .delta .h.up { color:#9fd68a; }
+  @keyframes floatup { 0% { opacity:0; transform:translate(-50%,-30%) scale(.7); } 15% { opacity:1; transform:translate(-50%,-70%) scale(1.15); } 100% { opacity:0; transform:translate(-50%,-210%) scale(1); } }
+  .panel > div { position:relative; }
+  .delta { position:absolute; right:4px; top:-6px; font:700 19px/1 var(--serif); pointer-events:none; text-shadow:0 0 6px #000; animation:deltaup 1.1s ease-out forwards; }
+  @keyframes deltaup { 0% { opacity:0; transform:translateY(8px) scale(.8); } 18% { opacity:1; transform:translateY(-2px) scale(1.2); } 100% { opacity:0; transform:translateY(-16px); } }
   @keyframes flashtext { 0% { color:#fff0d8; text-shadow:0 0 10px var(--candle), 0 0 3px #fff0d8; } 100% { text-shadow:0 0 0 transparent; } }
   @keyframes aim { 50% { box-shadow:0 0 34px 6px #ff4a38, inset 0 0 20px #000; } }
   @keyframes aimsoft { 50% { box-shadow:0 0 14px #b0453a; } }
@@ -325,7 +331,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=ad1f664f"></script>
+<script src="engine.js?v=9d062b16"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -643,6 +649,25 @@ function act(a) {
 const FIXED = { act: '你的動作', reap: '師父收成', tally: '結算', trial: '天劫', fuse: '糾纏' };
 // 每一件的發作、每一組的糾纏各是一段；搬家與新生單獨標出來，一個個看
 const phaseName = seg => FIXED[seg.name] || (seg.evs.some(e => e.from !== undefined) ? '移動' : seg.evs.some(e => e.birth) ? '誕生' : seg.name === 'crawl' ? '結算' : '運轉');
+// 數值變化的視覺化：在詭物上浮出修為／人性的增減，左側數值欄同時彈出加減多少
+function floatAt(i, parts, delay = 0) {
+  const grid = $('grid'), [x, y] = g.graph.pos[i], el = document.createElement('div');
+  el.className = 'float'; el.style.left = x + '%'; el.style.top = (y - CS / 2 - 1) + '%'; el.style.animationDelay = delay + 'ms'; el.innerHTML = parts;
+  grid.appendChild(el); setTimeout(() => el.remove(), 1400 + delay);
+}
+const num = (n, tag) => `<div class="${tag}">${n > 0 ? '+' : '−'}${Math.abs(n)}</div>`;
+const hnum = n => `<div class="h ${n < 0 ? 'down' : 'up'}">人性 ${n > 0 ? '+' : '−'}${Math.abs(n)}</div>`;
+function pop(id, html) { const host = $(id).parentNode, d = document.createElement('span'); d.className = 'delta'; d.innerHTML = html; host.appendChild(d); setTimeout(() => d.remove(), 1200); }
+function showDeltas(seg, dp, dh) {
+  if (dp) pop('power', `<span class="p">${dp > 0 ? '+' : '−'}${Math.abs(dp)}</span>`);
+  if (dh) pop('human', `<span class="h ${dh < 0 ? 'down' : 'up'}">${dh > 0 ? '+' : '−'}${Math.abs(dh)}</span>`);
+  if (seg.name === 'tally') {
+    (seg.outs || []).forEach(([born, v], k) => { const i = seg.cells.findIndex(o => o && o.born === born); if (i >= 0) floatAt(i, `<div class="p">+${v}</div>`, k * 70); });
+    return;
+  }
+  const e = seg.evs.find(x => x.cell !== undefined);
+  if (e && (dp || dh)) floatAt(e.cell, (dp ? `<div class="p">修為 ${dp > 0 ? '+' : '−'}${Math.abs(dp)}</div>` : '') + (dh ? hnum(dh) : ''));
+}
 function view(v) { const real = g; g = v; try { render(); } finally { g = real; } }
 function play(old, fresh, told) {
   if (g.last.events.some(e => e.proxy)) store.set(PROXY, true);
@@ -680,11 +705,12 @@ function play(old, fresh, told) {
   const dur = e => (e.kind === 'fuse' ? 1100 : 520);
   // 切成段：每個階段有自己的盤面快照；最後剩下的（開闢新丹田等）用結算後的盤面
   let start = 0, prev = old;
-  let lastPower = g.power - g.last.dp;
+  let lastPower = g.power - g.last.dp, lastHuman = g.human - g.last.dh;
   const segs = phased ? marks.map(m => {
     const seg = { name: m.name, evs: events.slice(start, m.upto), cells: m.cells, power: m.power, human: m.human, before: prev };
     if (m.name === 'tally' && m.power !== lastPower) seg.evs.unshift({ text: `各球的產出算進來，修為 ${signed(m.power - lastPower)}`, kind: m.power > lastPower ? 'good' : 'bad' });
-    lastPower = m.power; start = m.upto; prev = m.cells; return seg;
+    seg.dp = m.power - lastPower; seg.dh = m.human - lastHuman; seg.outs = m.outs;
+    lastPower = m.power; lastHuman = m.human; start = m.upto; prev = m.cells; return seg;
   }) : [];
   const tail = { evs: events.slice(start), before: phased ? prev : old };
   if (still) { events.forEach(e => show(e, old, g.cells)); return done(); }
@@ -694,7 +720,7 @@ function play(old, fresh, told) {
   segs.filter(x => x.evs.length).forEach(seg => {
     const label = phaseName(seg), head = label !== shown || label === '移動' || label === '誕生';
     shown = label;
-    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); }]); t += head ? 420 : 200;
+    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += head ? 420 : 200;
     seg.evs.forEach(e => { order.push([t, () => show(e, seg.before, seg.cells)]); t += dur(e); });
     t += 380;
   });

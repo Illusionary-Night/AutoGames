@@ -316,7 +316,7 @@
     const ev = [], say = (text, o = {}) => ev.push({ text, ...o });
     // 畫面分段播放用：每個階段結束時記下盤面快照與事件切點，不影響規則
     let cut = 0;
-    const marks = [], mark = name => marks.push({ name, upto: (cut = ev.length), cells: withGraph(s.cells.map(o => o && { ...o }), s.graph), power: s.power, human: s.human });
+    const marks = [], mark = (name, extra) => marks.push({ name, upto: (cut = ev.length), cells: withGraph(s.cells.map(o => o && { ...o }), s.graph), power: s.power, human: s.human, ...extra });
     const nm = i => `${ORGANS[s.cells[i].id].name}(${at(i)})`;
     const before = { power: s.power, human: s.human };
     let waste = 0;   // 超過人性上限而白白浪費的點數
@@ -385,7 +385,7 @@
     mark('act');
     // 一、產出（同時結算）。人性低時詭物更賣力
     const lost = s.human <= LOST;
-    const out = outputs(s.cells);
+    const out = outputs(s.cells), bornAt = s.cells.map(o => o && o.born);
     let gain = out.reduce((x, y) => x + y, 0);
     if (lost) gain = Math.floor(gain * 1.2);
 
@@ -513,7 +513,7 @@
     if (!s.over && s.misses === REAP_MONTHS.length) { say('師父的手第三次空著抽出來。他看著你，很久。「那就收你吧。」', { kind: 'bad' }); s.over = { win: false, why: 'empty' }; }
 
     flush('crawl');
-    mark('tally');
+    mark('tally', { outs: out.map((v, i) => [bornAt[i], v]).filter(x => x[0] != null && x[1]) });   // 每件的產出，畫面用
     const kind = s.trials[s.month];
     if (!s.over && kind) {
       const need = s.need[s.month], count = s.cells.filter(isOrgan).length;
