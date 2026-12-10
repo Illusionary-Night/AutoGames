@@ -4,50 +4,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>飧仚・人　第一天（心口版）</title>
 <style>
+  :root { color-scheme:dark; --bg:#070505; --fg:#e2d6c0; --muted:#a8978a; --blood:#9c201a; --hot:#e0463a; --candle:#c8903f; --paper:#c9b687; --serif:"Noto Serif TC","PMingLiU","MingLiU",serif; }
   * { box-sizing:border-box; user-select:none; }
-  body { margin:0; height:100dvh; overflow:hidden; background:#16130f; color:#d8d2c4; font:18px/1.9 "DFKai-SB","BiauKai",serif; display:flex; justify-content:center; }
-  main { width:min(520px,100%); height:100dvh; display:flex; flex-direction:column; position:relative; }
-  #bar { display:flex; gap:6px; padding:6px 10px 0; font:13px/1.5 sans-serif; }
-  #bar button { font:inherit; color:#a8978a; background:#110c0c; border:1px solid #2e1d1c; border-radius:3px; padding:3px 9px; cursor:pointer; }
-  #up { flex:1 1 0; min-height:0; overflow-y:auto; padding:10px 22px 14px; position:relative; transition:box-shadow .6s; }
-  #up p { margin:0 0 8px; animation:in .5s both; } #up p.said { color:#fbf6e8; } #up p.near { color:#b9a58f; font-size:16px; }
-  #up p.born { color:#f0c9bd; border-left:3px solid #8d251d; padding-left:10px; background:radial-gradient(ellipse at 0% 50%,#6a150f66,transparent 70%); }
-  #low { flex:none; padding:20px 12px 12px; background:radial-gradient(ellipse at 50% 38%,#341514,#180a09 55%,#080404); border-top:3px solid #5a1c18; border-radius:46% 54% 0 0 / 20px 26px 0 0; box-shadow:0 -10px 24px #000a; touch-action:none; }
-  #grid { position:relative; width:min(100%,400px,50dvh); aspect-ratio:1; margin:0 auto; container-type:inline-size; }
-  #grid svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-  .vein { fill:#4a201d; } .vein.core { fill:#8d251d; } .vein.live { fill:#e0503c; animation:pulse .9s ease-in-out infinite; } .vein.creep { fill:#2f7d5c; animation:crawl 1.1s ease-in-out infinite; }
-  .cell { position:absolute; width:15.6%; height:15.6%; display:flex; align-items:center; justify-content:center; border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; font:900 7cqw/1 "Noto Serif TC","PMingLiU",serif; color:#c9b687; text-shadow:0 0 14px #9c201a,2px 2px 0 #000; cursor:pointer; transition:translate .3s, scale .3s; }
+  body { margin:0; height:100dvh; overflow:hidden; background:var(--bg); color:var(--fg); font:17px/1.9 var(--serif); display:flex; justify-content:center; }
+  main { width:min(560px,100%); height:100dvh; display:flex; flex-direction:column; }
+  #bar { padding:6px 10px 0; } #bar button { font:13px/1.5 sans-serif; color:var(--muted); background:#170f0f; border:1px solid #2e1d1c; border-radius:3px; padding:3px 9px; cursor:pointer; }
+  #up { flex:1 1 0; min-height:0; overflow-y:auto; padding:8px 20px 10px; }
+  #up p { margin:0 0 8px; animation:in .5s both; } #up p.said { color:#fbf6e8; } #up p.in { color:#c9707a; padding-left:1.5em; } #up p.near { color:var(--muted); font-size:15px; }
+  #up p.born { color:#f0c9bd; border-left:3px solid #8d251d; padding-left:10px; }
+  #offers { padding:0 14px; touch-action:none; }
+  .offer { display:flex; gap:12px; align-items:center; border:1px solid #4a2b29; background:#110c0c; border-radius:4px; padding:5px 12px; margin-top:6px; cursor:grab; font-size:15px; line-height:1.5; }
+  .offer .g { font:900 30px/1.2 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); } .offer small { color:var(--muted); }
+  #low { flex:none; padding:4px 8px 8px; border-top:1px solid #2e1d1c; touch-action:none; }
+  #body { position:relative; width:min(100%,54dvh,470px); aspect-ratio:1; margin:0 auto; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
+  #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  #grid { position:absolute; inset:0; }
+  .vein .body { fill:#4a201d; } .vein.live .body { fill:#8d251d; }
+  .cell { position:absolute; width:15.6%; height:15.6%; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
+    border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
   .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
-  .cell.heart { width:18%; height:18%; border:2px solid #7a2420; background:radial-gradient(circle,#4a1512,#140606 78%); animation:heart var(--beat,1.7s) ease-in-out infinite; }
-  .cell.master { border-color:#6fae8f; box-shadow:0 0 18px #6fae8f; color:#d8f5e6; }
-  .cell.empty-src span { opacity:.15; }
-  .cell.over { box-shadow:0 0 18px #ff6a55; }
-  .cell span { display:inline-block; pointer-events:none; animation:breathe 4s ease-in-out infinite; }
-  .cell span.o-eye { animation:wink 4.6s infinite; } .cell span.o-mouth { animation:chew 3.1s ease-in-out infinite; } .cell span.o-tongue { animation:sway 1.1s ease-in-out infinite; }
-  body.squeeze .cell.heart { animation:strain .18s linear infinite; scale:1.12; transition:translate 1.2s ease-in, scale 1.2s; }
-  @keyframes pulse { 50% { fill:#8d251d; } }
-  @keyframes crawl { 50% { fill:#1f5c45; } }
-  #hint { text-align:center; font-size:14px; color:#8d7f73; margin-top:10px; min-height:2.2em; line-height:1.5; }
+  .cell.heart { border:2px solid var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
+  .cell.new { box-shadow:0 0 16px var(--candle); }
+  .cell .g { font:900 7cqw/1.05 var(--serif); color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; pointer-events:none; white-space:nowrap; }
+  .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
+  .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
+  .cell.fused.n2 .g { font-size:5.4cqw; letter-spacing:-.8cqw; } .cell.fused.n3 .g { font-size:4.2cqw; letter-spacing:-.8cqw; } .cell.fused.n4 .g { font-size:3.4cqw; letter-spacing:-.8cqw; }
+  .cell .n { font-size:clamp(8px,2.1cqw,10px); line-height:1.2; color:var(--muted); pointer-events:none; }
+  .cell .g.o-eye { animation:wink 4.6s infinite; } .cell .g.o-mouth, .cell .g.o-wmouth { animation:chew 3.1s ease-in-out infinite; } .cell .g.o-tongue { animation:sway 2.4s ease-in-out infinite; }
+  #hint { text-align:center; font-size:14px; color:var(--muted); min-height:3em; line-height:1.5; padding:0 8px; }
+  #acts button { display:block; width:100%; font:inherit; color:var(--fg); background:#170f0f; border:1px solid #4a2b29; border-radius:3px; padding:5px 12px; cursor:pointer; }
   #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
-  #ghost { position:fixed; z-index:6; width:62px; height:62px; margin:-31px 0 0 -31px; display:none; align-items:center; justify-content:center; border-radius:46% 54% 50% 50%; background:radial-gradient(circle,#5a1c18,#170707 78%); border:2px solid #ff6a55; font:900 28px "Noto Serif TC","PMingLiU",serif; color:#e8d9b8; pointer-events:none; }
+  #ghost { position:fixed; z-index:6; min-width:62px; height:62px; margin:-31px 0 0 -31px; padding:0 8px; display:none; align-items:center; justify-content:center; border-radius:46% 54% 50% 50%; background:radial-gradient(circle,#5a1c18,#170707 78%); border:2px solid #ff6a55; font:900 26px var(--serif); color:#e8d9b8; pointer-events:none; }
   #lump { position:fixed; z-index:6; width:70px; height:56px; margin:-28px 0 0 -35px; display:none; border-radius:44% 56% 52% 48%; background:radial-gradient(circle,#c0392b,#4a0f0b 72%); box-shadow:0 0 30px #c0392b; transition:top .7s cubic-bezier(.5,-.4,.7,1), transform .7s; }
   @keyframes in { from { opacity:0; transform:translateY(6px); } }
-  @keyframes heart { 10% { transform:scale(1.07); } 20% { transform:scale(1); } 27% { transform:scale(1.04); } 36% { transform:scale(1); } }
-  @keyframes strain { 50% { filter:brightness(1.6); } }
   @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
   @keyframes wink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.08); } }
-  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } }
-  @keyframes sway { 30% { transform:rotate(11deg) scaleY(1.12); } 70% { transform:rotate(-11deg); } }
-  .cell.wild { border-color:#6fae8f; box-shadow:0 0 18px #6fae8f; color:#d8f5e6; }
-  .cell.caught { border-color:#6fae8f; background:radial-gradient(circle,#123a2a,#07140e 78%); animation:strain .5s ease-in-out infinite; }
-  .cell.new { box-shadow:0 0 14px #c8903f; }
-  .vein.knot { fill:#2f7d5c; animation:crawl .5s ease-in-out infinite; }
-  #acts button { display:block; width:100%; margin-top:8px; font:inherit; color:#e8d9b8; background:#1a110f; border:1px solid #4a2c24; border-radius:4px; padding:5px 12px; cursor:pointer; }
+  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } 84% { transform:scale(1.05,.9); } }
+  @keyframes sway { 30% { transform:rotate(9deg) scaleY(1.1); } 70% { transform:rotate(-9deg); } }
 </style>
 <main>
   <div id="bar"><button id="again">從頭</button></div>
   <div id="up"></div>
-  <div id="low"><div id="grid"></div><div id="hint"></div><div id="acts"></div></div>
+  <div id="offers"></div>
+  <div id="low"><div id="body"><svg viewBox="0 0 100 100" aria-hidden="true"><g id="veins"></g></svg><div id="grid"></div></div><div id="hint"></div><div id="acts"></div></div>
 </main>
 <svg id="fx"></svg><div id="ghost"></div><div id="lump"></div>
 <script>
@@ -200,232 +199,277 @@ const ENDS = {
   e_woke: ['她想起來了', '「啊。」她輕輕叫了一聲。「我沒有回來啊。」土從袖口、領口、嘴裡往外落。'],
 };
 
-// 先找這一段寫好的擺法；三樣沒寫到的，看裡面的兩樣；再沒有就是肚子裡自己的反應
-const subsets = a => a.length < 3 ? [a] : a.map((_, i) => a.filter((_, j) => j !== i));
-function resolve(at, mine) {
-  const s = SCENES[at], pick = a => s.opts.find(o => o[0].some(c => key(c.split(' ')) === key(a)));
-  const exact = pick(mine);
-  if (exact) return exact;
-  const hits = [...new Set(subsets(mine).map(pick).filter(Boolean))];
-  if (hits.length === 1) return hits[0];
-  if (hits.length > 1) return [[], '幾個念頭在肚子裡打架', { say:['它們各拉各的，誰也不讓誰。少放一樣，或換一樣。'] }];
-  for (const pair of subsets(mine)) { const t = ANY[[...pair].sort().join(' ')]; if (t) return [[], '由著它們在肚子裡弄一下', { say:[t] }]; }
-  return null;
-}
 
-const HEART = [0,1,2], HOLD = 1100, OUTER = [3,6,12,13,4,5,9,10,11,14,7,8];
-// 每顆肉球的位置（盤面寬 = 100）與相連的血管；前三顆是心口，彼此相連成三角
-const POS = [[50,37],[37,60],[63,60], [13,14],[36,11],[63,12],[87,18],[23,35],[78,36],[10,57],[90,57],[19,79],[40,87],[63,86],[83,79]];
-const EDGES = [[0,1],[0,2],[1,2], [0,4],[0,5],[0,7],[0,8],[1,7],[1,9],[1,11],[1,12],[2,8],[2,10],[2,13],[2,14], [3,4],[4,5],[5,6],[3,7],[6,8],[7,9],[8,10],[9,11],[11,12],[12,13],[13,14],[14,10]];
-const ADJ = POS.map((p, i) => EDGES.filter(e => e.includes(i)).map(e => e[0] + e[1] - i));
-const mid = HEART.reduce((a, i) => [a[0] + POS[i][0] / 3, a[1] + POS[i][1] / 3], [0, 0]);
+// 地形：本篇引擎第 3411 號種子的血脈（位置以盤面寬 = 100），正中三顆彼此相連當心口
+const POS = [[37.1,27.2],[41.9,8.8],[56.9,20.5],[81.5,37],[8,51.3],[23.8,40.7],[38.7,52.6],[52.1,38.9],[21.7,64.4],[39.3,71.6],[57.1,57.2],[74.6,64.6],[24.3,83.2],[41.5,91.1],[57.7,76.2],[75.2,83.6]];
+const ADJ = [[1,2,5,6,7],[0,2],[0,1,3,7],[2,7,11],[5,8],[0,4,6],[0,5,7,8,10],[0,2,3,6,10],[4,6,9,12],[8,13],[6,7,11,14],[3,10,14,15],[8,13],[9,12,14],[10,11,13,15],[11,14]];
+const HEART = [6,7,10], HOLD = 1100, CS = 15.6, N = POS.length;
+// 新詭物放哪：離心口遠的先放
+const SPOTS = [5,2,11,9,1,3,8,14,4,15,12,13,0];
 
-// 每一段纏人的詭物：who 爬向 to；纏上了還用 to，事情就走樣
-const WILD = {
-  home: { who:'tongue', to:'mouth', warn:'師父的舌頭在找你的嘴。', twist:'出口的卻是道長的口氣。她肩膀一縮。' },
-  vat:  { who:'eye', to:'soil', warn:'那隻眼黏黏地往土那邊挪。', twist:'眼黏在缸底不肯挪開，你直勾勾地瞪了太久。' },
-  meal: { who:'mouth', to:'rice', warn:'肚裡的嘴聞到米了。', twist:'嘴先嚼了起來，喀啦喀啦，從你肚子裡傳出聲。' },
-  wang: { who:'tongue', to:'mouth', warn:'師父的舌頭又在找你的嘴。', twist:'話裡混進一聲道長的笑。娘慢慢轉過頭。' },
-  hair: { who:'comb', to:'pin', warn:'娘的木梳朝著簪子爬。', twist:'簪子上纏滿花白的頭髮。她看見了，不知道那是誰的。' },
-  knock:{ who:'tongue', to:'mouth', warn:'師父的舌頭瘋了似地找你的嘴。', twist:'一句道長的話漏了出來。娘手裡的鞋掉了。' },
+ITEMS.wmouth = ['嬸','王嬸掉下來的舌頭。能當一張嘴用，出口是她的腔。'];
+// 劇情裡可以吞的東西。不拖下去就沒有
+const OFFER = {
+  soil:   '缸底結的土殼，裂開一塊。',
+  sis:    '妹妹往你手心裡塞的那顆牙。',
+  rice:   '你碗裡的飯。',
+  needle: '王嬸抽出來的那根針，還濕著。',
+  wmouth: '王嬸笑的時候，有半截舌頭掉在窗台上。',
+  comb:   '娘放在腿上的木梳。',
 };
-const NEAR = {
-  home: ['她停了手裡的梳子，等你。', '她往前湊了一點。「怎麼不應聲？」', '她盯著你的肚子看。衣裳底下有東西在拱。', '她伸手來摸。指甲縫裡全是土。'],
-  vat:  ['她在你背後等著。', '「洗個手要這麼久？」', '她的影子沒有落在地上，人已經貼到你背後。', '她伸手來抓你的手腕。'],
-  meal: ['她嚼著，抬眼看你。', '「怎麼不吃？」', '她把你的碗往前推。', '她端起碗，要親手餵你。'],
-  wang: ['王嬸把臉貼得更近。', '「你說呀。」兩個女人一起看著你。', '窗紙破了一個洞。', '王嬸的手從洞裡伸進來。'],
-  hair: ['梳子停在你頭頂。', '「問你話呢。」', '她扳過你的臉。', '她低頭聞你的頭髮。'],
-  knock:['娘找到一隻鞋。', '她摸到了另一隻。', '她下了床，手伸向門閂。', '門閂響了一聲。'],
+const OFFERS = { vat:['soil'], meal:['rice'], wang:['wmouth'], hair:['comb'] }; // 這一段新出現的
+// 黏在一起的詭物跟著出來時
+const EXTRA = {
+  mouth:'肚裡那張嘴跟著咕噥了一句。', hand:'那隻手自己抬了起來，抓了抓空氣。', eye:'你的眼珠定住了，直勾勾地瞪著她。',
+  pin:'簪子跟著滑了出來，噹地落在地上。', tongue:'出口帶著道長的口氣。她肩膀一縮。', soil:'指縫裡擠出濕土。',
+  rice:'肚子裡的石子喀啦喀啦響。', sis:'說話漏風，像個小姑娘。', needle:'針尖從你的嘴角扎了出來。',
+  comb:'梳齒從領口頂了出來。', wmouth:'「哎喲。」是王嬸的聲音。',
 };
+
+const NAME = { mouth:'第二張嘴', hand:'鬼手', eye:'鬼眼', pin:'親娘簪', tongue:'師父舌', soil:'缸底土', sis:'妹妹牙', rice:'道長米', needle:'王嬸針', comb:'娘的梳', wmouth:'嬸的舌' };
 
 let G, drag = null, holding = 0, brother = 3;
 const $ = id => document.getElementById(id);
 const up = (s, cls) => { $('up').insertAdjacentHTML('beforeend', `<p class="${cls || (s[0] === '「' ? 'said' : s[0] === '（' ? 'in' : '')}">${s}</p>`); $('up').scrollTop = 1e6; };
-const cellEl = i => $('grid').children[i + 1];
-const centre = i => { const r = cellEl(i).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-const heart = () => HEART.map(i => G.cells[i]).filter(Boolean);
-const found = () => heart().length > 1 && resolve(G.at, heart());
+const cellEl = i => $('grid').children[i];
+const held = () => HEART.flatMap(i => G.cells[i] || []);
+const where = id => G.cells.findIndex(c => c && c.includes(id));
 
-function start() { G = { cells:Array(15).fill(null), doubt:0, fresh:new Set() }; enter('home'); }
-// 從 goals 往外算每顆球有幾步遠
-function hops(goals) {
-  const d = Array(15).fill(99), q = [...goals];
-  q.forEach(i => d[i] = 0);
-  while (q.length) { const i = q.shift(); for (const j of ADJ[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
-  return d;
-}
-const emptyOuter = () => OUTER.find(i => !G.cells[i]);
-function enter(name) {
-  Object.assign(G, { at:name, near:0, moves:0, over:false, done:false, seen:new Set(), fresh:new Set() });
-  HEART.forEach(i => { const id = G.cells[i]; if (id) { G.cells[i] = null; G.cells[emptyOuter()] = id; } });
-  (SCENES[name].get || []).forEach(id => { if (!G.cells.includes(id)) { G.cells[emptyOuter()] = id; G.fresh.add(id); } });
-  // 纏人的那個搬到離目標最遠的角落
-  const w = WILD[name], from = G.cells.indexOf(w.who), to = G.cells.indexOf(w.to);
-  if (from >= 0 && to >= 0) {
-    const d = hops([to]);
-    const far = OUTER.filter(i => !G.cells[i] || i === from).sort((a, b) => d[b] - d[a])[0];
-    G.cells[from] = null; G.cells[far] = w.who;
+// 心口拼出什麼：寫好的擺法裡，用得上最多樣的那一個；多出來的就是跟著出來的
+function resolve(at, mine) {
+  const have = mine.map(x => x === 'wmouth' ? 'mouth' : x);
+  // 用得上最多樣的做法；一樣多的有好幾個時，由玩家挑（G.pick）
+  let list = [];
+  for (const o of SCENES[at].opts) for (const c of o[0]) {
+    const need = c.split(' ');
+    if (!need.every(x => have.includes(x)) || list.length && need.length < list[0].need.length) continue;
+    if (list.length && need.length > list[0].need.length) list = [];
+    if (!list.some(k => k.opt === o)) list.push({ opt:o, need });
   }
-  $('up').innerHTML = ''; $('up').style.boxShadow = ''; $('low').style.setProperty('--beat', '1.7s'); $('acts').innerHTML = '';
+  const best = list[G.pick % (list.length || 1)];
+  if (best) {
+    const used = [...best.need], extra = mine.filter(x => { const i = used.indexOf(x === 'wmouth' ? 'mouth' : x); if (i < 0) return true; used.splice(i, 1); return false; });
+    return { opt:best.opt, extra, borrowed:mine.includes('wmouth') && best.need.includes('mouth'), ways:list.length };
+  }
+  for (let i = 0; i < have.length; i++) for (let j = i + 1; j < have.length; j++) {
+    const t = ANY[[have[i], have[j]].sort().join(' ')];
+    if (t) return { opt:[[], '由著它們在肚子裡弄一下', { say:[t] }], extra:[], borrowed:false };
+  }
+  return null;
+}
+const found = () => {
+  const mine = held(), k = G.at + [...mine].sort();
+  if (k !== G.pickFor) { G.pickFor = k; G.pick = 0; }
+  return mine.length > 1 ? resolve(G.at, mine) : null;
+};
+
+function start() { G = { cells:Array(N).fill(null), doubt:0, offers:[], borrowed:false, fresh:new Set() }; enter('home'); }
+const free = () => SPOTS.find(i => !G.cells[i]);
+function give(id) { G.cells[free()] = [id]; G.fresh = new Set([id]); }
+function offer(id) { if (where(id) < 0 && !G.offers.includes(id)) G.offers.push(id); }
+function enter(name) {
+  Object.assign(G, { at:name, done:false, seen:new Set(), fresh:new Set() });
+  HEART.forEach(i => { if (G.cells[i]) { const j = free(); G.cells[j] = G.cells[i]; G.cells[i] = null; } });
+  if (name === 'home') ['mouth','hand','eye','pin','tongue'].forEach(id => G.cells[free()] = [id]);
+  (OFFERS[name] || []).forEach(offer);
+  $('up').innerHTML = ''; $('acts').innerHTML = '';
   SCENES[name].text.forEach(t => up(t));
-  if (from >= 0 && to >= 0) up(w.warn, 'near');
+  showOffers();
   $('up').scrollTop = 0;
   render();
 }
-const tangled = () => {
-  const w = WILD[G.at], a = G.cells.indexOf(w.who), b = G.cells.indexOf(w.to);
-  return a >= 0 && b >= 0 && ADJ[a].includes(b);
-};
-function nextHop() {
-  const w = WILD[G.at], from = G.cells.indexOf(w.who), to = G.cells.indexOf(w.to);
-  if (from < 0 || to < 0 || ADJ[from].includes(to)) return null;
-  const d = hops([to]), next = ADJ[from].filter(j => !G.cells[j]).sort((a, b) => d[a] - d[b])[0];
-  return next !== undefined && d[next] < d[from] ? [from, next] : null;
+// 上層的可吞之物
+function showOffers() {
+  $('offers').innerHTML = '';
+  G.offers.forEach(id => {
+    const b = document.createElement('div');
+    b.className = 'offer'; b.dataset.offer = id;
+    b.innerHTML = `<span class="g">${ITEMS[id][0]}</span><span>${OFFER[id]}<br><small>拖進肚子就吞下去</small></span>`;
+    $('offers').appendChild(b);
+  });
 }
-function creep() { const hop = nextHop(); if (hop) { G.cells[hop[1]] = G.cells[hop[0]]; G.cells[hop[0]] = null; } }
-function closer() {
-  const lines = NEAR[G.at];
-  if (G.near >= lines.length) return finish('e_woke', ['她掀開你的衣裳。', '「我兒子，」她說，「肚子裡沒有這些。」']);
-  up(lines[G.near], 'near'); G.near++;
-  $('up').style.boxShadow = `inset 0 0 ${G.near * 34}px #000`;
-  $('low').style.setProperty('--beat', (1.7 - G.near * .3) + 's');
-}
-function moved(id) {
-  // 硬把纏人的那個撕開會出聲，娘立刻近一步；其他搬動它會跟著爬，搬兩次娘近一步
-  if (id === WILD[G.at].who) { up('撕扯的聲音很響。', 'near'); render(); return closer(); }
-  G.moves++;
-  creep();
-  render();
-  if (G.moves % 2 === 0) closer();
+function swallow(id, cell) {
+  G.offers = G.offers.filter(x => x !== id);
+  G.cells[cell] = [id]; G.fresh = new Set([id]);
+  up(`▸ 你吞下去了。${ITEMS[id][1]}`, 'born');
+  showOffers(); wobble(cell, 0, 2.2); render();
 }
 
-// ───── 擠上去之後 ─────
-function act(opt) {
-  const [, label, r] = opt, w = WILD[G.at], used = heart();
-  const twisted = tangled() && used.includes(w.to) && !used.includes(w.who);
-  const lines = [`你${label.startsWith('你') ? label.slice(1) : '：' + label}`, ...r.say, ...(twisted ? [w.twist] : [])];
-  const cost = (r.next ? r.doubt || 0 : 0) + (twisted ? 1 : 0);
+// ───── 擠上去 ─────
+function act(f) {
+  const [, label, r] = f.opt, lines = [`▸ ${label}`, ...r.say];
+  if (!r.next) {                       // 只是看看、試試：什麼都不賠
+    G.seen.add(r.say[0]); lines.forEach(t => up(t, 'born')); return render();
+  }
+  const extra = [...new Set(f.extra)];
+  extra.forEach(x => lines.push(EXTRA[x]));
+  if (f.borrowed) { lines.push('你應她的聲音，是王嬸的。'); G.borrowed = true; }
+  const cost = (r.doubt || 0) + (extra.length ? 1 : 0);
   G.doubt += cost;
-  if (r.next) (r.get || []).forEach(id => { if (!G.cells.includes(id)) G.cells[emptyOuter()] = id; });
-  else G.seen.add(r.say[0]);
-  lines[0] = `▸ ${label}`;
+  // 用過的長成一團，從此分不開
+  const used = HEART.filter(i => G.cells[i]), lump = held();
+  used.forEach(i => G.cells[i] = null);
+  const to = free(); G.cells[to] = lump; wobble(to, 0, 2.4);
+  if (used.length > 1) lines.push(`（${lump.map(x => ITEMS[x][0]).join('')}長在了一起。）`);
+  (r.get || []).forEach(offer);
   if (G.doubt >= 3) return finish('e_woke', lines);
   if (ENDS[r.next]) return finish(r.next, lines);
   lines.forEach(t => up(t, 'born'));
   if (cost) up(G.doubt === 2 ? '娘看你的眼神，像在數什麼。' : '娘多看了你一眼。', 'near');
-  if (!r.next) return render();
-  G.done = true; $('up').style.boxShadow = ''; render();
-  const b = document.createElement('button'); b.textContent = '往下'; b.onclick = () => enter(r.next); $('acts').appendChild(b);
+  G.done = true; showOffers(); render();
+  // 這一段剛給的東西（牙、針）也能在往下走之前吞掉
+  button('往下', () => enter(r.next));
 }
+function button(label, fn) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; $('acts').appendChild(b); }
 function finish(end, lines) {
   const [title, text] = ENDS[end];
-  G.over = G.done = true; $('up').style.boxShadow = '';
+  G.over = G.done = true; G.offers = []; showOffers();
   lines.forEach(t => up(t, 'born')); up(`【${title}】`, 'said'); up(text);
-  render();
-  $('acts').innerHTML = '';
-  const b = document.createElement('button'); b.textContent = '下一個哥哥下山了'; b.onclick = () => { brother++; start(); }; $('acts').appendChild(b);
+  if (G.borrowed && end !== 'e_woke') up('後來你叫娘，用的一直是王嬸的聲音。她沒有聽出來，還是裝作沒有聽出來。');
+  render(); $('acts').innerHTML = '';
+  button('下一個哥哥下山了', () => { brother++; start(); });
 }
 
-// ───── 畫面 ─────
-function render() {
-  const g = $('grid');
-  if (!g.children.length) {
-    g.innerHTML = '<svg viewBox="0 0 100 100">' + EDGES.map(() => '<path class="vein"/><path class="vein core"/>').join('') + '</svg>';
-    POS.forEach(() => g.appendChild(document.createElement('div')));
+// ───── 盤面（畫法與彈性照本篇 v38）─────
+const svgEl = (tag, cls, parent) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); if (cls) e.setAttribute('class', cls); if (parent) parent.appendChild(e); return e; };
+const wob = Array.from({ length:N }, () => ({ x:0, y:0, vx:0, vy:0 }));
+function wobble(i, dx, dy) { wob[i].vx += dx; wob[i].vy += dy; }
+let veins = [];
+function buildVeins() {
+  for (let i = 0; i < N; i++) for (const j of ADJ[i]) if (j > i) {
+    const [x1, y1] = POS[i], [x2, y2] = POS[j], k = ((i * 7 + j) % 5 - 2) * 1.6, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
+    const el = svgEl('g', 'vein', $('veins'));
+    veins.push({ i, j, el, a:[x1, y1], b:[x2, y2], c:[(x1 + x2) / 2 + nx / len * k, (y1 + y2) / 2 + ny / len * k], rest:Math.hypot(x2 - x1, y2 - y1), body:svgEl('path', 'body', el), core:svgEl('circle', 'core', el) });
   }
-  const w = WILD[G.at], knot = tangled();
-  G.cells.forEach((id, i) => {
-    const c = cellEl(i), size = HEART.includes(i) ? 18 : 15.6;
-    c.dataset.i = i;
-    c.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (id === w.who ? ' wild' : '') + (knot && id === w.to ? ' caught' : '') + (G.fresh.has(id) ? ' new' : '');
-    c.style.left = POS[i][0] - size / 2 + '%'; c.style.top = POS[i][1] - size / 2 + '%';
-    c.innerHTML = id ? `<span class="o-${id}">${ITEMS[id][0]}</span>` : '';
-  });
-  const o = !G.done && found();
-  $('hint').textContent = G.done ? '' : o ? (!o[2].next && G.seen.has(o[2].say[0]) ? `試過了：${o[1]}` : `按住心口 ▸ ${o[1]}`) : '把詭物拖進中間三顆心口，湊出你要做的事。';
 }
-function sinew(p, c, q, end, waist) {
-  const left = [], right = [];
-  for (let k = 0; k <= 14; k++) {
-    const t = k / 14, bz = i => (1 - t) * (1 - t) * p[i] + 2 * (1 - t) * t * c[i] + t * t * q[i];
-    const tx = (1 - t) * (c[0] - p[0]) + t * (q[0] - c[0]), ty = (1 - t) * (c[1] - p[1]) + t * (q[1] - c[1]), l = Math.hypot(tx, ty) || 1, w = waist + (end - waist) * (2 * t - 1) ** 2;
-    left.push([bz(0) - ty / l * w, bz(1) + tx / l * w]); right.push([bz(0) + ty / l * w, bz(1) - tx / l * w]);
+const bez = (a, m, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * m + t * t * b;
+const thump = t => { const p = ((t % 1) + 1) % 1; return Math.exp(-((p - .1) ** 2) / .002) + .6 * Math.exp(-((p - .27) ** 2) / .002); };
+const points = l => l.map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
+function sinew(p, c, q, end, waist, to, swell) {
+  const left = [], right = [], M = 16;
+  for (let k = 0; k <= M; k++) {
+    const u = k / M, t = u * to, x = bez(p[0], c[0], q[0], t), y = bez(p[1], c[1], q[1], t);
+    const tx = (1 - t) * (c[0] - p[0]) + t * (q[0] - c[0]), ty = (1 - t) * (c[1] - p[1]) + t * (q[1] - c[1]), l = Math.hypot(tx, ty) || 1;
+    const w = to < 1 ? end * (1 - u) ** 2 + .35 : waist + (end - waist) * (2 * t - 1) ** 2 + swell(t);
+    left.push([x - ty / l * w, y + tx / l * w]); right.push([x + ty / l * w, y - tx / l * w]);
   }
-  return 'M' + left.concat(right.reverse()).map(a => a[0].toFixed(2) + ' ' + a[1].toFixed(2)).join('L') + 'Z';
+  return 'M' + points(left.concat(right.reverse())) + 'Z';
+}
+const BEAT = [[141, 37, 29], [224, 80, 60]];
+function drawVein(v, n, now) {
+  const A = wob[v.i], B = wob[v.j], p = [v.a[0] + A.x, v.a[1] + A.y], q = [v.b[0] + B.x, v.b[1] + B.y], c = [v.c[0] + (A.x + B.x) / 2, v.c[1] + (A.y + B.y) / 2];
+  const heart = HEART.includes(v.i) && HEART.includes(v.j), live = G.cells[v.i] && G.cells[v.j] || heart && !G.done && found();
+  const squeeze = heart && document.body.classList.contains('squeeze');
+  const end = (live ? 2.2 : 1.5) * (squeeze ? 1.7 : 1), stretch = Math.min(1.5, (v.rest / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)) ** 3), waist = (live ? 1 : .65) * stretch * (squeeze ? 2 : 1);
+  let swell = () => 0, color = '', at = -1;
+  if (squeeze) { at = ((now / 380 + n * .173) % 1) * 1.3 - .15; swell = t => 1.8 * Math.exp(-((t - at) ** 2) / .006); }
+  else if (live) {
+    swell = t => thump(now / 1700 - t * .22 - n * .02) * .6;
+    const m = Math.min(1, thump(now / 1700 - .11 - n * .02) * .6); color = 'rgb(' + BEAT[0].map((x, i) => Math.round(x + (BEAT[1][i] - x) * m)).join() + ')';
+  }
+  v.el.setAttribute('class', 'vein' + (live ? ' live' : ''));
+  v.body.style.fill = color;
+  v.body.setAttribute('d', sinew(p, c, q, end, waist, 1, swell));
+  v.core.setAttribute('r', 0);
 }
 function draw(now) {
-  const svg = $('grid').firstChild;
-  if (!svg) return;
-  const wob = POS.map((p, i) => [Math.sin(now / 900 + i * 2.1) * .55, Math.cos(now / 1100 + i * 1.7) * .55]);
-  const squeezing = document.body.classList.contains('squeeze'), unit = $('grid').clientWidth / 100;
+  wob.forEach((w, i) => { const b = cellEl(i); if (b) b.style.translate = `${(w.x / CS * 100).toFixed(2)}% ${(w.y / CS * 100).toFixed(2)}%`; });
+  veins.forEach((v, n) => drawVein(v, n, now));
+}
+function swing() {
+  veins.forEach(v => { const a = wob[v.i], b = wob[v.j], dx = v.b[0] + b.x - v.a[0] - a.x, dy = v.b[1] + b.y - v.a[1] - a.y, d = Math.hypot(dx, dy) || 1, f = (d - v.rest) * .02 / d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; });
+  const squeeze = document.body.classList.contains('squeeze');
   wob.forEach((w, i) => {
-    const pull = squeezing && HEART.includes(i) ? [(mid[0] - POS[i][0]) * .62, (mid[1] - POS[i][1]) * .62] : [0, 0];
-    cellEl(i).style.translate = `${(w[0] + pull[0]) * unit}px ${(w[1] + pull[1]) * unit}px`;
-  });
-  const live = !G.done && found(), hop = G.done ? null : nextHop();
-  const knot = !G.done && tangled() ? [G.cells.indexOf(WILD[G.at].who), G.cells.indexOf(WILD[G.at].to)] : null;
-  EDGES.forEach(([i, j], n) => {
-    const p = [POS[i][0] + wob[i][0], POS[i][1] + wob[i][1]], q = [POS[j][0] + wob[j][0], POS[j][1] + wob[j][1]];
-    const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), k = ((i * 7 + j) % 5 - 2) * 1.3;
-    const c = [(p[0] + q[0]) / 2 - dy / l * k, (p[1] + q[1]) / 2 + dx / l * k];
-    const inHeart = HEART.includes(i) && HEART.includes(j), is = pair => pair && pair.includes(i) && pair.includes(j);
-    const body = svg.children[n * 2], core = svg.children[n * 2 + 1];
-    body.setAttribute('d', sinew(p, c, q, is(knot) ? 3.4 : inHeart ? 2.6 : 1.7, is(knot) ? 2.4 : inHeart ? 1.2 : .6));
-    body.setAttribute('class', 'vein' + (is(knot) ? ' knot' : is(hop) ? ' creep' : inHeart && live ? ' live' : ''));
-    core.setAttribute('d', sinew(p, c, q, .7, .25));
+    // 按住時三顆心口往中間擠
+    if (squeeze && HEART.includes(i)) { const m = HEART.reduce((a, k) => [a[0] + POS[k][0] / 3, a[1] + POS[k][1] / 3], [0, 0]); w.vx += (m[0] - POS[i][0]) * .018; w.vy += (m[1] - POS[i][1]) * .018; }
+    w.vx = (w.vx - w.x * .12) * .82; w.vy = (w.vy - w.y * .12) * .82; w.x += w.vx; w.y += w.vy;
   });
 }
-function loop(now) { draw(now); requestAnimationFrame(loop); }
+let physAt = 0;
+function loop(now) {
+  for (physAt = Math.max(physAt, now - 100); physAt < now; physAt += 1000 / 60) swing();
+  draw(now); requestAnimationFrame(loop);
+}
+function render() {
+  const g = $('grid');
+  if (!g.children.length) POS.forEach(([x, y], i) => { const c = document.createElement('div'); c.dataset.i = i; c.style.left = x - CS / 2 + '%'; c.style.top = y - CS / 2 + '%'; g.appendChild(c); });
+  G.cells.forEach((l, i) => {
+    const c = cellEl(i);
+    c.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (l && l.length > 1 ? ' fused n' + Math.min(l.length, 4) : '') + (l && l.some(x => G.fresh.has(x)) ? ' new' : '');
+    c.innerHTML = l ? `<span class="g o-${l[0]}">${l.map(x => ITEMS[x][0]).join('')}</span><span class="n">${l.length > 1 ? '黏在一起' : NAME[l[0]]}</span>` : '';
+  });
+  const f = !G.done && found();
+  let hint = '把詭物拖進正中那三顆心口。';
+  if (f) {
+    const [, label, r] = f.opt;
+    hint = !r.next && G.seen.has(r.say[0]) ? `試過了：${label}` : `按住心口 ▸ ${label}` + (r.next && (held().length > 1 && HEART.filter(i => G.cells[i]).length > 1) ? '　（用完會黏住）' : '') + (r.next && f.extra.length ? '　有別的會跟著出來' : '');
+  }
+  if (f && f.ways > 1) hint += `　⟳ 點這行換一種（${f.ways} 種）`;
+  $('hint').textContent = G.done ? '' : hint;
+}
 
-// ───── 按住擠、拖著搬 ─────
-const under = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.dataset && el.dataset.i !== undefined ? +el.dataset.i : null; };
+// ───── 按住擠、拖著搬、拖下去吞 ─────
+const under = (x, y) => { const el = document.elementFromPoint(x, y)?.closest('.cell'); return el ? +el.dataset.i : null; };
 function startHold() {
-  const o = found();
-  if (!o || !o[2].next && G.seen.has(o[2].say[0])) return;
+  const f = found();
+  if (!f || !f.opt[2].next && G.seen.has(f.opt[2].say[0])) return;
   document.body.classList.add('squeeze');
   holding = setTimeout(birth, HOLD);
 }
 function cancelHold() { clearTimeout(holding); holding = 0; document.body.classList.remove('squeeze'); }
 function birth() {
-  const o = found(); cancelHold(); drag = null;
-  if (!o || G.done) return;
+  const f = found(); cancelHold(); drag = null;
+  if (!f || G.done) return;
   G.done = true;
-  const box = $('grid').getBoundingClientRect(), x = box.left + box.width * mid[0] / 100, y = box.top + box.height * mid[1] / 100;
+  const box = $('grid').getBoundingClientRect();
+  const m = HEART.reduce((a, k) => [a[0] + POS[k][0] / 3, a[1] + POS[k][1] / 3], [0, 0]);
+  const x = box.left + box.width * m[0] / 100, y = box.top + box.height * m[1] / 100;
   const lump = $('lump'), top = $('up').getBoundingClientRect().bottom - 30;
   lump.style.transition = 'none'; lump.style.display = 'block'; lump.style.left = x + 'px'; lump.style.top = y + 'px'; lump.style.transform = 'none';
   lump.getBoundingClientRect(); lump.style.transition = ''; lump.style.top = top + 'px'; lump.style.transform = 'scale(1.5,.7)';
-  setTimeout(() => { lump.style.display = 'none'; G.done = false; act(o); }, 720);
+  setTimeout(() => { lump.style.display = 'none'; G.done = false; act(f); }, 720);
 }
-function stretch(x, y) {
-  const [ax, ay] = centre(drag.from), d = Math.hypot(x - ax, y - ay), w = Math.max(3, 26 - d / 9);
-  $('fx').innerHTML = `<path d="M${ax} ${ay} Q ${(ax + x) / 2} ${(ay + y) / 2 + Math.min(40, d / 4)} ${x} ${y}" stroke="#8d251d" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
-}
-$('grid').addEventListener('pointerdown', e => {
+const centre = i => { const r = cellEl(i).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+addEventListener('pointerdown', e => {
+  if (G.over) return;
+  const chip = e.target.closest?.('.offer');
+  if (chip) { drag = { offer:chip.dataset.offer, x:e.clientX, y:e.clientY, ox:e.clientX, oy:e.clientY, moving:false }; return; }
   const i = under(e.clientX, e.clientY);
-  if (G.done || i === null || !G.cells[i]) return;
-  drag = { from:i, id:G.cells[i], x:e.clientX, y:e.clientY, moving:false };
-  if (HEART.includes(i)) startHold(); else cancelHold();
+  if (i === null || !G.cells[i]) return;
+  const [cx, cy] = centre(i);
+  drag = { from:i, x:e.clientX, y:e.clientY, ox:cx, oy:cy, moving:false };
+  if (HEART.includes(i) && !G.done) startHold();
 });
 addEventListener('pointermove', e => {
-  if (!drag || G.done) return;
+  if (!drag) return;
   if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
   drag.moving = true; cancelHold();
-  const gh = $('ghost'); gh.style.display = 'flex'; gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; gh.textContent = ITEMS[drag.id][0];
-  POS.forEach((p, i) => { const c = cellEl(i); c.classList.toggle('over', i === under(e.clientX, e.clientY)); c.classList.toggle('empty-src', i === drag.from); });
-  stretch(e.clientX, e.clientY);
+  const gh = $('ghost'); gh.style.display = 'flex'; gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px';
+  gh.textContent = drag.offer ? ITEMS[drag.offer][0] : G.cells[drag.from].map(x => ITEMS[x][0]).join('');
+  const d = Math.hypot(e.clientX - drag.ox, e.clientY - drag.oy), w = Math.max(3, 24 - d / 10);
+  $('fx').innerHTML = drag.offer ? '' : `<path d="M${drag.ox} ${drag.oy} Q ${(drag.ox + e.clientX) / 2} ${(drag.oy + e.clientY) / 2 + Math.min(40, d / 4)} ${e.clientX} ${e.clientY}" stroke="#8d251d" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+  if (!drag.offer) wobble(drag.from, (e.clientX - drag.ox) / d * .12, (e.clientY - drag.oy) / d * .12);
 });
 addEventListener('pointerup', e => {
-  cancelHold(); $('ghost').style.display = 'none';
-  const d = drag; drag = null; $('fx').innerHTML = '';
-  if (!d || G.done) return;
-  if (!d.moving) { const o = found(); $('hint').textContent = ITEMS[d.id][1] + (o ? `　按住心口 ▸ ${o[1]}` : ''); return; }
+  cancelHold(); $('ghost').style.display = 'none'; $('fx').innerHTML = '';
+  const d = drag; drag = null;
+  if (!d) return;
   const to = under(e.clientX, e.clientY);
-  if (to === null || to === d.from) return render();
+  if (d.offer) {
+    if (!d.moving) { $('hint').textContent = ITEMS[d.offer][1]; return; }
+    if (to !== null && !G.cells[to]) swallow(d.offer, to);
+    return;
+  }
+  if (!d.moving) { const f = found(); $('hint').textContent = G.cells[d.from].map(x => ITEMS[x][1]).join('　') + (!G.done && f ? `　按住心口 ▸ ${f.opt[1]}` : ''); return; }
+  if (to === null || to === d.from) return;
   [G.cells[d.from], G.cells[to]] = [G.cells[to], G.cells[d.from]];
-  moved(d.id);
+  wobble(to, (POS[to][0] - POS[d.from][0]) * .02, (POS[to][1] - POS[d.from][1]) * .02);
+  render();
 });
-addEventListener('pointercancel', () => { cancelHold(); drag = null; $('ghost').style.display = 'none'; render(); });
+addEventListener('pointercancel', () => { cancelHold(); drag = null; $('ghost').style.display = 'none'; $('fx').innerHTML = ''; });
 $('again').onclick = () => { brother = 3; start(); };
+$('hint').onclick = () => { if (!G.done && found()?.ways > 1) { G.pick++; render(); } };
+buildVeins();
 start();
 requestAnimationFrame(loop);
 </script>
