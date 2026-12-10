@@ -96,16 +96,16 @@
   const EVENTS = {
     skin:  { title: '師父要借你一塊皮', text: '他磨著刀，笑得很慈祥。「為師只要一格，不疼的。」', a: ['讓他割', '人性 −1，修為 +35。一個空格永久成疤。'], b: ['護住身子', '他記下了。下一劫門檻 +20。'] },
     soil:  { title: '觀裡那塊土', text: '土是溫的。它說：種下去，長出來的才是仙。', a: ['把自己埋進去', '人性 −3。體內每件詭物修為永久 +1。'], b: ['爬出來', '人性 +1。指甲縫裡的土洗不掉。'] },
-    name:  { title: '門外有人喊你乳名', text: '「阿禾。」很久沒有人這樣叫你了。那聲音帶著哼歌的調子，而會哼歌的那個娘，死了十一年。', a: ['應一聲', '人性 +3。最晚吞下的那件詭物跟著聲音走了。'], b: ['捂住耳朵', '人性 −1，修為 +20。喊聲持續到天亮。'] },
+    name:  { title: '門外有人喊你乳名', text: '「阿禾。」很久沒有人這樣叫你了。那聲音帶著哼歌的調子，而會哼歌的那個娘，死了十一年。', a: ['應一聲', '人性 +3。修為最低的那件詭物跟著聲音走了。'], b: ['捂住耳朵', '人性 −1，修為 +20。喊聲持續到天亮。'] },
     ash:   { title: '蒲團上的一捧灰', text: '灰裡有人很客氣地問你好。是上一個坐在這裡的人。', a: ['和水吞下', '人性 −1。體內多了一位「前人」。'], b: ['掃到門外', '人性 +1。灰自己爬了回來，又被你掃出去。'] },
     altar: { title: '神龕空了很久', text: '今夜龕裡坐著什麼，朝你伸出手。', a: ['獻上一件', '失去修為最高的詭物，換它的 5 倍修為。'], b: ['低頭不看', '人性 −1。你知道它還在看你。'] },
     charm: { title: '師父遞來一張黃符', text: '他說是平安符。硃砂還沒乾，那個字你不認得，卻覺得眼熟。', a: ['貼在肚皮上', '人性 −1。下一次收成，師父的手會被燙回去，最後一劫門檻 −30。'], b: ['燒了它', '人性 +1，修為 +10。灰落進嘴裡，有點甜。'] },
-    bone:  { title: '後山土裡露出半截骨頭', text: '白得發亮，像剛被誰啃過。它在土裡輕輕念著什麼。', a: ['吞下去', '人性 −2。腹中空格長出一件佛骨。'], b: ['埋回去', '人性 +2。'] },
-    hunger: { title: '夜裡，肚子裡傳來咀嚼聲', text: '不是你餓。是它們餓了，而且有一個被餓得最厲害。', a: ['餵它們一頓', '人性 −1。修為最低的一件被分食，其餘每件永久修為 +1。'], b: ['讓它們忍著', '人性 +1，修為 −10。它們記下了這筆帳。'] },
+    bone:  { title: '後山土裡露出半截骨頭', text: '白得發亮，像剛被誰啃過。它在土裡輕輕念著什麼。', a: ['吞下去', '人性 −3。腹中空格長出一件佛骨。'], b: ['埋回去', '人性 +2。'] },
+    hunger: { title: '夜裡，肚子裡傳來咀嚼聲', text: '不是你餓。是它們餓了，而且有一個被餓得最厲害。', a: ['餵它們一頓', '人性 −1。修為最低的一件被分食，其餘每件永久修為 +2。'], b: ['讓它們忍著', '人性 +1，修為 −10。它們記下了這筆帳。'] },
     child: { title: '山下來了個孩子', text: '他背著一小袋米，站在山門口，不敢進來。師父還沒看見他。', a: ['替他躲過師父', '人性 +2。下一劫門檻 +25（師父在找他）。'], b: ['指給師父看', '人性 −2，修為 +40。師父賞你的。'] },
     early: { title: '悶雷提早滾到頭頂', text: '末劫本該在三個月後。雷卻在觀頂打轉，像在問你要不要現在就走。師父還沒收完。', a: ['把雷引下來', '末劫提前到本月，只看修為，門檻剩七成五。撐過就走，撐不過就死。'], b: ['裝作沒聽見', '人性 +1。雷悻悻地滾遠了。'] },
     lamp:  { title: '夜路上有一盞燈', text: '沒有人提著它。燈油淺得見底，火苗卻穩得不像話。', a: ['提回去', '人性 −2。腹中空格多一盞命燈：每月人性 +1，燃滿 6 個月就滅。'], b: ['吹熄它', '人性 +1，修為 +10。黑暗裡有人輕輕嘆了口氣。'] },
-    glass: { title: '水缸裡的你慢了半拍', text: '你停下了，它還在動。', a: ['對它笑', '修為 +30，人性 −2。'], b: ['蓋上缸蓋', '下一劫門檻 +20。蓋子底下有指節敲擊聲。'] },
+    glass: { title: '水缸裡的你慢了半拍', text: '你停下了，它還在動。', a: ['對它笑', '修為 +30，人性 −2。'], b: ['蓋上缸蓋', '下一劫門檻 +20，人性 +2。蓋子底下有指節敲擊聲。'] },
   };
 
   // 引導局：固定地形與每月供物，12 個月、兩次雷劫、第 10 月一次收成；不會死（前人帶路）
@@ -393,17 +393,17 @@
       if (id === 'skin') { if (A) { s.human -= 1; s.power += 35; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = { id: 'scar' }; say(`${at(k)} 成了一塊疤`, { cell: k, kind: 'bad' }); } } else nextNeed(20); }
       if (id === 'soil') { if (A) { s.human -= 3; s.cells.forEach(o => { if (isOrgan(o)) o.boost++; }); } else s.human += 1; }
       if (id === 'name') {
-        if (A) { s.human += 3; let k = -1; s.cells.forEach((o, i) => { if (isOrgan(o) && (k < 0 || o.born > s.cells[k].born)) k = i; }); if (k >= 0) { say(`${nm(k)}走了`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
+        if (A) { s.human += 3; const out = outputs(s.cells); let k = -1; s.cells.forEach((o, i) => { if (isOrgan(o) && (k < 0 || out[i] < out[k])) k = i; }); if (k >= 0) { say(`${nm(k)}走了`, { cell: k, kind: 'bad' }); s.cells[k] = null; } }
         else { s.human -= 1; s.power += 20; }
       }
       if (id === 'ash') { if (A) { s.human -= 1; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = make(s, 'elder'); say(`前人在 ${at(k)} 睜開了眼`, { cell: k, kind: 'bad' }); } } else s.human += 1; }
       if (id === 'altar') { if (A) { const k = strongest(s.cells); if (k >= 0) { const v = outputs(s.cells)[k] * 5; say(`${nm(k)}被拿走了，修為 +${v}`, { cell: k, kind: 'bad' }); s.power += v; s.cells[k] = null; } } else s.human -= 1; }
       if (id === 'charm') { if (A) { s.human -= 1; s.shield = true; } else { s.human += 1; s.power += 10; } }
-      if (id === 'bone') { if (A) { s.human -= 2; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = make(s, 'bone'); say(`佛骨在 ${at(k)} 坐了下來`, { cell: k, kind: 'good' }); } } else s.human += 2; }
+      if (id === 'bone') { if (A) { s.human -= s.tutorial ? 2 : 3; /* 引導局固定要吞，代價維持原本 */ const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = make(s, 'bone'); say(`佛骨在 ${at(k)} 坐了下來`, { cell: k, kind: 'good' }); } } else s.human += 2; }
       if (id === 'hunger') {
         if (A) {
           s.human -= 1; const out = outputs(s.cells); let k = -1; s.cells.forEach((o, i) => { if (isOrgan(o) && (k < 0 || out[i] < out[k])) k = i; });
-          if (k >= 0) { say(`${nm(k)}被分食了`, { cell: k, kind: 'bad' }); s.cells[k] = null; s.cells.forEach(o => { if (isOrgan(o)) o.boost++; }); }
+          if (k >= 0) { say(`${nm(k)}被分食了`, { cell: k, kind: 'bad' }); s.cells[k] = null; s.cells.forEach(o => { if (isOrgan(o)) o.boost += 2; }); }
         } else { s.human += 1; s.power = Math.max(0, s.power - 10); }
       }
       if (id === 'early') {
@@ -412,7 +412,7 @@
       }
       if (id === 'child') { if (A) { s.human += 2; nextNeed(25); } else { s.human -= 2; s.power += 40; } }
       if (id === 'lamp') { if (A) { s.human -= 2; const k = s.cells.findIndex(o => !o); if (k >= 0) { s.cells[k] = make(s, 'lamp'); say(`命燈在 ${at(k)} 亮了起來`, { cell: k, kind: 'good' }); } } else { s.human += 1; s.power += 10; } }
-      if (id === 'glass') { if (A) { s.power += 30; s.human -= 2; } else nextNeed(20); }
+      if (id === 'glass') { if (A) { s.power += 30; s.human -= 2; } else { s.human += 2; nextNeed(20); } }
       s.event = null;
       if (s.human > HMAX) waste = s.human - HMAX;
       s.human = Math.min(HMAX, s.human); die(); log(0);

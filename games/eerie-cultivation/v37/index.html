@@ -355,7 +355,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=467aae2e"></script>
+<script src="engine.js?v=6c1fd06f"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -424,7 +424,7 @@ function story(a, eventId) {
     mark(got, a.pick);
     if (eventId === 'child') tale('t14');
     if (eventId === 'charm') tale('t15');
-    full(`${eventId}-${a.pick}`, { kicker: E.EVENTS[eventId].title, glyph: '異', title: E.EVENTS[eventId][a.pick][0], text: L.AFTER[eventId][a.pick], effect: E.EVENTS[eventId][a.pick][1], button: '……' });
+    full(`${eventId}-${a.pick}`, { kicker: E.EVENTS[eventId].title, glyph: '異', title: E.EVENTS[eventId][a.pick][0], text: L.AFTER[eventId][a.pick], effect: eventText(eventId, a.pick), button: '……' });
   }
   const scene = (key, effect) => { const x = L.SCENES[key]; full(key, { kicker: x[0], glyph: x[1], title: x[2], text: x[3], effect, button: '繼續' }); };
   const hand = ev.find(e => e.row !== undefined);
@@ -804,11 +804,13 @@ function reveal(list, after) {
 }
 
 // 兩個選項的資料（含引擎算出來的實際結果）；抉擇視窗與看盤面時共用
+// 引導局的骨頭代價維持 2（引擎裡一樣），說明也要跟著
+const eventText = (id, k) => (g && g.tutorial && id === 'bone' && k === 'a' ? E.EVENTS[id][k][1].replace('−3', '−2') : E.EVENTS[id][k][1]);
 function eventChoices() {
   const e = E.EVENTS[g.event];
   return ['a', 'b'].map(k => {
     const t = E.step(g, { type: 'event', pick: k }), l = t.last;
-    return { k, name: e[k][0], desc: e[k][1], hits: l.events.slice(1).map(x => x.text).filter(Boolean), dp: l.dp, dh: l.dh, deadly: !!(t.over && !t.over.win) };
+    return { k, name: e[k][0], desc: eventText(g.event, k), hits: l.events.slice(1).map(x => x.text).filter(Boolean), dp: l.dp, dh: l.dh, deadly: !!(t.over && !t.over.win) };
   });
 }
 // 一個選項的內文：說明在上；實際會發生什麼、數值變化固定靠下
