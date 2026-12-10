@@ -81,7 +81,7 @@ const S = {
     '她替你梳頭，梳得很慢，你從來不知道她可以這麼慢。',
     '妹妹把你的碗收走的時候，在你耳邊說：「第三個。」',
     '後山多了一塊地，種什麼長什麼。'],
-    c: [['回到上桌的時候', 'table']] },
+    c: [['壞結局。回到上桌前重選', 'back']] },
   ask: { t: [
     '「怎麼拿的？」',
     '她笑著要回答，嘴張開了，沒有聲音。',
@@ -178,7 +178,7 @@ const S = {
     '「我沒有回來啊。」',
     '土從她的袖口、領口、嘴裡往外落。落了很久。人沒了，地上一小堆，上面擱著一把木梳。',
     '妹妹看著那堆土，沒有哭。她拿起掃帚，掃到灶後面。那裡已經有兩堆。'],
-    c: [['回到剛才', 'back']] },
+    c: [['壞結局。回到剛才重選', 'back']] },
 };
 let at = 'door', last = 'door';
 const $ = id => document.getElementById(id);
@@ -187,6 +187,7 @@ function show(id, chose) {
   const n = S[id];
   if (id === 'door') $('text').innerHTML = '';
   if (id === 'wake') last = at;
+  if (id === 'stay') last = 'table';
   at = id;
   $('title').textContent = n.end || '第一天';
   if (chose) $('text').insertAdjacentHTML('beforeend', `<p class="chose">▸ ${chose}</p>`);
