@@ -116,7 +116,7 @@
 
   // ── 無盡模式 ──
   // 只有走到門前的四個結局能走進天門；進去以後沒有終點，每 SKY.cycle 個月一劫
-  const SKY = { cycle: 6, first: 200, ratio: 1.22, balls: 3, veins: 4, regrow: 100, floor: 2, keep: 6, reapCut: 2, kinds: ['thunder', 'heart', 'host', 'bond'], bonds: 1 };
+  const SKY = { cycle: 6, first: 200, ratio: 1.22, balls: 3, veins: 4, regrow: 70, floor: 1, mend: 4, carry: .3, keep: 6, reapCut: 2, kinds: ['thunder', 'heart', 'host', 'bond'], bonds: 1 };
   const SKY_GATE = ['human', 'half', 'husk', 'proxy'];
   const SKY_EVENTS = Object.keys(EVENTS).filter(id => EVENTS[id].sky);
   const canAscend = s => !!(s.over && s.over.win && !s.sky && !s.tutorial && s.month === MONTHS && SKY_GATE.includes(s.over.why));
@@ -172,10 +172,23 @@
     }
     return i;
   }
+  // 血脈每月接回幾條，直到和還活著的球數相稱（全部長齊時等於原本的數量）。先接血脈最少的球
+  function mend(s, r) {
+    const { graph, cells } = s, live = graph.pos.map((p, i) => i).filter(i => openCell(cells, i));
+    const goal = Math.round(s.sky.veins * live.length / CELLS), have = edgesOf(graph.adj).length;
+    let made = 0;
+    for (const i of shuffled(r, live.slice()).sort((a, b) => graph.adj[a].length - graph.adj[b].length)) {
+      if (made >= SKY.mend || have + made >= goal) break;
+      made += link(graph, cells, i, 1);
+    }
+    return made;
+  }
   // 開始第 k 劫：定下題目與門檻，天上那位定下這一輪伸手的月份和位置
   function skyCycle(s) {
     const k = s.sky.k, T = trialMonth(s), r = sub(s.seed, 7000 + k);
     s.sky.need += k === 1 ? SKY.first : Math.round(SKY.first * SKY.ratio ** (k - 1));
+    // 長得越肥收得越狠：上一劫超出門檻的部分，有一份疊到這一劫上
+    if (k > 1) s.sky.need += Math.floor(Math.max(0, s.power - s.need[T - SKY.cycle]) * SKY.carry);
     s.trials[T] = SKY.kinds[(k - 1) % SKY.kinds.length];
     s.need[T] = s.sky.need;
     const live = s.graph.pos.map((p, i) => i).filter(i => openCell(s.cells, i));
@@ -714,7 +727,7 @@
           m.veins.forEach(([x, y]) => sever(s.graph.adj, x, y));
           for (const i of m.balls) {
             if (!openCell(s.cells, i) || (s.cells[i] && s.cells[i].asleep)) continue;
-            say(isOrgan(s.cells[i]) ? `劫打碎了${nm(i)}` : `劫打碎了 ${at(i)}`, { cell: i, kind: 'bad', shatter: true });
+            say(isOrgan(s.cells[i]) ? `劫打碎了${nm(i)}` : `劫打碎了${at(i)}位`, { cell: i, kind: 'bad', shatter: true });
             s.cells[i] = { id: 'closed' }; s.graph.adj[i].slice().forEach(j => sever(s.graph.adj, i, j));
           }
           mark('strike');
@@ -735,7 +748,10 @@
       const grow = () => { s.graph = n ? s.graph : cloneGraph(s.graph); s.cells.g = s.graph; const i = regrowOne(s, sub(s.seed, 7500 + s.month * 16 + n)); if (i >= 0) { n++; say(`丹田重修，${at(i)} 長回來了`, { cell: i, birth: true, kind: 'good', regrown: true }); } return i >= 0; };
       while (s.sky.bank >= SKY.regrow && grow()) s.sky.bank -= SKY.regrow;
       if (!n && s.sky.idle >= SKY.floor) grow();
-      if (n) { s.sky.idle = 0; mark('regrow'); }
+      if (n) s.sky.idle = 0;
+      const joined = mend(s, sub(s.seed, 7600 + s.month));
+      if (joined) say(`血脈接回了 ${joined} 條`, { kind: 'good' });
+      if (n || joined) mark('regrow');
     }
     log(gain);
     s.cells.forEach(o => { if (o) delete o.asleep; });
