@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飧仚・人　心口（小樣）</title>
+<style>
+  body { margin:0; background:#0d0908; color:#d9ceb5; font:17px/1.8 "DFKai-SB","BiauKai",serif; display:flex; justify-content:center; }
+  main { width:min(480px,100%); padding:16px 14px 60px; box-sizing:border-box; }
+  h1 { font-size:20px; letter-spacing:.3em; text-align:center; margin:0 0 4px; color:#e8d9b8; }
+  #rules { font-size:14px; color:#8d7f73; margin:0 0 10px; }
+  #phase { text-align:center; color:#f3e6c8; margin:6px 0; min-height:3.6em; }
+  #grid { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  .cell { aspect-ratio:1; font:inherit; font-size:26px; color:#e8d9b8; background:#160f0d; border:1px solid #2f201b; border-radius:50%; position:relative; padding:0; cursor:pointer; }
+  .cell.heart { border:2px solid #9a3b3b; background:#231112; }
+  .cell.ok { border-color:#c8903f; box-shadow:0 0 8px #c8903f88; }
+  .cell.sel { background:#4a2c24; }
+  .cell small { position:absolute; right:6px; bottom:0; font-size:15px; color:#c8903f; }
+  .btn { font:inherit; color:#e8d9b8; background:#1a110f; border:1px solid #4a2c24; border-radius:4px; padding:4px 12px; margin:4px 4px 0 0; cursor:pointer; }
+  .btn.sel { border-color:#c8903f; background:#33201a; }
+  #bar { margin:10px 0; min-height:84px; }
+  #log p { margin:0 0 4px; font-size:15px; } #log p:first-child { color:#f3e6c8; }
+</style>
+<main>
+  <h1>心　口</h1>
+  <p id="rules">三天三夜。每天吞一樣，自己挑落點。夜裡可以推一樣挪一格（也可以不推），推了會出聲；推到第三次，娘會進來。推完，它們照各自的脾氣走一格。第三夜敲門時，看正中紅圈那三格。</p>
+  <div id="phase"></div>
+  <div id="grid"></div>
+  <div id="bar"></div>
+  <div id="log"></div>
+</main>
+<script>
+const W = 5, HEART = [11, 12, 13], CENTER = 12;
+// type 不顯示給玩家：h 人的、e 土裡的、d 道門的
+const ITEMS = {
+  pin:   { g:'簪', name:'親娘的簪子', type:'h', eat:'簪頭那穗稻子刮過喉嚨。落下去以後是溫的，像在等誰。', cry:'簪子輕輕哼起歌來。' },
+  comb:  { g:'梳', name:'娘的木梳', type:'h', eat:'梳齒一根根卡過去，帶著幾根花白的頭髮。它不太安分，像在找人。', cry:'木梳一下一下地刮，像在梳誰的頭。' },
+  tooth: { g:'齒', name:'妹妹掉的牙', type:'h', eat:'小小一顆。你差點沒感覺到，只聽見肚裡有誰「啊」了一聲。', cry:'那顆牙喊：「哥。」' },
+  rice:  { g:'米', name:'灶上那碗白米飯', type:'e', eat:'石子刮著腸壁往下墜。很飽。很沉。', cry:'喀啦喀啦，一肚子石子在滾。' },
+  root:  { g:'根', name:'後山挖的白根', type:'e', eat:'脆的，鹹的。嚥下去以後鬚根張開，往下探。', cry:'斷根吱地叫了一聲。' },
+  needle:{ g:'針', name:'王嬸的針', type:'e', eat:'帶著土腥味。針尖朝下，一寸一寸往下走。', cry:'針在裡面劃，王嬸在遠處喊她的雞。' },
+  paper: { g:'紙', name:'米袋底的黃紙', type:'d', eat:'紅筆的印子在舌頭上化開。它貼著胃壁，往中間蹭。', cry:'黃紙裡有人把三個生辰唸了一遍。' },
+  cloth: { g:'袍', name:'門檻上勾住的一角道袍', type:'d', eat:'硬塊泡開了。布角像舌頭一樣，往正中舔。', cry:'布裡有人客氣地敲了三下。' },
+  master:{ g:'師', name:'師父', type:'d', cry:'師父笑出聲來：（徒兒推為師做什麼？）' },
+};
+const HABIT = { h:'它往別的「想靠著的東西」挨過去', e:'它往下沉', d:'它往正中爬' };
+
+const xy = i => [i % W, (i / W) | 0];
+const dist = (a, b) => Math.abs(xy(a)[0] - xy(b)[0]) + Math.abs(xy(a)[1] - xy(b)[1]);
+function toward(cells, from, to) { // 往 to 走一格（差距大的軸優先），佔住了就試另一軸
+  const [x, y] = xy(from), [tx, ty] = xy(to), dx = Math.sign(tx - x), dy = Math.sign(ty - y);
+  const steps = Math.abs(tx - x) >= Math.abs(ty - y) ? [[dx, 0], [0, dy]] : [[0, dy], [dx, 0]];
+  for (const [sx, sy] of steps) if (sx || sy) { const j = from + sx + sy * W; if (!cells[j]) return j; }
+  return from;
+}
+function target(cells, i) {
+  const t = ITEMS[cells[i]].type;
+  if (t === 'e') return i + W < W * W && !cells[i + W] ? i + W : i;
+  if (t === 'd') return i === CENTER || dist(i, CENTER) === 1 && cells[CENTER] ? i : toward(cells, i, CENTER);
+  let best = -1;
+  cells.forEach((id, j) => { if (id && j !== i && ITEMS[id].type === 'h' && (best < 0 || dist(i, j) < dist(i, best))) best = j; });
+  return best < 0 || dist(i, best) === 1 ? i : toward(cells, i, best);
+}
+function crawl(cells, order) { // 依吞下的先後各走一格
+  const moves = [];
+  for (const id of order) { const i = cells.indexOf(id), j = target(cells, i); if (j !== i) { cells[j] = id; cells[i] = null; moves.push([id, i, j]); } }
+  return moves;
+}
+const adjacent = (cells, i) => [i - W, i + W, i % W ? i - 1 : -1, i % W < W - 1 ? i + 1 : -1].filter(j => j >= 0 && j < W * W && !cells[j]);
+const verdict = cells => { const t = HEART.map(i => cells[i] && ITEMS[cells[i]].type); return t[0] && t.every(x => x === t[0]) ? t[0] : 'x'; };
+
+const END = {
+  h: ['守住這個家', ['敲門聲響起。你心口是暖的，滿的。', '你開了門，說：「這家不缺人。」用的是自己的嘴。', '門外的人站了很久。然後他問，可不可以進來坐一下。']],
+  e: ['落地生根', ['敲門聲響起。你想起身，起不來。心口沉得像一塊地。', '妹妹替你開了門。「沒有哥哥了，」她說，「只有地。」', '開春以後，她很會挑，知道哪裡深哪裡淺。']],
+  d: ['接了那個位子', ['敲門聲響起。你和門外的人同時開口：「徒兒。」', '他愣了一下，把道袍脫下來給你。底下是一個很瘦的少年。', '你穿上去，剛剛好。灶邊有人起身：「是道長，要好好謝人家。」']],
+  x: ['心裡沒有東西', ['敲門聲響起。你心口是亂的，答不出自己是誰。', '「那就是沒有人。」門外說。', '他從你身邊走過去，往簾子那邊走。']],
+  mom: ['娘進來了', ['簾子掀開。娘舉著燈，看著你的肚子。裡面的東西還在動。', '「我兒子，」她說，「肚子裡沒有這些。」', '燈掉在地上。她想起來了，土落了一地。']],
+};
+
+let G, known = new Set(), brother = 3;
+const $ = id => document.getElementById(id);
+const say = s => $('log').insertAdjacentHTML('afterbegin', `<p>${s}</p>`);
+function start(forget) {
+  if (forget) { known = new Set(); brother = 3; }
+  G = { cells: Array(W * W).fill(null), order: ['master'], day: 1, phase: 'eat', pushes: 0, sel: null, end: null };
+  G.cells[0] = 'master';
+  $('log').innerHTML = '';
+  say(`你是第${"零一二三四五六七八九十"[brother] || brother}個回來的。師父已經在肚子裡了。`);
+  render();
+}
+function night() {
+  const moves = crawl(G.cells, G.order);
+  for (const [id] of moves) { known.add(id); }
+  say(moves.length ? '夜裡它們動了：' + moves.map(([id, i, j]) => `${ITEMS[id].name}往${j - i === W ? '下' : j - i === -W ? '上' : j > i ? '右' : '左'}`).join('，') + '。' : '夜裡很安靜，沒有一樣動。');
+  G.sel = null;
+  if (G.day < 3) { G.day++; G.phase = 'eat'; }
+  else { G.end = verdict(G.cells); G.phase = 'end'; }
+}
+function push(from, to) {
+  const id = G.cells[from];
+  G.cells[to] = id; G.cells[from] = null; G.pushes++;
+  say(ITEMS[id].cry + (G.pushes === 2 ? ' 簾子那邊，娘坐起來聽了很久，又躺回去。' : G.pushes === 1 ? ' 簾子那邊翻了個身。' : ''));
+  if (G.pushes >= 3) { G.end = 'mom'; G.phase = 'end'; G.sel = null; } else night();
+}
+function clickCell(i) {
+  if (G.phase === 'eat' && G.sel && !G.cells[i]) {
+    G.cells[i] = G.sel; G.order.push(G.sel); say(ITEMS[G.sel].eat); G.sel = null; G.phase = 'night';
+  } else if (G.phase === 'night') {
+    if (G.cells[i]) G.sel = i;
+    else if (G.sel !== null && adjacent(G.cells, G.sel).includes(i)) push(G.sel, i);
+  }
+  render();
+}
+function button(label, fn, sel) { const b = document.createElement('button'); b.className = 'btn' + (sel ? ' sel' : ''); b.textContent = label; b.onclick = fn; $('bar').appendChild(b); }
+function render() {
+  $('phase').textContent = G.phase === 'end' ? '' :
+    `第${['一', '二', '三'][G.day - 1]}天　` + (G.phase === 'eat' ? (G.sel ? '點一個空格，讓它落在那裡。' : '挑一樣吞下去。') : `夜裡。要推就先點它，再點旁邊的空格。推過 ${G.pushes} 次。`);
+  $('grid').innerHTML = '';
+  G.cells.forEach((id, i) => {
+    const b = document.createElement('button');
+    b.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (G.phase === 'night' && G.sel === i ? ' sel' : '');
+    if (id) {
+      // 看過它怎麼走的，才畫出下一步的箭頭
+      const j = target(G.cells, i), arrow = known.has(id) && G.phase !== 'end' ? (j === i ? '·' : j - i === W ? '↓' : j - i === -W ? '↑' : j > i ? '→' : '←') : '';
+      b.innerHTML = ITEMS[id].g + `<small>${arrow}</small>`;
+      b.title = ITEMS[id].name + (known.has(id) ? '：' + HABIT[ITEMS[id].type] : '：還不知道它的脾氣');
+    }
+    b.onclick = () => clickCell(i);
+    $('grid').appendChild(b);
+  });
+  $('bar').innerHTML = '';
+  if (G.phase === 'eat') for (const id in ITEMS) { if (id !== 'master' && !G.order.includes(id)) button(ITEMS[id].name, () => { G.sel = G.sel === id ? null : id; render(); }, G.sel === id); }
+  if (G.phase === 'night') button('不推，聽著它們自己動', () => { night(); render(); });
+  if (G.phase === 'end') {
+    const [title, lines] = END[G.end];
+    $('phase').textContent = title;
+    lines.slice().reverse().forEach(say);
+    button('下一個哥哥下山（記得看過的脾氣）', () => { brother++; start(); });
+    button('全部忘掉', () => start(true));
+  }
+}
+start();
+</script>
+</html>
