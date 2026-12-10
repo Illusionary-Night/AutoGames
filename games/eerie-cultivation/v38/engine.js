@@ -749,7 +749,7 @@
       if (o.id === 'bud') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'bud'); say(`${nm(i)}裂開，擠出一個新芽(${at(j)})`, { birth: true, cell: j }); } }
       if (o.id === 'corpse') {
         gain += 36; say(`${nm(i)}炸開了，修為 +36`, { cell: i, kind: 'omen' });
-        for (const j of nb(s.cells, i)) { const t = s.cells[j]; if (t && !t.asleep && (t.id === 'scar' || ORGANS[t.id].blight)) { say(`${t.id === 'scar' ? `${at(j)} 的死肉` : nm(j)}被一起炸乾淨了`, { cell: j, kind: 'good' }); s.cells[j] = null; } }
+        for (const j of nb(s.cells, i)) { const t = s.cells[j]; if (t && !t.asleep && (t.id === 'scar' || (ORGANS[t.id] && ORGANS[t.id].blight))) { say(`${t.id === 'scar' ? `${at(j)} 的死肉` : nm(j)}被一起炸乾淨了`, { cell: j, kind: 'good' }); s.cells[j] = null; } }
         s.cells[i] = null;
       }
       if (o.id === 'bone') { s.human += 1; say(`${nm(i)}自己念起經，人性 +1`, { cell: i, kind: 'good' }); }
