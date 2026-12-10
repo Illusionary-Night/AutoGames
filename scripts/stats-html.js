@@ -1,7 +1,7 @@
 // 把遊玩數據畫成圖表網頁。平常雙擊 scripts/stats.cmd，由本機伺服器（watch.js）每次開啟時重抓資料。
 // 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡玩家只以代號顯示（前四碼或你在 players.json 取的名字），不含完整編號。
 const fs = require('fs'), path = require('path');
-const { decided, load, picks, yields, isNewbie, wilson, source, who } = require('./stats.js');
+const { decided, load, picks, choices, yields, isNewbie, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
 const engine = v => require(`../games/eerie-cultivation/v${v}/engine.js`);
 // 規則相同（引擎除第一行說明外一致）的版本合併看
@@ -31,7 +31,7 @@ function summarise(label, mode, list, authors) {
   const recipes = E.RECIPES.map(r => ({ name: E.ORGANS[r[2]].name, from: `${E.ORGANS[r[0]].name}＋${E.ORGANS[r[1]].name}`, games: fused[r[2]] || 0 }));
   const y = yields(list), earned = Object.entries(y.item).filter(([, x]) => x.games).sort((a, b) => b[1].power - a[1].power)
     .map(([id, x]) => ({ name: E.ORGANS[id].name, games: x.games, power: Math.round(x.power), per: x.months ? (x.power / x.months).toFixed(1) : '—', human: (x.human / x.games).toFixed(1), cost: (x.cost / x.games).toFixed(1) }));
-  return { earned, check: y.check, label, mode, people: byPlayer(list, authors), games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
+  return { asked: choices(list), earned, check: y.check, label, mode, people: byPlayer(list, authors), games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
 }
 
 function groups(games, authors) {
@@ -157,6 +157,9 @@ function draw(k) {
     + '<details><summary>看數字（含選與沒選之後的通關比例）</summary><table><tr><th>詭物</th><th>出現</th><th>選了</th><th>選了之後通關</th><th>沒選通關</th></tr>'
     + g.items.map(x => '<tr><td>' + x.name + '</td><td>' + x.offered + '</td><td>' + x.picked + '</td><td>' + pct(x.win[0], x.win[1]) + '（' + x.win[1] + '）</td><td>' + pct(x.lose[0], x.lose[1]) + '（' + x.lose[1] + '）</td></tr>').join('')
     + '</table><p class="muted">通關比例沒有控制月份與玩家程度，不能直接當作強弱。</p></details></section>'
+    + '<section><h2>異事抉擇</h2><p class="muted">每個異事兩邊各被選了幾成；括號是次數。通關比例只算完局，次數少的列不足為據</p><table><tr><th>異事</th><th>遇到</th><th>甲</th><th>選甲後通關</th><th>乙</th><th>選乙後通關</th></tr>'
+    + g.asked.map(e => '<tr><td>' + e.title + '</td><td>' + e.seen + '</td>' + [e.a, e.b].map(x => '<td>' + x.label + '　' + pct(x.n, e.seen) + '（' + x.n + '）</td><td>' + pct(x.win, x.done) + '（' + x.done + '）</td>').join('') + '</tr>').join('')
+    + '</table></section>'
     + '<section><h2>詭物收益</h2><p class="muted">所有出現過的詭物（含合成物）。修為是它自己產出的；「在體內人性」是它發作帶來的增減；「取得代價」是吞下或糾纏扣的人性。後兩欄是有出現它的那些局的平均</p><table><tr><th>詭物</th><th>出現局數</th><th>修為合計</th><th>每件每月修為</th><th>在體內人性</th><th>取得代價</th></tr>'
     + g.earned.map(x => '<tr><td>' + x.name + '</td><td>' + x.games + '</td><td>' + x.power + '</td><td>' + x.per + '</td><td>' + x.human + '</td><td>' + (+x.cost ? '−' + x.cost : '0') + '</td></tr>').join('')
     + '</table><p class="muted">從紀錄重算，' + g.check[1] + ' 步裡有 ' + g.check[0] + ' 步的修為合計和實際一致。出現局數少的列不足為據。</p></section>'

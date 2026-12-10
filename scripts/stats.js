@@ -140,6 +140,24 @@ function yields(list) {
   return { item, check };
 }
 
+// 異事抉擇：每個事件兩邊各被選幾次、選了之後的通關。回傳 [{id, title, seen, a:{label, n, win, done}, b:{…}}]，出現多的在前
+function choices(list) {
+  const found = {};
+  for (const g of list) {
+    const E = require(`../games/eerie-cultivation/v${g.version}/engine.js`);
+    g.steps.forEach(({ a }, i) => {
+      if (a.type !== 'event' || !i) return;
+      const id = g.steps[i - 1].s.event, ev = E.EVENTS && E.EVENTS[id];
+      if (!ev) return;
+      const x = found[id] || (found[id] = { id, title: ev.title, seen: 0, a: { label: ev.a[0], n: 0, win: 0, done: 0 }, b: { label: ev.b[0], n: 0, win: 0, done: 0 } });
+      const side = x[a.pick];
+      x.seen++; side.n++;
+      if (decided(g)) { side.done++; if (g.win) side.win++; }
+    });
+  }
+  return Object.values(found).sort((p, q) => q.seen - p.seen);
+}
+
 function report({ games, skipped, total }) {
   const out = [`# 遊玩數據`, '', `共 ${total} 列，納入 ${games.length} 局。排除：${Object.entries(skipped).map(([k, n]) => `${k} ${n}`).join('、')}。`];
   const keys = [...new Set(games.map(g => `${g.version} ${g.mode}`))].sort();
@@ -167,6 +185,9 @@ function report({ games, skipped, total }) {
     out.push(`### 新手（第 1–${NEWBIE} 局，${young.length} 局、${byPlayer(young).length} 人）與老手（${old.length} 局、${byPlayer(old).length} 人）`, '');
     out.push(winLine('新手通關率', young.filter(g => g.over)), winLine('老手通關率', old.filter(g => g.over)), '', '| 詭物 | 新手被選（提供次數） | 老手被選（提供次數） |', '|---|---|---|');
     Object.keys(item).sort((x, y) => item[y].picked / item[y].offered - item[x].picked / item[x].offered).forEach(id => out.push(`| ${E.ORGANS[id].name} | ${share(a[id])} | ${share(b[id])} |`));
+    const asked = choices(list), side = (x, n) => `${x.label} ${pct(x.n / n)}（${x.n}）`, after = x => (x.done ? `${pct(x.win / x.done)}（${x.done}）` : '—');
+    out.push('', '### 異事抉擇', '', '| 異事 | 遇到次數 | 甲 | 選甲後通關 | 乙 | 選乙後通關 |', '|---|---|---|---|---|---|');
+    asked.forEach(e => out.push(`| ${e.title} | ${e.seen} | ${side(e.a, e.seen)} | ${after(e.a)} | ${side(e.b, e.seen)} | ${after(e.b)} |`));
     const y = yields(list), per = (v, n) => (n ? (v / n).toFixed(1) : '—');
     out.push('', '### 詭物收益（所有出現過的詭物，含合成物）', '', '| 詭物 | 出現局數 | 修為合計 | 每件每月修為 | 每局人性（在體內） | 每局取得代價 |', '|---|---|---|---|---|---|');
     Object.entries(y.item).filter(([, x]) => x.games).sort((p, q) => q[1].power - p[1].power).forEach(([id, x]) => out.push(`| ${E.ORGANS[id].name} | ${x.games} | ${Math.round(x.power)} | ${per(x.power, x.months)} | ${per(x.human, x.games)} | ${x.cost ? '−' + per(x.cost, x.games) : '0'} |`));
@@ -188,7 +209,7 @@ async function source(file) {
   return res.text();
 }
 
-module.exports = { decided, load, report, picks, yields, isNewbie, wilson, source, parseCsv, who };
+module.exports = { decided, load, report, picks, choices, yields, isNewbie, wilson, source, parseCsv, who };
 if (require.main === module) (async () => {
   const text = await source(process.argv[2]);
   if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');
