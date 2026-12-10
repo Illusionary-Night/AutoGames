@@ -603,6 +603,9 @@ function enterGate() {
 }
 // 鬼線的入口：記下最近一次走詭道的丹田
 const GHOST_GATE = 'eerie-cultivation-ghost';
+// 鬼線玩法還要重想，v38 先不開放；網址加 ?ghost=1 才看得到
+const GHOST_ON = /[?&]ghost=1/.test(location.search);
+const hostable = s => GHOST_ON && E.canHost(s);
 const keepGhost = () => { if (E.canHost(g) && !g.menu) { const { last, ...rest } = g; store.set(GHOST_GATE, rest); } };
 const ghostPreset = () => store.get(GHOST_GATE) || (window.GATE_PRESET && { ...window.GATE_PRESET, over: { win: false, why: 'ghost' } });
 function enterGhost() {
@@ -1015,7 +1018,7 @@ function ending() {
   const t = L.ENDINGS[g.over.why];
   if (A && soundMode) A.ending(g.over);
   page({ kicker: '結局', glyph: t[0], title: t[1], text: lines(t[2]), effect: `${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}${deedsOf(g).length ? ` · 事蹟：${deedsOf(g).map(id => L.DEEDS.find(d => d[0] === id)[1]).join('、')}` : ''}` });
-  choices([...(E.canHost(g) ? [['讓他住下', '詭道之後的修行', hostIn]] : []), ...(E.canAscend(g) ? [['走進天門', '沒有盡頭的修行', ascend]] : []), ['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+  choices([...(hostable(g) ? [['讓他住下', '詭道之後的修行', hostIn]] : []), ...(E.canAscend(g) ? [['走進天門', '沒有盡頭的修行', ascend]] : []), ['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
 }
 
 // 背景：像丹田的血脈與圓球
@@ -1034,15 +1037,15 @@ const zhuyin = (c, zy) => `<div class="ch"><span>${c}</span><span class="zy">${A
 
 function title() {
   clearTimers(); busy = false;
-  const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && (!saved.over || E.canAscend(saved) || E.canHost(saved));
+  const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && (!saved.over || E.canAscend(saved) || hostable(saved)) && (!saved.ghost || GHOST_ON);
   const tutorial = ['拜入觀中', '有人帶路（引導）', () => start(newSeed(), true, false)];
   const list = [
-    ok ? ['續上次的修行', saved.over ? (E.canHost(saved) ? '他在等你開口' : '天門就在眼前') : saved.ghost ? `詭道第 ${saved.month - E.MONTHS} 月` : saved.sky ? `天上第 ${saved.sky.k} 劫` : `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }] : tutorial,
+    ok ? ['續上次的修行', saved.over ? (hostable(saved) ? '他在等你開口' : '天門就在眼前') : saved.ghost ? `詭道第 ${saved.month - E.MONTHS} 月` : saved.sky ? `天上第 ${saved.sky.k} 劫` : `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }] : tutorial,
     ['淺修', '門檻較低', () => start(newSeed(), false, false)],
     ['深修', '門檻高，後期太擠', () => start(newSeed(), false, true)],
     ...(ok ? [tutorial] : []),
     ...(store.get(GATE) || window.GATE_PRESET ? [['天門之上', store.get(GATE) ? '用上次通關的丹田' : '測試丹田', enterGate]] : []),
-    ...(ghostPreset() ? [['詭道之後', store.get(GHOST_GATE) ? '用上次詭道的丹田' : '測試丹田', enterGhost]] : []),
+    ...(GHOST_ON && ghostPreset() ? [['詭道之後', store.get(GHOST_GATE) ? '用上次詭道的丹田' : '測試丹田', enterGhost]] : []),
     ['異聞錄', progress(), () => showCodex('tales', title)],
     ['設置', '聲音、版本、紀錄', () => showSettings(title)],
   ];
@@ -1227,7 +1230,7 @@ const HELP = {
     <li><b>天劫</b>判定。</li>
   </ol>`],
 };
-HELP.sky = HELP._sky; delete HELP._sky; HELP.ghost = HELP._ghost; delete HELP._ghost;
+HELP.sky = HELP._sky; delete HELP._sky; if (GHOST_ON) HELP.ghost = HELP._ghost; delete HELP._ghost;
 function showHelp(tab = 'start') {
   overlay(`<h3>觀規</h3><div class="tabs">${Object.entries(HELP).map(([k, [name]]) => `<button data-help="${k}" class="${k === tab ? 'on' : ''}">${name}</button>`).join('')}</div><div class="pages">${HELP[tab][1]()}</div>`, 'book');
   $('card').querySelectorAll('[data-help]').forEach(x => { x.onclick = () => showHelp(x.dataset.help); });
