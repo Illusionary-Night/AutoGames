@@ -61,10 +61,14 @@ function load(text, now = Date.now()) {
     let { s, steps } = run;
     if (steps.length !== +d.steps || steps.some(x => x.illegal || x.s.power !== x.rec.power || x.s.human !== x.rec.human) || over !== !!s.over) { skipped.重播不符++; continue; }
     // 走進天門之後是另一種模式：一般統計只看到第 18 月為止，無盡只記撐過幾劫
-    const gate = steps.findIndex(x => x.a && x.a.type === 'ascend');
-    let sky = null, ended = over;
-    if (gate >= 0) { sky = { depth: s.sky.k - 1, over, why: over ? s.over.why : '進行中' }; steps = steps.slice(0, gate); s = steps[gate - 1].s; ended = true; }
-    games.push({ sky, version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over: ended, win: ended && !!s.over.win, why: ended ? s.over.why : '放棄', month: s.month, s, steps });
+    const gate = steps.findIndex(x => x.a && (x.a.type === 'ascend' || x.a.type === 'host'));
+    let sky = null, ghost = null, ended = over;
+    if (gate >= 0) {
+      if (s.sky) sky = { depth: s.sky.k - 1, over, why: over ? s.over.why : '進行中' };
+      else ghost = { over, why: over ? s.over.why : '進行中', host: s.ghost.host.length };
+      steps = steps.slice(0, gate); s = steps[gate - 1].s; ended = true;
+    }
+    games.push({ sky, ghost, version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over: ended, win: ended && !!s.over.win, why: ended ? s.over.why : '放棄', month: s.month, s, steps });
   }
   return { games, skipped, total: rows.length };
 }
@@ -176,6 +180,8 @@ function report({ games, skipped, total }) {
     out.push(`- 放棄時的月份：${tally(list.filter(g => !g.over).map(g => `第${g.month}月`))}`);
     const sky = list.filter(g => g.sky);
     if (sky.length) out.push(`- 走進天門：${sky.length} 局，撐過劫數 ${tally(sky.map(g => `${g.sky.depth}劫`))}；結束原因 ${tally(sky.map(g => g.sky.why))}`);
+    const ghost = games.filter(g => g.ghost);
+    if (ghost.length) out.push(`- 詭道之後：${ghost.length} 局，結果 ${tally(ghost.map(g => g.ghost.why))}`);
 
     const E = require(`../games/eerie-cultivation/v${version}/engine.js`);
     const { item, fused } = picks(list);

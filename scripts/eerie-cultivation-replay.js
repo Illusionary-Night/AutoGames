@@ -12,6 +12,10 @@ function parse(line) {
 function action(s, what) {
   let m;
   if (what === '走進天門') return { type: 'ascend' };   // v38 起
+  if (what === '讓他住下') return { type: 'host' };      // v38 起：鬼線
+  if (what === '餵他') return { type: 'feed' };
+  if (what === '引劫') return { type: 'aim' };
+  if ((m = what.match(/^封脈 (\S+)$/))) return { type: 'pin', cell: cellOf(m[1]) };
   if (what === '靜坐') return { type: 'rest' };
   if ((m = what.match(/^靜坐 眠 (\S+)$/))) return { type: 'rest', sleep: cellOf(m[1]) };
   if ((m = what.match(/^剜 (\S+)$/))) return { type: 'cut', cell: cellOf(m[1]) };
@@ -26,7 +30,7 @@ function replay(text, skip = () => false) {
   const steps = [];
   for (const line of lines.slice(1)) {
     const rec = parse(line);
-    if (!rec || (s.over && rec.what !== '走進天門')) continue;
+    if (!rec || (s.over && rec.what !== '走進天門' && rec.what !== '讓他住下')) continue;
     const a = action(s, rec.what);
     if (skip(rec, a)) continue;
     if (!E.legal(s, a)) { steps.push({ rec, illegal: true }); break; }
