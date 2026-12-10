@@ -58,9 +58,13 @@ function load(text, now = Date.now()) {
     if (!over && now - Date.parse(d.updated) < 864e5) { skipped.還在玩++; continue; }
     let run;
     try { run = replay(d.record.replace(/^'/, '')); } catch (e) { skipped.重播不符++; continue; }
-    const { s, steps } = run;
+    let { s, steps } = run;
     if (steps.length !== +d.steps || steps.some(x => x.illegal || x.s.power !== x.rec.power || x.s.human !== x.rec.human) || over !== !!s.over) { skipped.重播不符++; continue; }
-    games.push({ version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over, win: over && !!s.over.win, why: over ? s.over.why : '放棄', month: s.month, s, steps });
+    // 走進天門之後是另一種模式：一般統計只看到第 18 月為止，無盡只記撐過幾劫
+    const gate = steps.findIndex(x => x.a && x.a.type === 'ascend');
+    let sky = null, ended = over;
+    if (gate >= 0) { sky = { depth: s.sky.k - 1, over, why: over ? s.over.why : '進行中' }; steps = steps.slice(0, gate); s = steps[gate - 1].s; ended = true; }
+    games.push({ sky, version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over: ended, win: ended && !!s.over.win, why: ended ? s.over.why : '放棄', month: s.month, s, steps });
   }
   return { games, skipped, total: rows.length };
 }
@@ -170,6 +174,8 @@ function report({ games, skipped, total }) {
     out.push(`- 結束月份（敗局）：${tally(done.filter(g => decided(g) && !g.win).map(g => `第${g.month}月`))}`);
     if (done.some(g => !decided(g))) out.push(`- 詭道（不計勝負）：${done.filter(g => !decided(g)).length} 局`);
     out.push(`- 放棄時的月份：${tally(list.filter(g => !g.over).map(g => `第${g.month}月`))}`);
+    const sky = list.filter(g => g.sky);
+    if (sky.length) out.push(`- 走進天門：${sky.length} 局，撐過劫數 ${tally(sky.map(g => `${g.sky.depth}劫`))}；結束原因 ${tally(sky.map(g => g.sky.why))}`);
 
     const E = require(`../games/eerie-cultivation/v${version}/engine.js`);
     const { item, fused } = picks(list);
