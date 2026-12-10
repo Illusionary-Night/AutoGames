@@ -72,11 +72,11 @@
   #body { position:relative; flex:none; width:min(86cqw, 100cqh); aspect-ratio:1; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
   #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   #grid { position:absolute; inset:0; }
-  #veins { filter:drop-shadow(0 0 3px #c0392bcc); }
-  .vein { vector-effect:non-scaling-stroke; fill:none; stroke:#552421; stroke-width:3; stroke-linecap:round; transition:stroke .4s; }
-  .vein.live { stroke:#a3291f; stroke-width:5; stroke-dasharray:14 7; animation:flow 2.4s linear infinite; }
-  .vein.bond { stroke:var(--bile); stroke-width:11; stroke-dasharray:6 5; animation:flow .7s linear infinite; }
-  .vein.prey { stroke:var(--hot); stroke-width:9; stroke-dasharray:3 9; animation:flow .9s linear infinite; }
+  .vein .body { fill:#4a201d; } .vein.live .body { fill:#8d251d; } .vein.bond .body { fill:var(--bile); } .vein.prey .body { fill:var(--hot); } .vein.torn .body { fill:#8d251d; }
+  .vein .core { fill:#4a0f0baa; }
+  .glow, .spark { fill:none; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  .glow { stroke:#ffd87066; stroke-width:7; } .spark { stroke:#ffe9b08c; stroke-width:1.5; } .spark.flash { stroke:#fff6d8; stroke-width:2; }
+  #body > svg#arcs { z-index:3; pointer-events:none; }
   @keyframes flow { to { stroke-dashoffset:-42; } }
   #hand { opacity:0; transition:top .8s, left .8s, opacity .8s; position:absolute; left:-13%; width:13%; text-align:center; pointer-events:none; z-index:2; font:900 9cqw/1.4 var(--serif); color:#d8cdb4; text-shadow:0 0 16px var(--hot), 3px 3px 0 #000; }
   #hand.show { opacity:.9; animation:creep 2.6s ease-in-out infinite; }
@@ -114,11 +114,10 @@
   .cell.reachnb { border:1px dashed #b0453a; box-shadow:inset 0 0 14px #5d1511; }
   .cell.ghost { border:2px dashed var(--candle); } .cell.ghost .g { opacity:.5; }
   .cell.closed { opacity:.16; pointer-events:none; border-style:dotted; background:transparent; }
-  .vein.far { stroke:#241211; opacity:.18; }        /* 未開闢：維持最淡，放在沒有光暈的那一層 */
-  .cell.doom { border:2px dashed #9db4ff; box-shadow:0 0 16px #5f7dff99, inset 0 0 16px #25357a; }
-  .vein.doom { stroke:#9db4ff !important; stroke-width:6; stroke-dasharray:4 8; animation:flow .6s linear infinite; }
+  .vein.far { opacity:.18; }        /* 未開闢：維持最淡，放在沒有光暈的那一層 */
+  .cell.doom { border:1px solid #ffe9b066; box-shadow:0 0 14px #ffd87055, inset 0 0 14px #6a4a12; } .cell.doom .bolt { color:#ffe9b0; text-shadow:0 0 8px #e8a030; }
   .cell.closed.shatter { animation:shatter .9s ease-out; }
-  @keyframes shatter { 0% { opacity:1; background:#fff; transform:scale(1.2); } 40% { opacity:.9; background:#5f7dff; } 100% { opacity:.16; transform:scale(1); } }
+  @keyframes shatter { 0% { opacity:1; background:#fff; transform:scale(1.2); } 40% { opacity:.9; background:#e8b860; } 100% { opacity:.16; transform:scale(1); } }
   .cell.scar { background:repeating-linear-gradient(45deg,#2b1514,#2b1514 3px,#100808 3px,#100808 9px); }
   .cell.hit { animation:hit .75s; }
   button.cell.guide { animation:guide 1.1s ease-in-out infinite; }
@@ -338,6 +337,7 @@
         <svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="bolt"><stop offset="55%" stop-color="#b9c9ff" stop-opacity=".85"/><stop offset="74%" stop-color="#6f8cff" stop-opacity=".45"/><stop offset="100%" stop-color="#3a4fc0" stop-opacity="0"/></radialGradient></defs><g id="strike"></g><g id="veinsfar"></g><g id="veins"></g></svg>
         <div id="reapzone"></div>
         <div id="grid"></div>
+        <svg id="arcs" viewBox="0 0 100 100" aria-hidden="true"></svg>
         <div id="hand">手</div>
         <div id="reapfx"></div>
         <div id="reaphand">手</div>
@@ -758,7 +758,7 @@ function play(old, fresh, told, was) {
     for (const c of [e.cell, e.from]) {
       if (c === undefined) continue;
       const b = $('grid').children[c];
-      b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit');
+      b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); wobble(c, 0, e.shatter ? 1.6 : .7);
       if (e.shatter) { b.classList.remove('shatter'); void b.offsetWidth; b.classList.add('shatter'); setTimeout(() => b.classList.remove('shatter'), 900); }
       if (c === e.cell && before[c] && E.isOrgan(before[c]) && !after[c]) { const sp = document.createElement('span'); sp.className = 'dying'; sp.textContent = E.ORGANS[before[c].id].glyph; b.appendChild(sp); setTimeout(() => sp.remove(), 800); }
     }
@@ -790,7 +790,7 @@ function play(old, fresh, told, was) {
   segs.filter(x => x.evs.length).forEach(seg => {
     const label = phaseName(seg), head = seg.name !== 'act' && (label !== shown || label === '移動' || label === '誕生');
     shown = label;
-    order.push([t, () => { view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
+    order.push([t, () => { if (seg.name === 'tally') gulp(1500 * Math.max(.6, K)); view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
     seg.evs.forEach(e => { order.push([t, () => show(e, seg.before, seg.cells)]); t += dur(e); });
     t += Math.round(250 * K);
   });
@@ -1025,7 +1025,7 @@ const HELP = {
   _sky: ['天門之上', () => rows([
     ['怎麼進去', '以仍為人、半人半詭、仙形詭心或替身應劫走到第 18 月，結局頁多一個「走進天門」。沒有終點。'],
     ['劫', '每 6 個月一次，門檻越來越高；上一劫超出門檻的三成會疊到下一劫。四種輪流：雷劫、心劫、萬身劫（件數逐漸增加）、因緣劫（要 1 件合成物）。'],
-    ['碎丹田', '劫前兩個月標出藍框的球與藍色虛線的血脈；過劫時碎掉、斷掉。哄睡的詭物躲得過。'],
+    ['碎丹田', '劫前兩個月，要遭劫的球與血脈會纏上電光；過劫時碎掉、斷掉。哄睡的詭物躲得過。'],
     ['重修', '碎掉的球隨修為長回（每月至少一顆），位置和血脈都和原本不同。斷掉的血脈每月接回幾條。'],
     ['異事', '劫前一個月出現，二選一，多半會改變這一劫的落點。'],
     ['收成', '每 6 個月一次，收手時扯斷血脈。'],
@@ -1153,19 +1153,123 @@ function describe(a) {
   return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${hidden ? '？' : signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${hidden ? '？' : signed(l.dh) + '（→ ' + t.human + '）'}</span></div>${gorgeInfo}<div>${warn.join('　')}</div>${effects}`;
 }
 
-const CS = 15.6;
-let veins = [];
-// 這一局的地形：每顆圓球的位置與血管
-function buildVeins() {
-  $('veins').innerHTML = ''; $('veinsfar').innerHTML = ''; veins = [];
+const CS = 15.6, SVG = 'http://www.w3.org/2000/svg';
+// 血脈是有彈性的肉筋：兩端粗、中段細；平常跟著心跳脹縮，結算時把東西嚥過去；將被劫打斷的纏著電光
+let veins = [], torn = [], veinKey = '', arcs = [], gulpFrom = 0, gulpTo = 0;
+const wob = Array.from({ length: 16 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));   // 球被扯動的偏移（盤面寬 = 100）
+function wobble(i, dx, dy) { if (!still) { wob[i].vx += dx; wob[i].vy += dy; } }
+function ripple(i) {   // 這顆球裡的東西變了：自己彈一下，震動沿血脈傳出去
+  wobble(i, 0, .9);
   const pos = g.graph.pos;
-  for (let i = 0; i < 16; i++) for (const j of g.graph.adj[i]) if (j > i) {
-    const [x1, y1] = pos[i], [x2, y2] = pos[j], k = ((i * 7 + j) % 5 - 2) * 1.6, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
-    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    p.setAttribute('d', `M${x1} ${y1} Q${(x1 + x2) / 2 + nx / len * k} ${(y1 + y2) / 2 + ny / len * k} ${x2} ${y2}`);
-    $('veins').appendChild(p); veins.push([i, j, p]);
-  }
+  g.graph.adj[i].forEach((j, n) => setTimeout(() => { const d = Math.hypot(pos[j][0] - pos[i][0], pos[j][1] - pos[i][1]) || 1; wobble(j, (pos[j][0] - pos[i][0]) / d * .6, (pos[j][1] - pos[i][1]) / d * .6); }, 110 + n * 50));
 }
+const gulp = ms => { gulpFrom = performance.now(); gulpTo = gulpFrom + ms; };
+const svgEl = (tag, cls, parent) => { const e = document.createElementNS(SVG, tag); e.setAttribute('class', cls); if (parent) parent.appendChild(e); return e; };
+function makeVein(i, j, pos) {
+  const [x1, y1] = pos[i], [x2, y2] = pos[j], k = ((i * 7 + j) % 5 - 2) * 1.6, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
+  const el = svgEl('g', 'vein');
+  return { i, j, id: i + '-' + j, el, a: [x1, y1], b: [x2, y2], c: [(x1 + x2) / 2 + nx / len * k, (y1 + y2) / 2 + ny / len * k], rest: Math.hypot(x2 - x1, y2 - y1), t: 1,
+    body: svgEl('path', 'body', el), core: svgEl('circle', 'core', el), glow: svgEl('path', 'glow', el), spark: svgEl('path', 'spark', el) };
+}
+// 這一局的地形：每顆圓球的位置與血脈。地形變了（劫落、重修、收成）時，斷的縮回去、新的伸出來
+function buildVeins() {
+  const pos = g.graph.pos, key = g.seed + '|' + g.deep, same = key === veinKey && !still, old = new Map(same ? veins.map(v => [v.id, v]) : []);
+  $('veins').innerHTML = ''; $('veinsfar').innerHTML = ''; veins = []; torn = []; veinKey = key;
+  for (let i = 0; i < 16; i++) for (const j of g.graph.adj[i]) if (j > i) {
+    const v = makeVein(i, j, pos), was = old.get(v.id);
+    if (same && (!was || String(was.a) !== String(v.a) || String(was.b) !== String(v.b))) v.t = 0;
+    else old.delete(v.id);
+    $('veins').appendChild(v.el); veins.push(v);
+  }
+  old.forEach(v => { v.t = 1; v.el.setAttribute('class', 'vein torn'); v.glow.setAttribute('d', ''); v.spark.setAttribute('d', ''); v.core.setAttribute('r', 0); $('veins').appendChild(v.el); torn.push(v); });
+}
+const bez = (a, m, b, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * m + t * t * b;
+const thump = t => { const p = ((t % 1) + 1) % 1; return Math.exp(-((p - .1) ** 2) / .002) + .6 * Math.exp(-((p - .27) ** 2) / .002); };
+const jitter = n => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+const points = l => l.map(([x, y]) => x.toFixed(2) + ' ' + y.toFixed(2)).join('L');
+// 沿曲線取樣出一條筋。to < 1 時是一截伸出（或縮回）中的斷頭
+function sinew(p, c, q, end, waist, to, swell) {
+  const left = [], right = [], N = 16;
+  for (let k = 0; k <= N; k++) {
+    const u = k / N, t = u * to, x = bez(p[0], c[0], q[0], t), y = bez(p[1], c[1], q[1], t);
+    const tx = (1 - t) * (c[0] - p[0]) + t * (q[0] - c[0]), ty = (1 - t) * (c[1] - p[1]) + t * (q[1] - c[1]), l = Math.hypot(tx, ty) || 1;
+    const w = to < 1 ? end * (1 - u) ** 2 + .35 : waist + (end - waist) * (2 * t - 1) ** 2 + swell(t);
+    left.push([x - ty / l * w, y + tx / l * w]); right.push([x + ty / l * w, y - tx / l * w]);
+  }
+  return 'M' + points(left.concat(right.reverse())) + 'Z';
+}
+const BEAT = [[141, 37, 29], [224, 80, 60]];
+function drawVein(v, n, now) {
+  const A_ = wob[v.i], B_ = wob[v.j], p = [v.a[0] + A_.x, v.a[1] + A_.y], q = [v.b[0] + B_.x, v.b[1] + B_.y], c = [v.c[0] + (A_.x + B_.x) / 2, v.c[1] + (A_.y + B_.y) / 2];
+  const cls = v.el.classList, special = cls.contains('bond') || cls.contains('prey'), live = cls.contains('live'), thick = special ? 1.35 : 1;
+  const end = (live || special ? 2.2 : 1.5) * thick, stretch = Math.min(1.5, (v.rest / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)) ** 3), waist = (live || special ? 1 : .65) * thick * stretch;
+  if (v.t < 1) {   // 重修：兩端各伸出一截，在中間接上
+    v.body.setAttribute('d', sinew(p, c, q, end, waist, v.t / 2 + .001, () => 0) + sinew(q, c, p, end, waist, v.t / 2 + .001, () => 0)); v.core.setAttribute('r', 0); return;
+  }
+  let swell = () => 0, at = -1, color = '';
+  const gulping = !still && now < gulpTo;
+  if (special && !still) { at = ((now / 900 + n * .173) % 1) * 1.3 - .15; swell = t => .8 * Math.exp(-((t - at) ** 2) / .006); }
+  else if (live && gulping) { at = (((now - gulpFrom) / 520 + n * .173) % 1) * 1.3 - .15; swell = t => 1.8 * Math.exp(-((t - at) ** 2) / .006); }
+  else if (live && !still) {
+    const pulse = t => thump(now / 1700 - t * .22 - n * .02); swell = t => pulse(t) * .6;
+    const m = Math.min(1, pulse(.5) * .6); color = 'rgb(' + BEAT[0].map((x, i) => Math.round(x + (BEAT[1][i] - x) * m)).join() + ')';
+  }
+  v.body.style.fill = color;
+  v.body.setAttribute('d', sinew(p, c, q, end, waist, 1, swell));
+  if (live && gulping && at > .1 && at < .9) { v.core.setAttribute('cx', bez(p[0], c[0], q[0], at)); v.core.setAttribute('cy', bez(p[1], c[1], q[1], at)); v.core.setAttribute('r', .8); }
+  else v.core.setAttribute('r', 0);
+  // 電光：這一劫會打斷的血脈。平常貼著一道淡金色的線，不時竄過一道亮的
+  if (cls.contains('doom')) {
+    const tick = Math.floor(now / 70), flash = !still && (Math.floor(now / 16) + n * 23) % 60 < 28;
+    const line = [0, .17, .34, .5, .66, .83, 1].map((t, i) => { const off = flash && i % 6 ? (jitter(tick + n * 7 + i) - .5) * 4 : 0; const d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [bez(p[0], c[0], q[0], t) - (q[1] - p[1]) / d * off, bez(p[1], c[1], q[1], t) + (q[0] - p[0]) / d * off]; });
+    v.spark.setAttribute('d', 'M' + points(line)); v.glow.setAttribute('d', flash ? 'M' + points(line) : '');
+    v.spark.classList.toggle('flash', flash);
+  } else if (v.spark.getAttribute('d')) { v.spark.setAttribute('d', ''); v.glow.setAttribute('d', ''); }
+}
+// 這一劫會打碎的球：邊上一圈淡金，不時竄過電弧
+function drawArcs(now) {
+  const cells = $('grid').children, layer = $('arcs');
+  if (!arcs.length) for (let i = 0; i < 16; i++) { const el = svgEl('g', 'arc', layer); arcs.push({ ring: svgEl('circle', 'spark', el), glow: svgEl('path', 'glow', el), spark: svgEl('path', 'spark flash', el) }); }
+  arcs.forEach((a, i) => {
+    const on = g && cells[i] && cells[i].classList.contains('doom');
+    if (!on) { a.ring.setAttribute('r', 0); a.glow.setAttribute('d', ''); a.spark.setAttribute('d', ''); return; }
+    const x = g.graph.pos[i][0] + wob[i].x, y = g.graph.pos[i][1] + wob[i].y, R_ = CS / 2 + .3;
+    a.ring.setAttribute('cx', x); a.ring.setAttribute('cy', y); a.ring.setAttribute('r', R_);
+    const tick = Math.floor(now / 70), flash = !still && (Math.floor(now / 16) + i * 31) % 60 < 30, q0 = jitter(tick + i) * 6.28;
+    const d = flash ? 'M' + points(Array.from({ length: 8 }, (_, k) => { const t = q0 + k * .32, r = R_ + (jitter(tick + i * 5 + k) - .5) * 3.4; return [x + Math.cos(t) * r, y + Math.sin(t) * r]; })) : '';
+    a.glow.setAttribute('d', d); a.spark.setAttribute('d', d);
+  });
+}
+function drawBoard(now) {
+  if (!g || !veins.length) return;
+  const cells = $('grid').children;
+  wob.forEach((w, i) => { const b = cells[i]; if (!b) return; const s = w.x || w.y ? (w.x / CS * 100).toFixed(2) + '% ' + (w.y / CS * 100).toFixed(2) + '%' : ''; if (b.style.translate !== s) b.style.translate = s; });
+  veins.forEach((v, n) => drawVein(v, n, now));
+  torn = torn.filter(v => {   // 斷掉的血脈：兩截縮回、垂下
+    if (v.t <= 0) { v.el.remove(); return false; }
+    const L = v.t * .45, drop = (1 - v.t) * 6, c = [v.c[0], v.c[1] + drop];
+    v.body.setAttribute('d', [[v.i, v.a, v.b], [v.j, v.b, v.a]].filter(([i]) => cells[i] && !cells[i].classList.contains('closed')).map(([, p, q]) => sinew(p, c, q, 2.2, 1, L + .001, () => 0)).join(''));
+    v.el.style.opacity = Math.min(1, v.t * 2);
+    return true;
+  });
+  drawArcs(now);
+}
+// 晃動以固定步長推進（螢幕更新率不同，手感一樣），畫面約每秒三十格
+let physAt = 0, drawnAt = 0;
+function swing() {
+  veins.forEach(v => { const a = wob[v.i], b = wob[v.j], dx = v.b[0] + b.x - v.a[0] - a.x, dy = v.b[1] + b.y - v.a[1] - a.y, d = Math.hypot(dx, dy) || 1, f = (d - v.rest) * .02 / d; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f; });
+  wob.forEach(w => {
+    w.vx = (w.vx - w.x * .12) * .82; w.vy = (w.vy - w.y * .12) * .82; w.x += w.vx; w.y += w.vy;
+    if (Math.abs(w.x) + Math.abs(w.y) + Math.abs(w.vx) + Math.abs(w.vy) < .02) w.x = w.y = w.vx = w.vy = 0;
+  });
+  veins.forEach(v => { if (v.t < 1) { v.t = Math.min(1, v.t + .04); if (v.t === 1) { wobble(v.i, (v.b[0] - v.a[0]) / v.rest * .4, (v.b[1] - v.a[1]) / v.rest * .4); wobble(v.j, (v.a[0] - v.b[0]) / v.rest * .4, (v.a[1] - v.b[1]) / v.rest * .4); } } });
+  torn.forEach(v => { v.t -= .04; });
+}
+if (!still) requestAnimationFrame(function loop(now) {
+  requestAnimationFrame(loop);
+  for (physAt = Math.max(physAt, now - 100); physAt < now; physAt += 1000 / 60) swing();
+  if (now - drawnAt >= 30) { drawnAt = now; drawBoard(now); }
+});
 // 師父的手停在瞄準的那顆球左邊
 // 收成月：先播進場動畫（手伸進來、聚光燈），快結束時蓋印章，動畫結束後留下印章與範圍染紅
 let reapSeen = new Set(), reapTimers = [], reapKey = '';
@@ -1225,11 +1329,11 @@ function renderGrid() {
   const into = {};
   E.pairs(cells).forEach(([i, j, result]) => { into[i] = into[j] = result; const set = knownBad(result) ? doom : bond; set.add(i); set.add(j); bondLinks.add(link(i, j)); });
   const doomed = g.sky && !g.over ? g.sky.marks : null;
-  veins.forEach(([i, j, p]) => {
+  veins.forEach(({ i, j, el }) => {
     const far = cells[i] && cells[i].id === 'closed' || cells[j] && cells[j].id === 'closed', layer = $(far ? 'veinsfar' : 'veins');
-    if (p.parentNode !== layer) layer.appendChild(p);
+    if (el.parentNode !== layer) layer.appendChild(el);
     const sure = doomed && doomed.veins.some(([x, y]) => x === i && y === j);
-    p.setAttribute('class', 'vein' + (sure ? ' doom' : '') + (far ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : ''));
+    el.setAttribute('class', 'vein' + (sure ? ' doom' : '') + (far ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : ''));
   });
   reapFx(g);
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
@@ -1264,8 +1368,12 @@ function renderGrid() {
     if (b.classList.contains('hit')) cls += ' hit';
     if (b.classList.contains('twitch')) cls += ' twitch';
     if (b.className !== cls) b.className = cls;
+    const held = g.cells[i] ? g.cells[i].id : '';
+    if (b.dataset.id !== undefined && b.dataset.id !== held && held !== 'closed') ripple(i);
+    b.dataset.id = held;
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   });
+  drawBoard(performance.now());
   const o = typeof hover === 'number' && g.cells[hover];
   $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, hover))}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${about(o.id)}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
 }
@@ -1308,8 +1416,8 @@ function headline() {
   const kind = g.trials[g.month];
   if (g.sky) {
     const t = E.trialMonth(g), what = E.TRIALS[g.trials[t]].name;
-    if (kind) return `<b class="down">本月運轉後是${what}。</b>　${needs(g.month)}　藍框會碎。`;
-    return g.sky.marks ? `第 ${t} 月的${what}會打碎<b>藍框的球</b>、打斷藍色虛線的血脈。哄睡的那件躲得過。` : '';
+    if (kind) return `<b class="down">本月運轉後是${what}。</b>　${needs(g.month)}　纏著電光的球會碎。`;
+    return g.sky.marks ? `第 ${t} 月的${what}會打碎<b>纏著電光的球</b>、打斷纏著電光的血脈。哄睡的那件躲得過。` : '';
   }
   if (kind) {
     const checks = needs(g.month).split('<br>')[0], k = kind === 'gnaw' ? E.strongest(g.cells) : -1;
@@ -1360,7 +1468,7 @@ function render() {
   $('month').textContent = g.sky ? `${g.month}` : `${g.month} / ${MONTHS}`; flashable('month', g.month);
   $('months').innerHTML = Array.from({ length: g.sky ? E.SKY.cycle : MONTHS }, (_, k) => { const m = first + k, tr = g.trials[m], ev = g.sky ? m === T - 1 : g.events[m], rp = g.reap[m] !== undefined; return `<span title="第 ${m} 月${tr ? '：' + E.TRIALS[tr].name : ev ? '：異事' : rp ? '：師父收成' : ''}" class="${E.drainAt(g, m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
   const nm = E.nextTrial(g.month, g.trials) ?? g.month, need = g.need[nm];
-  $('trialtext').innerHTML = Object.keys(g.trials).map(Number).filter(m => !g.sky || m === T).map(m => trialLine(m, nm)).join('') + (g.sky ? `<div class="trial">天上第 ${g.sky.k} 劫・已撐過 ${g.sky.k - 1} 劫。過劫後藍框的球碎掉，之後隨修為長回。</div>` : ''); flashable('trialtext', $('trialtext').innerHTML);
+  $('trialtext').innerHTML = Object.keys(g.trials).map(Number).filter(m => !g.sky || m === T).map(m => trialLine(m, nm)).join('') + (g.sky ? `<div class="trial">天上第 ${g.sky.k} 劫・已撐過 ${g.sky.k - 1} 劫。過劫後纏著電光的球碎掉，之後隨修為長回。</div>` : ''); flashable('trialtext', $('trialtext').innerHTML);
   $('power').textContent = g.power; flashable('power', g.power);
   $('need').textContent = `／ ${need}（還有 ${Math.max(0, nm - g.month + (g.over ? 0 : 1))} 次運轉）`; flashable('need', need);
   $('pbar').firstChild.style.width = Math.min(100, 100 * g.power / need) + '%';
