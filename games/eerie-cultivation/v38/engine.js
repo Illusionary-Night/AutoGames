@@ -132,7 +132,7 @@
   // 球 i 連上最近、不交叉、不穿過別顆球的幾顆
   function link(graph, cells, i, want) {
     const { pos, adj } = graph, far = j => Math.hypot(pos[j][0] - pos[i][0], pos[j][1] - pos[i][1]);
-    const through = j => pos.some((p, k) => { if (k === i || k === j || !openCell(cells, k)) return false; const a = pos[i], b = pos[j], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < 8; });
+    const through = j => pos.some((p, k) => { if (k === i || k === j || !openCell(cells, k)) return false; const a = pos[i], b = pos[j], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < 10.5; });   // 筋有粗細，離別的球心至少 10.5
     let made = 0;
     for (const j of pos.map((p, j) => j).filter(j => j !== i && openCell(cells, j) && !adj[i].includes(j) && adj[j].length < 5).sort((a, b) => far(a) - far(b))) {
       if (made >= want) break;
@@ -153,16 +153,18 @@
     }
     return { balls, veins: shuffled(r, edgesOf(adj).filter(([a, b]) => !balls.includes(a) && !balls.includes(b))).slice(0, SKY.veins) };
   }
-  // 長回一顆球（位置和血脈都和原本不同）；全部長回時把血脈補回原本的數量
+  const nearVein = (graph, p) => Math.min(99, ...edgesOf(graph.adj).map(([x, y]) => { const a = graph.pos[x], b = graph.pos[y], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }));
+  // 長回一顆球（位置和血脈都和原本不同）；盡量避開別的球和已經接好的血脈；全部長回時把血脈補回原本的數量
   function regrowOne(s, r) {
     const { graph, cells } = s, gone = graph.pos.map((p, i) => i).filter(i => !openCell(cells, i));
     if (!gone.length) return -1;
     const i = gone[(r() * gone.length) | 0];
     let spot = graph.pos[i], room = -1;
-    for (let t = 0; t < 200 && room < 19; t++) {
+    for (let t = 0; t < 200 && room < 1; t++) {
       const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 42, p = [+(50 + d * Math.cos(a)).toFixed(1), +(50 + d * Math.sin(a)).toFixed(1)];
       const gap = Math.min(99, ...graph.pos.filter((q, j) => j !== i && openCell(cells, j)).map(q => Math.hypot(q[0] - p[0], q[1] - p[1])));
-      if (gap > room) { room = gap; spot = p; }
+      const fit = Math.min(gap / 18, nearVein(graph, p) / 10.5);
+      if (fit > room) { room = fit; spot = p; }
     }
     graph.pos[i] = spot; cells[i] = null;
     link(graph, cells, i, 2 + (r() < .5 ? 1 : 0));
