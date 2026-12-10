@@ -310,6 +310,84 @@
   @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
   @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-2; } main > .col:last-child { order:-1; } #say { height:96px; } #boardwrap { flex:none; height:min(96vw,460px); } }
+
+  /* 手機直向：一屏放完。上面狀態列與師父的話，中間丹田，底部三樣東西並排；紀事收成抽屜，說明與預覽浮在丹田上方 */
+  #logbtn, #logclose { display:none; }
+  .row[hidden] { display:none; }
+  @media (max-width:600px) {
+    .card.home .cover { grid-template-columns:auto auto; gap:18px; }
+    .card.home .name { font-size:min(24vw,14dvh); }
+    .card.home .poem { font-size:12.5px; line-height:1.9; padding-right:8px; }
+    .card.home .gate { grid-column:1 / -1; display:grid; grid-template-columns:1fr 1fr; gap:4px 8px; width:100%; }
+    .card.home .gate button { padding:6px 4px; margin:0; font-size:17px; }
+    .card.home .gate button:first-child { grid-column:1 / -1; }
+    .card.home .gate button small { font-size:11px; }
+  }
+  @media (max-width:900px) and (orientation:portrait) {
+    body { overflow:hidden; }
+    .app { display:flex; flex-direction:column; gap:0; padding:6px; height:100vh; height:100dvh; overflow:hidden; }
+    .app header { flex:none; flex-wrap:nowrap; gap:6px; padding:0 2px 4px; margin-bottom:6px; }
+    .app header h1 { font-size:22px; margin:0; white-space:nowrap; }
+    .app header h1 .zy { display:none; }
+    .app header h1 ~ :not(.right) { font-size:11px; padding:0 4px; white-space:nowrap; }
+    .app header .right { display:flex; flex-wrap:nowrap; gap:4px; margin-left:auto; }
+    .app header button { padding:4px 8px; font-size:12px; white-space:nowrap; }
+    #logbtn { display:inline-block; }
+    .app main, .app main > .col1 { display:contents; }
+    #mmonth { order:1; flex:none; display:grid; grid-template-columns:auto 1fr; column-gap:8px; align-items:center; padding:4px 8px 0; border-bottom:0; border-radius:4px 4px 0 0; }
+    #mmonth h2 { font-size:13px; margin:0; white-space:nowrap; }
+    #mmonth .months { margin:0; }
+    #trialtext { grid-column:1 / -1; font-size:12px; }
+    .app:not(.statopen) #trialtext .trial:not(.next) { display:none; }
+    #trialtext .trial { margin:2px 0 0; padding-top:0; padding-bottom:0; }
+    #trialtext .trial br { display:none; }
+    #trialtext .trial b { margin-right:8px; }
+    #mvitals { order:2; flex:none; display:grid; grid-template-columns:1.4fr 1fr; column-gap:10px; font-size:13px; padding:0 8px 4px; border-top:0; border-radius:0 0 4px 4px; margin-bottom:6px; }
+    #mvitals > :nth-child(1) { grid-area:1/1; } #mvitals > :nth-child(2) { grid-area:2/1; }
+    #mvitals > :nth-child(3) { grid-area:1/2; } #mvitals > :nth-child(4) { grid-area:2/2; }
+    #mvitals .bar { height:6px; margin:2px 0; }
+    #humanstate { font-size:10.5px; }
+    .app:not(.statopen) #need { display:none; }
+    .app #stage { order:3; flex:1 1 0; min-height:0; display:flex; flex-direction:column; position:relative; }
+    #coachbox { height:auto; max-height:66px; }
+    #coachbox.forked { max-height:none; }
+    #coach { font-size:13px; padding:4px 8px; line-height:1.5; }
+    .app #boardwrap { flex:1 1 0; height:auto; min-height:0; }
+    #body { width:min(94cqw, 100cqh); }
+    /* 結算訊息浮在丹田下緣；吞下前的預覽改到上方，才不會擋住要點的格子 */
+    .app #say { position:absolute; left:0; right:0; bottom:0; height:auto; max-height:80px; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end; pointer-events:none; font-size:12px; line-height:1.5; text-shadow:0 0 4px #000, 0 0 8px #000; z-index:4; }
+    .app #say.preview { position:fixed; top:var(--infotop, 130px); bottom:auto; left:6px; right:6px; min-height:36px; max-height:34dvh; justify-content:flex-start; background:#150d0df2; border:1px solid #5a1c18; border-radius:4px; padding:5px 10px; text-shadow:none; z-index:5; }
+    .app main > .col3 { order:4; flex:none; min-height:0; }
+    .col3 .feed { display:flex; flex-direction:row; flex-wrap:wrap; align-items:stretch; gap:4px; padding:6px; flex:none; overflow:visible; }
+    .feed > h2, .feed > #hint { display:none; }
+    .feed > #offers { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+    .feed .row { margin-top:0 !important; display:flex; gap:4px; }
+    .feed .row[hidden] { display:none; }
+    .feed .row button { flex:1; padding:7px 1px; font-size:12px; white-space:nowrap; }
+    .feed > .row:has(#gorge) { flex:1 1 0; }
+    .feed > .row:has(#rest) { flex:3.4 1 0; }
+    .feed > #ghostacts:not([hidden]) { width:100%; }
+    .offer { flex-direction:column; align-items:center; gap:0; height:106px; margin:0; padding:3px 4px; text-align:center; }
+    .offer span.g { font-size:20px; width:auto; line-height:1.25; }
+    .offer .info { width:100%; }
+    .offer .head { display:block; white-space:nowrap; font-size:12.5px; line-height:1.3; }
+    .offer .head > * { display:block; }
+    .offer .head > span { font-size:10.5px; }
+    .offer small { font-size:10.5px; line-height:13px; height:39px; margin:0; }
+    .offer .ties { display:none; }
+    .offer.on { box-shadow:0 0 0 2px var(--hot) inset; }
+    #detail { position:fixed; top:var(--infotop, 130px); left:6px; right:6px; max-height:40dvh; overflow:auto; background:#1a0f0e; border:1px solid #5a1c18; border-radius:4px; padding:7px 10px; font-size:13px; line-height:1.55; z-index:4; box-shadow:0 8px 24px #000c; }
+    #detail:empty, #detail.shut { display:none; }
+    #detail .ties { font-size:12.5px; margin-top:3px; }
+    .app.previewing #detail { display:none; }
+    #logpanel { position:fixed; left:0; right:0; bottom:0; height:72dvh; z-index:6; display:none; overflow:auto; border-top:1px solid #5a1c18; border-radius:8px 8px 0 0; background:#0f0909; box-shadow:0 -12px 40px #000d; }
+    #logpanel.open, #logpanel.asking { display:block; }
+    #logpanel.asking { height:auto; max-height:44dvh; }
+    #logclose { display:block; position:sticky; top:0; float:right; padding:3px 12px; font-size:12px; }
+    #logpanel.asking #logclose { display:none; }
+  }
+  @media (max-width:374px) and (orientation:portrait) { .app header button { padding:4px 5px; font-size:11px; } .app header h1 { font-size:19px; } .app header h1 ~ :not(.right) { display:none; } }
+  @media (max-height:700px) and (max-width:900px) and (orientation:portrait) { .offer { height:76px; } .offer small { display:none; } .offer span.g { font-size:22px; } }
 </style>
 </head>
 <body>
@@ -317,6 +395,7 @@
   <header>
     <h1 aria-label="飧仚"><span class="ch"><span>飧</span><span class="zy"><i>ㄙ</i><i>ㄨ</i><i>ㄣ</i></span></span><span class="ch"><span>仚</span><span class="zy"><i>ㄒ</i><i>ㄧ</i><i>ㄢ</i></span></span></h1><span class="badge" id="mode"></span>
     <div class="right">
+      <button id="logbtn">紀事</button>
       <button id="codexbtn">異聞錄</button>
       <button id="help">觀規</button>
       <button id="menu">回山門</button>
@@ -324,19 +403,19 @@
     </div>
   </header>
   <main>
-    <div class="col">
-      <div class="panel">
+    <div class="col col1">
+      <div class="panel" id="mmonth">
         <h2>第 <span id="month"></span> 月</h2>
         <div class="months" id="months"></div>
         <div class="small muted" id="trialtext"></div>
       </div>
-      <div class="panel">
+      <div class="panel" id="mvitals">
         <div>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
         <div class="bar" id="pbar"><i></i></div>
         <div>人性 <b id="human"></b><span class="muted small"> / 12</span> <span class="small" id="humanstate"></span></div>
         <div class="bar" id="hbar"><i></i></div>
       </div>
-      <div class="panel grow"><h2 id="loghead">體內紀事</h2><div id="log"></div></div>
+      <div class="panel grow" id="logpanel"><button id="logclose">收起</button><h2 id="loghead">體內紀事</h2><div id="log"></div></div>
     </div>
     <div class="col" id="stage">
       <div id="coachbox"><div id="coach"></div></div>
@@ -351,7 +430,7 @@
       </div></div>
       <div id="say"></div>
     </div>
-    <div class="col">
+    <div class="col col3">
       <div class="panel grow feed">
         <h2>送到嘴邊的東西</h2>
         <div id="offers"></div>
@@ -377,6 +456,7 @@
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v38', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const slim = () => matchMedia('(max-width:900px) and (orientation:portrait)').matches;
 let g = null, sel = null, mode = null, hover = null, busy = false, timers = [], mute = false;
 
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -754,7 +834,7 @@ function act(a) {
   if (guideStep() && guideStep().trap && baited(a)) { sel = hover = null; mode = null; render(); showScene({ ...SCRIPT.TRAP, button: '回過神' }, render); return; }
   const old = g.cells, eventId = g.event, was = g;
   g = E.step(g, a); store.set(SAVE, g); upload();
-  sel = hover = null; mode = null;
+  sel = hover = null; mode = null; preview(false);
   const fresh = g.tutorial ? [] : g.last.events.filter(e => e.fused && !codex.includes(e.fused) && !E.ORGANS[e.fused].ghost).map(e => e.fused);
   if (fresh.length) { codex.push(...fresh); store.set(CODEX, codex); }
   const told = story(a, eventId);
@@ -1132,7 +1212,7 @@ const HELP = {
     ['綠光', '兩件東西纏住了。'],
     ['紫光', '你認得出的孽緣。'],
     ['→ 名稱', '纏住後會長成什麼。沒發現過的配方顯示「？」。'],
-    ['預覽', '把滑鼠停在球或按鈕上，下方會寫出這一步之後會怎樣。'],
+    ['預覽', '把滑鼠停在球或按鈕上，下方會寫出這一步之後會怎樣。手機上點一下是預覽，再點一次才放下。'],
     ['種子', '同一種子、同一難度，每月送上門的東西固定。'],
   ])],
   order: ['結算順序', () => `<p class="small muted">一般不用記。想精算時再看。</p><ol class="rules">
@@ -1444,11 +1524,15 @@ function renderGrid() {
   $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, hover))}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${about(o.id)}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
 }
 
+// 手機上：預覽時移到丹田上方並暫時蓋掉卡片說明
+function preview(on) { $('say').classList.toggle('preview', on); document.querySelector('.app').classList.toggle('previewing', on); }
 function renderSay() {
   if (busy || !g) return;
   const a = pending();
+  preview(!!a);
   if (a) $('say').innerHTML = describe(a);
-  else if (sel !== null) $('say').innerHTML = '<div class="line muted">把它放到哪裡？停在空格上看看。</div>';
+  else if (mode === 'pin') $('say').innerHTML = '<div class="line muted">點一顆緊貼著師父的球，封住他通往那裡的血脈。</div>';
+  else if (sel !== null) $('say').innerHTML = `<div class="line muted">${slim() ? '點一個空格看看結果，再點一次放下。' : '把它放到哪裡？停在空格上看看。'}</div>`;
   else if (mode === 'cut') $('say').innerHTML = '<div class="line muted">剜哪一個？</div>';
   else if (mode === 'lull') $('say').innerHTML = '<div class="line muted">哄哪一件睡？睡著的這個月不產修為、不發作，劫火和師父也找不到它。</div>';
 }
@@ -1575,7 +1659,7 @@ function render() {
   });
   $('gorge').disabled = !idle || !may(x => x.type === 'gorge') || g.gorged !== null;
   $('gorge').className = mode === 'gorge' ? 'on' : '';
-  $('gorge').textContent = g.gorged !== null ? '本月已狂吞' : mode === 'gorge' ? '狂吞中：下一口額外 −2 人性' : '狂吞（本月多吞一口，額外 −2）';
+  $('gorge').textContent = slim() ? (g.gorged !== null ? '已狂吞' : mode === 'gorge' ? '狂吞中' : '狂吞 −2') : g.gorged !== null ? '本月已狂吞' : mode === 'gorge' ? '狂吞中：下一口額外 −2 人性' : '狂吞（本月多吞一口，額外 −2）';
   $('rest').disabled = !idle || !may(x => x.type === 'rest' && x.sleep === undefined);
   $('cut').disabled = !idle || !may(x => x.type === 'cut') || !g.cells.some(E.isOrgan);
   $('cut').className = mode === 'cut' ? 'on' : '';
@@ -1588,6 +1672,7 @@ function render() {
   spotlight(idle);
   const asking = peeking && g.event && !g.over;
   $('loghead').textContent = asking ? '眼前的抉擇' : '體內紀事';
+  $('logpanel').classList.toggle('asking', !!asking);
   $('log').innerHTML = asking ? eventDetail() : g.history.slice().reverse().map(h => `<div><b>${g.ghost && h.events.some(e => e.includes('開始數月份')) ? '詭道之後' : `第 ${h.month - (g.ghost && h.month > E.MONTHS ? E.MONTHS : 0)} 月`}</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
   renderGrid(); renderSay();
 }
@@ -1610,6 +1695,19 @@ function record(of = g) {
   return [head, ...rows].join('\n');
 }
 
+// 手機版面：紀事抽屜、點狀態列展開全部天劫、點一下收掉說明
+$('logbtn').onclick = () => $('logpanel').classList.toggle('open');
+$('logclose').onclick = () => $('logpanel').classList.remove('open');
+for (const id of ['mmonth', 'mvitals']) $(id).addEventListener('click', () => { if (slim()) document.querySelector('.app').classList.toggle('statopen'); });
+$('detail').addEventListener('click', () => { if (slim()) $('detail').classList.add('shut'); });
+$('stage').addEventListener('click', () => { if (slim() && !busy && hover !== null && g) { hover = null; delete $('grid').dataset.armed; renderGrid(); renderSay(); } });
+{
+  // 說明內容換了才重新打開；位置跟著師父的話那一欄
+  let shown = '';
+  const place = () => document.documentElement.style.setProperty('--infotop', Math.round($('coachbox').getBoundingClientRect().top) + 'px');
+  new MutationObserver(() => { if ($('detail').innerHTML !== shown) { shown = $('detail').innerHTML; $('detail').classList.remove('shut'); place(); } }).observe($('detail'), { childList: true, subtree: true, characterData: true });
+  new MutationObserver(place).observe($('say'), { attributes: true, attributeFilter: ['class'] });
+}
 $('feed').onclick = () => { audio(); tick(); hover = null; act({ type: 'feed' }); };
 $('aim').onclick = () => { audio(); tick(); hover = null; act({ type: 'aim' }); };
 $('pin').onclick = () => { audio(); tick(); mode = mode === 'pin' ? null : 'pin'; sel = null; render(); };
