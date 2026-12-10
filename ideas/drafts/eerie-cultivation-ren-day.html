@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飧仚・人　第一天（心口版）</title>
+<style>
+  * { box-sizing:border-box; user-select:none; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#16130f; color:#d8d2c4; font:18px/1.9 "DFKai-SB","BiauKai",serif; display:flex; justify-content:center; }
+  main { width:min(520px,100%); height:100dvh; display:flex; flex-direction:column; position:relative; }
+  #bar { display:flex; gap:6px; padding:6px 10px 0; font:13px/1.5 sans-serif; }
+  #bar button { font:inherit; color:#a8978a; background:#110c0c; border:1px solid #2e1d1c; border-radius:3px; padding:3px 9px; cursor:pointer; }
+  #up { flex:1 1 0; min-height:0; overflow-y:auto; padding:10px 22px 14px; position:relative; transition:box-shadow .6s; }
+  #up p { margin:0 0 8px; animation:in .5s both; } #up p.said { color:#fbf6e8; } #up p.near { color:#b9a58f; font-size:16px; }
+  #up p.born { color:#f0c9bd; border-left:3px solid #8d251d; padding-left:10px; background:radial-gradient(ellipse at 0% 50%,#6a150f66,transparent 70%); }
+  #low { flex:none; padding:20px 12px 12px; background:radial-gradient(ellipse at 50% 38%,#341514,#180a09 55%,#080404); border-top:3px solid #5a1c18; border-radius:46% 54% 0 0 / 20px 26px 0 0; box-shadow:0 -10px 24px #000a; touch-action:none; }
+  #grid { position:relative; width:min(100%,400px,50dvh); aspect-ratio:1; margin:0 auto; container-type:inline-size; }
+  #grid svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .vein { fill:#4a201d; } .vein.core { fill:#8d251d; } .vein.live { fill:#e0503c; animation:pulse .9s ease-in-out infinite; } .vein.creep { fill:#2f7d5c; animation:crawl 1.1s ease-in-out infinite; }
+  .cell { position:absolute; width:15.6%; height:15.6%; display:flex; align-items:center; justify-content:center; border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; font:900 7cqw/1 "Noto Serif TC","PMingLiU",serif; color:#c9b687; text-shadow:0 0 14px #9c201a,2px 2px 0 #000; cursor:pointer; transition:translate .3s, scale .3s; }
+  .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
+  .cell.heart { width:18%; height:18%; border:2px solid #7a2420; background:radial-gradient(circle,#4a1512,#140606 78%); animation:heart var(--beat,1.7s) ease-in-out infinite; }
+  .cell.master { border-color:#6fae8f; box-shadow:0 0 18px #6fae8f; color:#d8f5e6; }
+  .cell.empty-src span { opacity:.15; }
+  .cell.over { box-shadow:0 0 18px #ff6a55; }
+  .cell span { display:inline-block; pointer-events:none; animation:breathe 4s ease-in-out infinite; }
+  .cell span.o-eye { animation:wink 4.6s infinite; } .cell span.o-mouth { animation:chew 3.1s ease-in-out infinite; } .cell span.o-tongue { animation:sway 1.1s ease-in-out infinite; }
+  body.squeeze .cell.heart { animation:strain .18s linear infinite; scale:1.12; transition:translate 1.2s ease-in, scale 1.2s; }
+  @keyframes pulse { 50% { fill:#8d251d; } }
+  @keyframes crawl { 50% { fill:#1f5c45; } }
+  #hint { text-align:center; font-size:14px; color:#8d7f73; margin-top:10px; min-height:2.2em; line-height:1.5; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  #ghost { position:fixed; z-index:6; width:62px; height:62px; margin:-31px 0 0 -31px; display:none; align-items:center; justify-content:center; border-radius:46% 54% 50% 50%; background:radial-gradient(circle,#5a1c18,#170707 78%); border:2px solid #ff6a55; font:900 28px "Noto Serif TC","PMingLiU",serif; color:#e8d9b8; pointer-events:none; }
+  #lump { position:fixed; z-index:6; width:70px; height:56px; margin:-28px 0 0 -35px; display:none; border-radius:44% 56% 52% 48%; background:radial-gradient(circle,#c0392b,#4a0f0b 72%); box-shadow:0 0 30px #c0392b; transition:top .7s cubic-bezier(.5,-.4,.7,1), transform .7s; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+  @keyframes heart { 10% { transform:scale(1.07); } 20% { transform:scale(1); } 27% { transform:scale(1.04); } 36% { transform:scale(1); } }
+  @keyframes strain { 50% { filter:brightness(1.6); } }
+  @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
+  @keyframes wink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.08); } }
+  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } }
+  @keyframes sway { 30% { transform:rotate(11deg) scaleY(1.12); } 70% { transform:rotate(-11deg); } }
+  .cell.wild { border-color:#6fae8f; box-shadow:0 0 18px #6fae8f; color:#d8f5e6; }
+  .cell.caught { border-color:#6fae8f; background:radial-gradient(circle,#123a2a,#07140e 78%); animation:strain .5s ease-in-out infinite; }
+  .cell.new { box-shadow:0 0 14px #c8903f; }
+  .vein.knot { fill:#2f7d5c; animation:crawl .5s ease-in-out infinite; }
+  #acts button { display:block; width:100%; margin-top:8px; font:inherit; color:#e8d9b8; background:#1a110f; border:1px solid #4a2c24; border-radius:4px; padding:5px 12px; cursor:pointer; }
+</style>
+<main>
+  <div id="bar"><button id="again">從頭</button></div>
+  <div id="up"></div>
+  <div id="low"><div id="grid"></div><div id="hint"></div><div id="acts"></div></div>
+</main>
+<svg id="fx"></svg><div id="ghost"></div><div id="lump"></div>
+<script>
+const ITEMS = {
+  mouth:['嘴','肚裡的一張嘴。想說話，也想吃。'],
+  hand: ['手','肚裡的一隻手。想抓點什麼。'],
+  eye:  ['眼','肚裡的一隻眼。想盯著看。'],
+  pin:  ['簪','親娘的簪子。摸著它，想起「娘」這個字。'],
+  tongue:['師','師父的舌頭。它一開口，就是道長的口氣。'],
+  soil: ['土','缸底摳下來的乾土。'],
+  rice: ['米','灶上那一碗。硌手。'],
+  sis:  ['妹','妹妹掉的牙。她會的，它也會。'],
+  needle:['針','王嬸的針。能把東西縫住。'],
+  comb: ['梳','娘的木梳。想把打結的地方理順。'],
+};
+const key = a => [...a].sort().join('+');
+// 每一段的 opts：[[擺法, 擺法…], 行動, 後果]。擺法是空白隔開的詭物。
+// 後果：next 往下一段或結局；沒有 next 就是留在原場景（自迴圈）。
+const SCENES = {
+  home: { get:['mouth','hand','eye','pin','tongue'], text:[
+    '你下山的時候，鞋底早就磨穿了。',
+    '灶邊坐著一個很瘦的女人。她抬起頭，看了你很久。「阿禾？」',
+    '你想答應，肚子裡好幾張嘴搶著要答。你一張一張按回去。',
+    '她彎腰撿起梳子。「怎麼打個水打這麼久。洗手，吃飯了。」'],
+    opts:[
+      [['mouth hand','mouth eye'], '應一聲「好」，去洗手', { say:['「好。」你用自己的嘴說。'], next:'vat' }],
+      [['mouth pin'], '「娘，我去了一年半。」', { say:['她掰著指頭算。算到第十根，還在往下掰。','妹妹大聲說：「哥說水缸要一年半才挑得滿！」'], doubt:1, next:'vat' }],
+      [['hand pin'], '掏出簪子給她看', { say:['她盯著簪頭那穗很醜的稻子。「這不是我的。」她說，「那我頭上戴的是誰的？」','過了很久，她把簪子推回你手裡。'], doubt:1, next:'vat' }],
+      [['mouth tongue','hand tongue'], '用道長的架子打招呼', { say:['她撲通跪下去，額頭磕在地上。「道長，米我收下了，收下了。」','你叫了三聲娘，她才敢抬頭。'], doubt:1, next:'vat' }],
+      [['eye pin'], '先看清楚她頭上戴的什麼', { say:['她髮髻上插著一支簪子，簪頭是空的，什麼也沒刻。','你懷裡那支刻著稻子。你記得，她從前戴的是你這支。'] }],
+      [['eye hand','eye tongue'], '打量這間屋子', { say:['灶是冷的。她手邊卻擱著一把濕的木梳。','門檻外有一行腳印，只有進來的，腳趾朝裡。是赤腳。'] }],
+    ] },
+  vat: { get:['soil'], text:[
+    '水缸是乾的，缸底裂成一塊一塊。',
+    '妹妹走過來，十根指頭直直插進土裡，搓得很認真。抽出來甩了甩，甩出幾點紅的。',
+    '娘在你身後看著。'],
+    opts:[
+      [['hand soil','hand eye'], '照妹妹的樣子，把手指插進土裡洗給娘看', { say:['指甲翻了起來，你沒有停。鮮紅混著濁黃的沙土，在缸底和成一團泥。','「娘，洗乾淨了。」她瞇著眼看你的指縫：「手都凍紅了。」','妹妹趁她轉身，往你嘴裡塞了一顆很小的東西。是牙。'], get:['sis'], next:'meal' }],
+      [['mouth soil','mouth tongue'], '「缸裡沒水啊。」', { say:['「我早上才挑的。」她往缸裡看了很久。「我早上⋯⋯是在哪裡？」','妹妹一頭撞在她腿上，哭著喊餓。她這才走開，妹妹塞給你一顆牙。'], doubt:1, get:['sis'], next:'meal' }],
+      [['eye soil'], '盯著缸底看', { say:['缸底的裂縫裡嵌著一小片指甲，比妹妹的大，跟你的一樣大。'] }],
+      [['eye pin','eye mouth'], '看妹妹的手', { say:['她十根指頭的指甲全是新長的，粉紅的，薄薄一層。她洗這種手，洗了很多次了。','她發現你在看，把手搓得更響。那意思很清楚：照做。'] }],
+      [['mouth hand','mouth pin'], '「娘，您先去忙，我自己洗。」', { say:['「這麼大了還怕娘看。」她沒有走，抱著手站在你背後。'] }],
+    ] },
+  meal: { get:['rice'], text:[
+    '桌上三碗飯，冒著熱氣。村子裡很久沒有米了。',
+    '「道長送的。七斤呢。」她扒了一大口，嚼得喀啦喀啦響，嘴角滲出一線紅。',
+    '（吃。）（好香。）（吃吧吃吧。）'],
+    opts:[
+      [['mouth rice','mouth rice hand','mouth soil'], '大口吃下去', { say:['第一下咬下去，後槽牙崩掉一角。飯粒是碎石子。','石子刮開腮肉，血把土和稀，滑滑地往喉嚨裡送。肚子裡一陣歡呼，你停不下來。'], next:'e_soil' }],
+      [['mouth rice sis','mouth sis','hand sis'], '學妹妹，嚼空氣', { say:['你把空筷子送到嘴邊，嚼得太像了，咬破了自己的舌頭。','她看著你嘴角的血，滿意地笑了。跟她的一樣。'], next:'wang' }],
+      [['hand rice','hand soil'], '把碗打翻', { say:['「這是米！米！」一巴掌拍在你背上。','她蹲下去，連碎瓷帶石子一把一把往懷裡攏。什麼都忘了。'], next:'wang' }],
+      [['mouth rice pin','mouth pin','mouth rice tongue'], '「娘，這米是拿什麼換的？」', { say:['她笑著要回答，嘴張開了，沒有聲音。「我跪在山門口⋯⋯道長說好⋯⋯」','妹妹把自己的碗砸了，這才打斷。'], doubt:2, next:'wang' }],
+      [['eye rice','eye soil'], '低頭看碗', { say:['白的，胖的，熱的。看久了，有一粒翻了個身，底下是灰色的。'] }],
+      [['eye sis'], '看妹妹怎麼吃', { say:['筷子起，筷子落，嘴一直在動。她碗裡的飯，尖頂還是尖頂。'] }],
+      [['eye pin','eye mouth','eye hand'], '看娘怎麼吃', { say:['她嚥下去的時候要伸長脖子，一下，兩下。喉嚨裡有東西往下滾，隔著皮看得見稜角。'] }],
+    ] },
+  wang: { text:[
+    '天快黑了，王嬸在窗外探頭，臉貼得很近，窗紙上沒有一點熱氣。',
+    '「他娘，你不是上山找他去了嗎？那天夜裡走的。你什麼時候回來的？」',
+    '梳子掉在地上。'],
+    opts:[
+      [['mouth pin','mouth pin hand'], '「是我娘送我上山，您還借了她針。」', { say:['「⋯⋯是，借了針。」王嬸高興起來。她把手伸到腦後，從後頸裡一寸一寸抽出一根針，頭一點一點歪下去。','針是濕的。你接了。'], get:['needle'], next:'hair' }],
+      [['mouth tongue','hand tongue','eye tongue'], '讓王嬸認出道長', { say:['笑出來的不是你。王嬸認得那個笑法，一路鞠躬退進暮色裡。「道長慢走。」','娘慢慢轉過頭看你。'], doubt:1, next:'hair' }],
+      [['mouth sis','mouth rice sis'], '跟妹妹一起喊餓', { say:['「餓！娘我餓！」兩個人喊得比王嬸大聲。','王嬸的話被蓋過去了。她站了一會兒，忘了自己為什麼來。'], next:'hair' }],
+      [['hand rice','mouth rice'], '請王嬸吃米', { say:['她雙手捧住，臉埋進去，嚼得滿窗都是響聲，一邊嚼一邊走遠了。','娘看著米袋，數了數，什麼也沒說。'], doubt:1, next:'hair' }],
+      [['eye pin','eye mouth','eye hand'], '看王嬸', { say:['她的頭歪得很怪，後頸有個東西亮了一下，像一根針尾。','她自己時不時伸手去按，怕它掉。'] }],
+      [['mouth hand','mouth eye'], '「王嬸，進來坐？」', { say:['「不坐不坐，沒有門我可進不來。」','屋子明明有門。'] }],
+    ] },
+  hair: { get:['comb'], text:[
+    '睡前，她讓你坐在矮凳上。梳齒刮過頭皮，一下一道。',
+    '有人哼起歌來，調子很慢。哼歌的是你。',
+    '梳子停了。「我沒教過你這個。我不會唱。⋯⋯誰教你的？」'],
+    opts:[
+      [['mouth sis','mouth sis comb'], '「妹妹教我的。」', { say:['妹妹立刻哼起來，哼得亂七八糟。「難聽死了。」娘笑出來，硬扯開那個結，頭皮嗤的一聲。','她拍拍你的背：「睡去。」'], next:'knock' }],
+      [['mouth pin','mouth pin comb'], '「是我娘。」', { say:['「哪一個娘。」這句話沒有問號。','「梳頭的這個。」她很久沒有動，接著梳，這一次很慢。'], next:'knock' }],
+      [['mouth soil','mouth tongue','mouth eye'], '「山上學的。」', { say:['「山上很黑。」她說，「後山。我在那裡聽過一個孩子哭。」','半截的指甲掐進你的肩膀。'], doubt:1, next:'knock' }],
+      [['hand comb','hand comb pin','hand sis'], '接過梳子，換你替她梳', { say:['她的頭髮裡全是土，梳一下掉一撮。你梳得很慢。','她忘了自己問過什麼。'], next:'knock' }],
+      [['eye comb','eye hand'], '看那把梳子', { say:['齒縫裡纏著兩種頭髮。短的黑的是妹妹的。長的花白，髮根帶著皮。'] }],
+      [['eye pin'], '看她腿上的簪子', { say:['她的拇指一直摸著那穗稻子，摸一下，嘴角動一下。她認得。她不知道自己認得。'] }],
+    ] },
+  knock: { text:[
+    '三更。有人敲門。三下，很客氣。',
+    '「徒兒。米收到了嗎？收到了，為師天亮來領人。」',
+    '是師父的聲音。可是師父在你肚子裡。簾子那邊，娘坐了起來，摸黑找鞋。'],
+    opts:[
+      [['hand pin comb','pin comb','mouth pin comb'], '兩個娘的東西攥在手裡，擋在門口', { say:['「這家不缺人。」你用自己的嘴說。','門外站了很久。然後他問，可不可以進來坐一下。'], next:'e_home' }],
+      [['mouth tongue rice','mouth tongue','tongue rice'], '以道長的口氣：「米拿回去。」', { say:['門外和門裡是同一個聲音。外面那個愣住了。','他把道袍從門縫塞進來。很重，結著硬塊。'], next:'e_seat' }],
+      [['hand needle','needle comb','hand needle comb'], '把娘的衣角縫在草蓆上', { say:['她扯了一下，沒扯起來，嘟囔著躺回去。','敲門聲響到天亮。沒有人應。'], next:'e_dawn' }],
+      [['mouth sis','mouth sis pin'], '和妹妹一起說「睡了」', { say:['一個字不差。','「睡了啊。」門外想了很久，「那就領醒著的。」','娘還在找鞋。'], next:'e_mom' }],
+      [['eye hand','eye mouth','eye pin'], '從門縫往外看', { say:['一雙赤腳，鞋底早沒了，磨的是腳底。'] }],
+      [['eye tongue','hand tongue'], '問問肚子裡那個', { say:['師父很久才開口，很小聲。（那不是為師。）（那個身子不是。）'] }],
+      [['eye sis','hand sis'], '看妹妹', { say:['她醒著，睜著眼，嘴型是兩個字：別應。'] }],
+    ] },
+};
+
+// ───── 場景沒特別寫的擺法：肚子裡自己的反應（都是自迴圈）─────
+const ANY = {
+  'eye hand':'眼看著手，手攤開來給它看。掌心空的。',
+  'eye mouth':'嘴問眼看見了什麼。眼眨了眨。它只會看，不會說。',
+  'hand mouth':'手伸進嘴裡掏了掏，什麼也沒掏著。你一陣乾嘔。',
+  'eye pin':'簪頭那穗稻子刻得歪歪扭扭。看久了，你鼻子發酸。',
+  'hand pin':'手指一遍一遍摸那穗稻子，摸得很輕。',
+  'mouth pin':'嘴含著簪子，含出一個調子，很慢。',
+  'eye tongue':'那條舌頭上有一行牙印。是你的。',
+  'hand tongue':'手捏住舌頭，它還在動：（徒兒好大的膽子。）',
+  'mouth tongue':'兩條舌頭攪在一起，你嘴裡冒出一句「為師」。你趕緊閉嘴。',
+  'eye soil':'土裡有細細的白根在慢慢捲。',
+  'hand soil':'手把土捏成一個小人，放下，小人沒有散。',
+  'mouth soil':'嘴嚼了嚼土，呸了一聲，又撿回去嚼。',
+  'eye rice':'米粒擠在一起，一顆一顆有稜有角。',
+  'hand rice':'手在米裡攪，喀啦喀啦響。指縫裡嵌滿碎石。',
+  'mouth rice':'嘴嚼得很香。牙崩了一角，它沒發覺。',
+  'eye sis':'那顆牙很小，牙根上還帶一絲紅，是新掉的。',
+  'hand sis':'手握住那顆牙。牙是熱的。肚裡只有它是熱的。',
+  'mouth sis':'嘴裡多了一顆牙，說話漏風，像小姑娘。',
+  'eye needle':'針眼裡穿著一根花白的頭髮。',
+  'hand needle':'手捏著針，不知不覺把兩張嘴縫在了一起，又拆開。',
+  'mouth needle':'針扎穿舌尖。很涼，一點溫度也沒有。',
+  'comb eye':'梳齒缺了一根，缺口磨得很亮。',
+  'comb hand':'手拿梳子，把肚裡打結的腸子慢慢理順。有點舒服。',
+  'comb mouth':'嘴咬住梳背，咬出兩排印子，跟上面舊的印子對得上。',
+  'pin tongue':'師父的舌頭舔了舔簪子：（凡物。）舔完又舔了一下。',
+  'pin soil':'簪子插在土裡，像插在墳頭。你連忙拔出來。',
+  'pin rice':'簪子撥了撥米，撥出七斤那麼大一個空。',
+  'pin sis':'那顆牙靠著簪子，不動了，像睡著了。',
+  'needle pin':'針和簪子並排躺著。一支別過頭髮，一支別過皮肉。',
+  'comb pin':'梳子和簪子輕輕碰了一下。你想起兩雙手，一雙梳得慢，一雙梳得快。',
+  'soil tongue':'舌頭嫌土：（為師吃的是精的。）',
+  'rice tongue':'舌頭舔到米就縮回去：（這是撒給牲口的。）',
+  'sis tongue':'那顆牙狠狠咬了舌頭一口。舌頭叫了起來。',
+  'needle tongue':'針把舌頭釘住了一會兒。難得安靜。',
+  'comb tongue':'梳子刮舌苔，刮下一層黃紙灰。',
+  'rice soil':'米和土混在一起，你分不出哪個是哪個。本來就分不出。',
+  'sis soil':'牙陷進土裡。你急著把它摳出來。',
+  'needle soil':'針沒進土裡，土哼了一聲。',
+  'comb soil':'梳子耙過土，耙出一撮長頭髮。',
+  'rice sis':'牙繞著米轉了一圈，沒有咬。',
+  'needle rice':'針挑起一粒米，米流了一點紅的。',
+  'comb rice':'梳齒卡住好幾粒石子。',
+  'needle sis':'牙躲著針走。',
+  'comb sis':'梳子替那顆牙梳頭，沒有頭可以梳，還是梳了很久。',
+  'comb needle':'針在梳齒間穿來穿去，纏出一個雙結。',
+};
+const ENDS = {
+  e_soil: ['落地生根', '第五碗以後，有細細的白根從你腳趾縫裡鑽出來。後山多了一塊地。'],
+  e_home: ['守住這個家', '他在門檻上坐到天亮，鞋底磨沒了，磨的是腳底。你給他倒了一碗水。缸是乾的，他還是喝了。'],
+  e_seat: ['接了那個位子', '你穿上去，剛剛好。娘在身後說：「是道長，要好好謝人家。」'],
+  e_dawn: ['熬到天亮', '沒有雞叫，天自己亮了。門板外面一排指節印，裡面嵌著皮。今晚他還會來。'],
+  e_mom: ['他領走了醒著的', '灶邊空了。妹妹盯著那張矮凳：「以前都會回來的。」'],
+  e_woke: ['她想起來了', '「啊。」她輕輕叫了一聲。「我沒有回來啊。」土從袖口、領口、嘴裡往外落。'],
+};
+
+// 先找這一段寫好的擺法；三樣沒寫到的，看裡面的兩樣；再沒有就是肚子裡自己的反應
+const subsets = a => a.length < 3 ? [a] : a.map((_, i) => a.filter((_, j) => j !== i));
+function resolve(at, mine) {
+  const s = SCENES[at], pick = a => s.opts.find(o => o[0].some(c => key(c.split(' ')) === key(a)));
+  const exact = pick(mine);
+  if (exact) return exact;
+  const hits = [...new Set(subsets(mine).map(pick).filter(Boolean))];
+  if (hits.length === 1) return hits[0];
+  if (hits.length > 1) return [[], '幾個念頭在肚子裡打架', { say:['它們各拉各的，誰也不讓誰。少放一樣，或換一樣。'] }];
+  for (const pair of subsets(mine)) { const t = ANY[[...pair].sort().join(' ')]; if (t) return [[], '由著它們在肚子裡弄一下', { say:[t] }]; }
+  return null;
+}
+
+const HEART = [0,1,2], HOLD = 1100, OUTER = [3,6,12,13,4,5,9,10,11,14,7,8];
+// 每顆肉球的位置（盤面寬 = 100）與相連的血管；前三顆是心口，彼此相連成三角
+const POS = [[50,37],[37,60],[63,60], [13,14],[36,11],[63,12],[87,18],[23,35],[78,36],[10,57],[90,57],[19,79],[40,87],[63,86],[83,79]];
+const EDGES = [[0,1],[0,2],[1,2], [0,4],[0,5],[0,7],[0,8],[1,7],[1,9],[1,11],[1,12],[2,8],[2,10],[2,13],[2,14], [3,4],[4,5],[5,6],[3,7],[6,8],[7,9],[8,10],[9,11],[11,12],[12,13],[13,14],[14,10]];
+const ADJ = POS.map((p, i) => EDGES.filter(e => e.includes(i)).map(e => e[0] + e[1] - i));
+const mid = HEART.reduce((a, i) => [a[0] + POS[i][0] / 3, a[1] + POS[i][1] / 3], [0, 0]);
+
+// 每一段纏人的詭物：who 爬向 to；纏上了還用 to，事情就走樣
+const WILD = {
+  home: { who:'tongue', to:'mouth', warn:'師父的舌頭在找你的嘴。', twist:'出口的卻是道長的口氣。她肩膀一縮。' },
+  vat:  { who:'eye', to:'soil', warn:'那隻眼黏黏地往土那邊挪。', twist:'眼黏在缸底不肯挪開，你直勾勾地瞪了太久。' },
+  meal: { who:'mouth', to:'rice', warn:'肚裡的嘴聞到米了。', twist:'嘴先嚼了起來，喀啦喀啦，從你肚子裡傳出聲。' },
+  wang: { who:'tongue', to:'mouth', warn:'師父的舌頭又在找你的嘴。', twist:'話裡混進一聲道長的笑。娘慢慢轉過頭。' },
+  hair: { who:'comb', to:'pin', warn:'娘的木梳朝著簪子爬。', twist:'簪子上纏滿花白的頭髮。她看見了，不知道那是誰的。' },
+  knock:{ who:'tongue', to:'mouth', warn:'師父的舌頭瘋了似地找你的嘴。', twist:'一句道長的話漏了出來。娘手裡的鞋掉了。' },
+};
+const NEAR = {
+  home: ['她停了手裡的梳子，等你。', '她往前湊了一點。「怎麼不應聲？」', '她盯著你的肚子看。衣裳底下有東西在拱。', '她伸手來摸。指甲縫裡全是土。'],
+  vat:  ['她在你背後等著。', '「洗個手要這麼久？」', '她的影子沒有落在地上，人已經貼到你背後。', '她伸手來抓你的手腕。'],
+  meal: ['她嚼著，抬眼看你。', '「怎麼不吃？」', '她把你的碗往前推。', '她端起碗，要親手餵你。'],
+  wang: ['王嬸把臉貼得更近。', '「你說呀。」兩個女人一起看著你。', '窗紙破了一個洞。', '王嬸的手從洞裡伸進來。'],
+  hair: ['梳子停在你頭頂。', '「問你話呢。」', '她扳過你的臉。', '她低頭聞你的頭髮。'],
+  knock:['娘找到一隻鞋。', '她摸到了另一隻。', '她下了床，手伸向門閂。', '門閂響了一聲。'],
+};
+
+let G, drag = null, holding = 0, brother = 3;
+const $ = id => document.getElementById(id);
+const up = (s, cls) => { $('up').insertAdjacentHTML('beforeend', `<p class="${cls || (s[0] === '「' ? 'said' : s[0] === '（' ? 'in' : '')}">${s}</p>`); $('up').scrollTop = 1e6; };
+const cellEl = i => $('grid').children[i + 1];
+const centre = i => { const r = cellEl(i).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+const heart = () => HEART.map(i => G.cells[i]).filter(Boolean);
+const found = () => heart().length > 1 && resolve(G.at, heart());
+
+function start() { G = { cells:Array(15).fill(null), doubt:0, fresh:new Set() }; enter('home'); }
+// 從 goals 往外算每顆球有幾步遠
+function hops(goals) {
+  const d = Array(15).fill(99), q = [...goals];
+  q.forEach(i => d[i] = 0);
+  while (q.length) { const i = q.shift(); for (const j of ADJ[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } }
+  return d;
+}
+const emptyOuter = () => OUTER.find(i => !G.cells[i]);
+function enter(name) {
+  Object.assign(G, { at:name, near:0, moves:0, over:false, done:false, seen:new Set(), fresh:new Set() });
+  HEART.forEach(i => { const id = G.cells[i]; if (id) { G.cells[i] = null; G.cells[emptyOuter()] = id; } });
+  (SCENES[name].get || []).forEach(id => { if (!G.cells.includes(id)) { G.cells[emptyOuter()] = id; G.fresh.add(id); } });
+  // 纏人的那個搬到離目標最遠的角落
+  const w = WILD[name], from = G.cells.indexOf(w.who), to = G.cells.indexOf(w.to);
+  if (from >= 0 && to >= 0) {
+    const d = hops([to]);
+    const far = OUTER.filter(i => !G.cells[i] || i === from).sort((a, b) => d[b] - d[a])[0];
+    G.cells[from] = null; G.cells[far] = w.who;
+  }
+  $('up').innerHTML = ''; $('up').style.boxShadow = ''; $('low').style.setProperty('--beat', '1.7s'); $('acts').innerHTML = '';
+  SCENES[name].text.forEach(t => up(t));
+  if (from >= 0 && to >= 0) up(w.warn, 'near');
+  $('up').scrollTop = 0;
+  render();
+}
+const tangled = () => {
+  const w = WILD[G.at], a = G.cells.indexOf(w.who), b = G.cells.indexOf(w.to);
+  return a >= 0 && b >= 0 && ADJ[a].includes(b);
+};
+function nextHop() {
+  const w = WILD[G.at], from = G.cells.indexOf(w.who), to = G.cells.indexOf(w.to);
+  if (from < 0 || to < 0 || ADJ[from].includes(to)) return null;
+  const d = hops([to]), next = ADJ[from].filter(j => !G.cells[j]).sort((a, b) => d[a] - d[b])[0];
+  return next !== undefined && d[next] < d[from] ? [from, next] : null;
+}
+function creep() { const hop = nextHop(); if (hop) { G.cells[hop[1]] = G.cells[hop[0]]; G.cells[hop[0]] = null; } }
+function closer() {
+  const lines = NEAR[G.at];
+  if (G.near >= lines.length) return finish('e_woke', ['她掀開你的衣裳。', '「我兒子，」她說，「肚子裡沒有這些。」']);
+  up(lines[G.near], 'near'); G.near++;
+  $('up').style.boxShadow = `inset 0 0 ${G.near * 34}px #000`;
+  $('low').style.setProperty('--beat', (1.7 - G.near * .3) + 's');
+}
+function moved(id) {
+  // 硬把纏人的那個撕開會出聲，娘立刻近一步；其他搬動它會跟著爬，搬兩次娘近一步
+  if (id === WILD[G.at].who) { up('撕扯的聲音很響。', 'near'); render(); return closer(); }
+  G.moves++;
+  creep();
+  render();
+  if (G.moves % 2 === 0) closer();
+}
+
+// ───── 擠上去之後 ─────
+function act(opt) {
+  const [, label, r] = opt, w = WILD[G.at], used = heart();
+  const twisted = tangled() && used.includes(w.to) && !used.includes(w.who);
+  const lines = [`你${label.startsWith('你') ? label.slice(1) : '：' + label}`, ...r.say, ...(twisted ? [w.twist] : [])];
+  const cost = (r.next ? r.doubt || 0 : 0) + (twisted ? 1 : 0);
+  G.doubt += cost;
+  if (r.next) (r.get || []).forEach(id => { if (!G.cells.includes(id)) G.cells[emptyOuter()] = id; });
+  else G.seen.add(r.say[0]);
+  lines[0] = `▸ ${label}`;
+  if (G.doubt >= 3) return finish('e_woke', lines);
+  if (ENDS[r.next]) return finish(r.next, lines);
+  lines.forEach(t => up(t, 'born'));
+  if (cost) up(G.doubt === 2 ? '娘看你的眼神，像在數什麼。' : '娘多看了你一眼。', 'near');
+  if (!r.next) return render();
+  G.done = true; $('up').style.boxShadow = ''; render();
+  const b = document.createElement('button'); b.textContent = '往下'; b.onclick = () => enter(r.next); $('acts').appendChild(b);
+}
+function finish(end, lines) {
+  const [title, text] = ENDS[end];
+  G.over = G.done = true; $('up').style.boxShadow = '';
+  lines.forEach(t => up(t, 'born')); up(`【${title}】`, 'said'); up(text);
+  render();
+  $('acts').innerHTML = '';
+  const b = document.createElement('button'); b.textContent = '下一個哥哥下山了'; b.onclick = () => { brother++; start(); }; $('acts').appendChild(b);
+}
+
+// ───── 畫面 ─────
+function render() {
+  const g = $('grid');
+  if (!g.children.length) {
+    g.innerHTML = '<svg viewBox="0 0 100 100">' + EDGES.map(() => '<path class="vein"/><path class="vein core"/>').join('') + '</svg>';
+    POS.forEach(() => g.appendChild(document.createElement('div')));
+  }
+  const w = WILD[G.at], knot = tangled();
+  G.cells.forEach((id, i) => {
+    const c = cellEl(i), size = HEART.includes(i) ? 18 : 15.6;
+    c.dataset.i = i;
+    c.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (id === w.who ? ' wild' : '') + (knot && id === w.to ? ' caught' : '') + (G.fresh.has(id) ? ' new' : '');
+    c.style.left = POS[i][0] - size / 2 + '%'; c.style.top = POS[i][1] - size / 2 + '%';
+    c.innerHTML = id ? `<span class="o-${id}">${ITEMS[id][0]}</span>` : '';
+  });
+  const o = !G.done && found();
+  $('hint').textContent = G.done ? '' : o ? (!o[2].next && G.seen.has(o[2].say[0]) ? `試過了：${o[1]}` : `按住心口 ▸ ${o[1]}`) : '把詭物拖進中間三顆心口，湊出你要做的事。';
+}
+function sinew(p, c, q, end, waist) {
+  const left = [], right = [];
+  for (let k = 0; k <= 14; k++) {
+    const t = k / 14, bz = i => (1 - t) * (1 - t) * p[i] + 2 * (1 - t) * t * c[i] + t * t * q[i];
+    const tx = (1 - t) * (c[0] - p[0]) + t * (q[0] - c[0]), ty = (1 - t) * (c[1] - p[1]) + t * (q[1] - c[1]), l = Math.hypot(tx, ty) || 1, w = waist + (end - waist) * (2 * t - 1) ** 2;
+    left.push([bz(0) - ty / l * w, bz(1) + tx / l * w]); right.push([bz(0) + ty / l * w, bz(1) - tx / l * w]);
+  }
+  return 'M' + left.concat(right.reverse()).map(a => a[0].toFixed(2) + ' ' + a[1].toFixed(2)).join('L') + 'Z';
+}
+function draw(now) {
+  const svg = $('grid').firstChild;
+  if (!svg) return;
+  const wob = POS.map((p, i) => [Math.sin(now / 900 + i * 2.1) * .55, Math.cos(now / 1100 + i * 1.7) * .55]);
+  const squeezing = document.body.classList.contains('squeeze'), unit = $('grid').clientWidth / 100;
+  wob.forEach((w, i) => {
+    const pull = squeezing && HEART.includes(i) ? [(mid[0] - POS[i][0]) * .62, (mid[1] - POS[i][1]) * .62] : [0, 0];
+    cellEl(i).style.translate = `${(w[0] + pull[0]) * unit}px ${(w[1] + pull[1]) * unit}px`;
+  });
+  const live = !G.done && found(), hop = G.done ? null : nextHop();
+  const knot = !G.done && tangled() ? [G.cells.indexOf(WILD[G.at].who), G.cells.indexOf(WILD[G.at].to)] : null;
+  EDGES.forEach(([i, j], n) => {
+    const p = [POS[i][0] + wob[i][0], POS[i][1] + wob[i][1]], q = [POS[j][0] + wob[j][0], POS[j][1] + wob[j][1]];
+    const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), k = ((i * 7 + j) % 5 - 2) * 1.3;
+    const c = [(p[0] + q[0]) / 2 - dy / l * k, (p[1] + q[1]) / 2 + dx / l * k];
+    const inHeart = HEART.includes(i) && HEART.includes(j), is = pair => pair && pair.includes(i) && pair.includes(j);
+    const body = svg.children[n * 2], core = svg.children[n * 2 + 1];
+    body.setAttribute('d', sinew(p, c, q, is(knot) ? 3.4 : inHeart ? 2.6 : 1.7, is(knot) ? 2.4 : inHeart ? 1.2 : .6));
+    body.setAttribute('class', 'vein' + (is(knot) ? ' knot' : is(hop) ? ' creep' : inHeart && live ? ' live' : ''));
+    core.setAttribute('d', sinew(p, c, q, .7, .25));
+  });
+}
+function loop(now) { draw(now); requestAnimationFrame(loop); }
+
+// ───── 按住擠、拖著搬 ─────
+const under = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.dataset && el.dataset.i !== undefined ? +el.dataset.i : null; };
+function startHold() {
+  const o = found();
+  if (!o || !o[2].next && G.seen.has(o[2].say[0])) return;
+  document.body.classList.add('squeeze');
+  holding = setTimeout(birth, HOLD);
+}
+function cancelHold() { clearTimeout(holding); holding = 0; document.body.classList.remove('squeeze'); }
+function birth() {
+  const o = found(); cancelHold(); drag = null;
+  if (!o || G.done) return;
+  G.done = true;
+  const box = $('grid').getBoundingClientRect(), x = box.left + box.width * mid[0] / 100, y = box.top + box.height * mid[1] / 100;
+  const lump = $('lump'), top = $('up').getBoundingClientRect().bottom - 30;
+  lump.style.transition = 'none'; lump.style.display = 'block'; lump.style.left = x + 'px'; lump.style.top = y + 'px'; lump.style.transform = 'none';
+  lump.getBoundingClientRect(); lump.style.transition = ''; lump.style.top = top + 'px'; lump.style.transform = 'scale(1.5,.7)';
+  setTimeout(() => { lump.style.display = 'none'; G.done = false; act(o); }, 720);
+}
+function stretch(x, y) {
+  const [ax, ay] = centre(drag.from), d = Math.hypot(x - ax, y - ay), w = Math.max(3, 26 - d / 9);
+  $('fx').innerHTML = `<path d="M${ax} ${ay} Q ${(ax + x) / 2} ${(ay + y) / 2 + Math.min(40, d / 4)} ${x} ${y}" stroke="#8d251d" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+}
+$('grid').addEventListener('pointerdown', e => {
+  const i = under(e.clientX, e.clientY);
+  if (G.done || i === null || !G.cells[i]) return;
+  drag = { from:i, id:G.cells[i], x:e.clientX, y:e.clientY, moving:false };
+  if (HEART.includes(i)) startHold(); else cancelHold();
+});
+addEventListener('pointermove', e => {
+  if (!drag || G.done) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
+  drag.moving = true; cancelHold();
+  const gh = $('ghost'); gh.style.display = 'flex'; gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; gh.textContent = ITEMS[drag.id][0];
+  POS.forEach((p, i) => { const c = cellEl(i); c.classList.toggle('over', i === under(e.clientX, e.clientY)); c.classList.toggle('empty-src', i === drag.from); });
+  stretch(e.clientX, e.clientY);
+});
+addEventListener('pointerup', e => {
+  cancelHold(); $('ghost').style.display = 'none';
+  const d = drag; drag = null; $('fx').innerHTML = '';
+  if (!d || G.done) return;
+  if (!d.moving) { const o = found(); $('hint').textContent = ITEMS[d.id][1] + (o ? `　按住心口 ▸ ${o[1]}` : ''); return; }
+  const to = under(e.clientX, e.clientY);
+  if (to === null || to === d.from) return render();
+  [G.cells[d.from], G.cells[to]] = [G.cells[to], G.cells[d.from]];
+  moved(d.id);
+});
+addEventListener('pointercancel', () => { cancelHold(); drag = null; $('ghost').style.display = 'none'; render(); });
+$('again').onclick = () => { brother = 3; start(); };
+start();
+requestAnimationFrame(loop);
+</script>
+</html>
