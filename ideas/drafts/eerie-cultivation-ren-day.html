@@ -16,20 +16,22 @@
   .offer { display:flex; gap:12px; align-items:center; border:1px solid #4a2b29; background:#110c0c; border-radius:4px; padding:5px 12px; margin-top:6px; cursor:grab; font-size:15px; line-height:1.5; }
   .offer .g { font:900 30px/1.2 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); } .offer small { color:var(--muted); }
   #low { flex:none; padding:4px 8px 8px; border-top:1px solid #2e1d1c; touch-action:none; }
-  #body { position:relative; width:min(100%,54dvh,470px); aspect-ratio:1; margin:0 auto; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
+  #body { position:relative; width:min(100%,58dvh,520px); aspect-ratio:1; margin:0 auto; container-type:inline-size; background:radial-gradient(ellipse at 50% 52%,#241010 0%,#120808 48%,transparent 70%); }
   #body > svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   #grid { position:absolute; inset:0; }
   .vein .body { fill:#4a201d; } .vein.live .body { fill:#8d251d; }
-  .cell { position:absolute; width:15.6%; height:15.6%; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
+  .cell { position:absolute; width:11.6%; height:11.6%; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;
     border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
   .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
   .cell.heart { border:2px solid var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
+  .cell.sent { border:2px solid #ff6a55; box-shadow:0 0 14px #e0463a; }
+  .vein.bond .body { fill:#b9573f; stroke:#2a0806; stroke-width:.5; }
   .cell.new { box-shadow:0 0 16px var(--candle); }
-  .cell .g { font:900 7cqw/1.05 var(--serif); color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; pointer-events:none; white-space:nowrap; }
+  .cell .g { font:900 5.6cqw/1.05 var(--serif); color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; pointer-events:none; white-space:nowrap; }
   .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
   .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
   .cell.fused.n2 .g { font-size:5.4cqw; letter-spacing:-.8cqw; } .cell.fused.n3 .g { font-size:4.2cqw; letter-spacing:-.8cqw; } .cell.fused.n4 .g { font-size:3.4cqw; letter-spacing:-.8cqw; }
-  .cell .n { font-size:clamp(8px,2.1cqw,10px); line-height:1.2; color:var(--muted); pointer-events:none; }
+  .cell .n { font-size:clamp(7px,1.7cqw,9px); line-height:1.2; color:var(--muted); pointer-events:none; }
   .cell .g.o-eye { animation:wink 4.6s infinite; } .cell .g.o-mouth, .cell .g.o-wmouth { animation:chew 3.1s ease-in-out infinite; } .cell .g.o-tongue { animation:sway 2.4s ease-in-out infinite; }
   #hint { text-align:center; font-size:14px; color:var(--muted); min-height:3em; line-height:1.5; padding:0 8px; }
   #acts button { display:block; width:100%; font:inherit; color:var(--fg); background:#170f0f; border:1px solid #4a2b29; border-radius:3px; padding:5px 12px; cursor:pointer; }
@@ -200,12 +202,21 @@ const ENDS = {
 };
 
 
-// 地形：本篇引擎第 3411 號種子的血脈（位置以盤面寬 = 100），正中三顆彼此相連當心口
-const POS = [[37.1,27.2],[41.9,8.8],[56.9,20.5],[81.5,37],[8,51.3],[23.8,40.7],[38.7,52.6],[52.1,38.9],[21.7,64.4],[39.3,71.6],[57.1,57.2],[74.6,64.6],[24.3,83.2],[41.5,91.1],[57.7,76.2],[75.2,83.6]];
-const ADJ = [[1,2,5,6,7],[0,2],[0,1,3,7],[2,7,11],[5,8],[0,4,6],[0,5,7,8,10],[0,2,3,6,10],[4,6,9,12],[8,13],[6,7,11,14],[3,10,14,15],[8,13],[9,12,14],[10,11,13,15],[11,14]];
-const HEART = [6,7,10], HOLD = 1100, CS = 15.6, N = POS.length;
-// 新詭物放哪：離心口遠的先放
-const SPOTS = [5,2,11,9,1,3,8,14,4,15,12,13,0];
+// 地形：中間三顆心口，外面兩圈（位置以盤面寬 = 100）
+const jit = n => { const x = Math.sin(n * 91.7) * 43758.5453; return (x - Math.floor(x) - .5) * 3.4; };
+const ring = (r, deg, k) => [+(50 + r * Math.cos(deg * Math.PI / 180) + jit(k)).toFixed(1), +(50 + r * Math.sin(deg * Math.PI / 180) + jit(k + 50)).toFixed(1)];
+const POS = [ring(10, -90, 1), ring(10, 150, 2), ring(10, 30, 3),
+  ...Array.from({ length:9 }, (_, i) => ring(27, -130 + i * 40, i + 4)),
+  ...Array.from({ length:12 }, (_, i) => ring(43.5, -105 + i * 30, i + 20))];
+const EDGES = [[0,1],[1,2],[0,2],
+  [0,3],[0,4],[0,5], [2,6],[2,7],[2,8], [1,9],[1,10],[1,11],           // 心口到內圈
+  [3,4],[4,5],[6,7],[7,8],[9,10],[10,11], [5,6],[11,3],                 // 內圈
+  [3,12],[4,13],[5,14],[6,15],[7,16],[7,17],[8,18],[9,19],[10,20],[10,21],[11,22],[3,23], // 內圈到外圈
+  [12,13],[14,15],[16,17],[18,19],[20,21],[22,23],[13,14],[17,18],[21,22]];
+const ADJ = POS.map((p, i) => EDGES.filter(x => x.includes(i)).map(x => x[0] + x[1] - i));
+const HEART = [0,1,2], HOLD = 1100, CS = 11.6, N = POS.length;
+// 一開始的幾樣、以及找空位的順序：外圈先
+const SPOTS = [12,15,18,21,23,13,16,19,22,14,17,20,3,5,6,8,9,11,4,7,10];
 
 ITEMS.wmouth = ['嬸','王嬸掉下來的舌頭。能當一張嘴用，出口是她的腔。'];
 // 劇情裡可以吞的東西。不拖下去就沒有
@@ -232,8 +243,46 @@ let G, drag = null, holding = 0, brother = 3;
 const $ = id => document.getElementById(id);
 const up = (s, cls) => { $('up').insertAdjacentHTML('beforeend', `<p class="${cls || (s[0] === '「' ? 'said' : s[0] === '（' ? 'in' : '')}">${s}</p>`); $('up').scrollTop = 1e6; };
 const cellEl = i => $('grid').children[i];
-const held = () => HEART.flatMap(i => G.cells[i] || []);
-const where = id => G.cells.findIndex(c => c && c.includes(id));
+// 從心口出發，一路相鄰的詭物都算數
+function linked() {
+  const seen = HEART.filter(i => G.cells[i]), q = [...seen];
+  while (q.length) for (const j of ADJ[q.shift()]) if (G.cells[j] && !seen.includes(j)) { seen.push(j); q.push(j); }
+  return seen;
+}
+const held = () => linked().map(i => G.cells[i]);
+const mates = id => G.bonds.filter(b => b.includes(id)).map(b => b[0] === id ? b[1] : b[0]);
+const knotted = (a, seen = new Set([a])) => { mates(a).forEach(b => { if (!seen.has(b)) { seen.add(b); knotted(b, seen); } }); return seen; };
+// 送出去的幾樣沿著血管結起來（已經結在一起的不重複結）
+function tie(cellsSent) {
+  const made = [];
+  for (const i of cellsSent) for (const j of ADJ[i]) {
+    const a = G.cells[i], b = G.cells[j];
+    if (cellsSent.includes(j) && !knotted(a).has(b)) { G.bonds.push([a, b]); made.push(a, b); }
+  }
+  return [...new Set(made)];
+}
+// 把 from 的詭物拖到 to：結在一起的同伴挨得到就不動，挨不到就被扯著跟過來。扯不動回傳 false
+function place(from, to) {
+  const next = G.cells.slice(), id = next[from], q = [id], done = new Set([id]);
+  next[to] = id; next[from] = null;
+  const hop = a => { const d = Array(N).fill(99), s = [a]; d[a] = 0; while (s.length) { const x = s.shift(); for (const y of ADJ[x]) if (d[y] > d[x] + 1) { d[y] = d[x] + 1; s.push(y); } } return d; };
+  while (q.length) {
+    const parent = q.shift(), at = next.indexOf(parent);
+    for (const m of mates(parent)) {
+      if (done.has(m)) continue;
+      done.add(m); q.push(m);
+      const was = next.indexOf(m);
+      if (ADJ[at].includes(was)) continue;
+      const d = hop(was), spot = ADJ[at].filter(j => !next[j]).sort((a, b) => d[a] - d[b])[0];
+      if (spot === undefined) return false;
+      next[spot] = m; next[was] = null;
+    }
+  }
+  G.cells.forEach((v, i) => { if (next[i] !== v) wobble(i, (POS[i][0] - POS[from][0]) * .01, (POS[i][1] - POS[from][1]) * .01); });
+  G.cells = next;
+  return true;
+}
+const where = id => G.cells.indexOf(id);
 
 // 心口拼出什麼：寫好的擺法裡，用得上最多樣的那一個；多出來的就是跟著出來的
 function resolve(at, mine) {
@@ -263,14 +312,12 @@ const found = () => {
   return mine.length > 1 ? resolve(G.at, mine) : null;
 };
 
-function start() { G = { cells:Array(N).fill(null), doubt:0, offers:[], borrowed:false, fresh:new Set() }; enter('home'); }
+function start() { G = { cells:Array(N).fill(null), bonds:[], doubt:0, offers:[], borrowed:false, fresh:new Set() }; enter('home'); }
 const free = () => SPOTS.find(i => !G.cells[i]);
-function give(id) { G.cells[free()] = [id]; G.fresh = new Set([id]); }
 function offer(id) { if (where(id) < 0 && !G.offers.includes(id)) G.offers.push(id); }
 function enter(name) {
   Object.assign(G, { at:name, done:false, seen:new Set(), fresh:new Set() });
-  HEART.forEach(i => { if (G.cells[i]) { const j = free(); G.cells[j] = G.cells[i]; G.cells[i] = null; } });
-  if (name === 'home') ['mouth','hand','eye','pin','tongue'].forEach(id => G.cells[free()] = [id]);
+  if (name === 'home') ['mouth','hand','eye','pin','tongue'].forEach((id, i) => G.cells[SPOTS[i]] = id);
   (OFFERS[name] || []).forEach(offer);
   $('up').innerHTML = ''; $('acts').innerHTML = '';
   SCENES[name].text.forEach(t => up(t));
@@ -290,7 +337,7 @@ function showOffers() {
 }
 function swallow(id, cell) {
   G.offers = G.offers.filter(x => x !== id);
-  G.cells[cell] = [id]; G.fresh = new Set([id]);
+  G.cells[cell] = id; G.fresh = new Set([id]);
   up(`▸ 你吞下去了。${ITEMS[id][1]}`, 'born');
   showOffers(); wobble(cell, 0, 2.2); render();
 }
@@ -306,11 +353,9 @@ function act(f) {
   if (f.borrowed) { lines.push('你應她的聲音，是王嬸的。'); G.borrowed = true; }
   const cost = (r.doubt || 0) + (extra.length ? 1 : 0);
   G.doubt += cost;
-  // 用過的長成一團，從此分不開
-  const used = HEART.filter(i => G.cells[i]), lump = held();
-  used.forEach(i => G.cells[i] = null);
-  const to = free(); G.cells[to] = lump; wobble(to, 0, 2.4);
-  if (used.length > 1) lines.push(`（${lump.map(x => ITEMS[x][0]).join('')}長在了一起。）`);
+  // 送出去的結成死結
+  const made = tie(linked());
+  if (made.length) lines.push(`（${made.map(x => ITEMS[x][0]).join('、')}結在一起了。）`);
   (r.get || []).forEach(offer);
   if (G.doubt >= 3) return finish('e_woke', lines);
   if (ENDS[r.next]) return finish(r.next, lines);
@@ -336,7 +381,7 @@ const wob = Array.from({ length:N }, () => ({ x:0, y:0, vx:0, vy:0 }));
 function wobble(i, dx, dy) { wob[i].vx += dx; wob[i].vy += dy; }
 let veins = [];
 function buildVeins() {
-  for (let i = 0; i < N; i++) for (const j of ADJ[i]) if (j > i) {
+  for (const [i, j] of EDGES) {
     const [x1, y1] = POS[i], [x2, y2] = POS[j], k = ((i * 7 + j) % 5 - 2) * 1.6, nx = -(y2 - y1), ny = x2 - x1, len = Math.hypot(nx, ny) || 1;
     const el = svgEl('g', 'vein', $('veins'));
     veins.push({ i, j, el, a:[x1, y1], b:[x2, y2], c:[(x1 + x2) / 2 + nx / len * k, (y1 + y2) / 2 + ny / len * k], rest:Math.hypot(x2 - x1, y2 - y1), body:svgEl('path', 'body', el), core:svgEl('circle', 'core', el) });
@@ -358,17 +403,19 @@ function sinew(p, c, q, end, waist, to, swell) {
 const BEAT = [[141, 37, 29], [224, 80, 60]];
 function drawVein(v, n, now) {
   const A = wob[v.i], B = wob[v.j], p = [v.a[0] + A.x, v.a[1] + A.y], q = [v.b[0] + B.x, v.b[1] + B.y], c = [v.c[0] + (A.x + B.x) / 2, v.c[1] + (A.y + B.y) / 2];
-  const heart = HEART.includes(v.i) && HEART.includes(v.j), live = G.cells[v.i] && G.cells[v.j] || heart && !G.done && found();
-  const squeeze = heart && document.body.classList.contains('squeeze');
-  const end = (live ? 2.2 : 1.5) * (squeeze ? 1.7 : 1), stretch = Math.min(1.5, (v.rest / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)) ** 3), waist = (live ? 1 : .65) * stretch * (squeeze ? 2 : 1);
+  const a = G.cells[v.i], b = G.cells[v.j], bond = a && b && mates(a).includes(b);
+  const sending = G.sent.has(v.i) && G.sent.has(v.j);
+  const heart = HEART.includes(v.i) && HEART.includes(v.j), live = sending || heart && !G.done && found();
+  const squeeze = sending && document.body.classList.contains('squeeze');
+  const end = (bond ? 3.4 : live ? 2.2 : 1.2) * (squeeze ? 1.5 : 1), stretch = Math.min(1.5, (v.rest / (Math.hypot(q[0] - p[0], q[1] - p[1]) || 1)) ** 3), waist = (bond ? 2.1 : live ? 1 : .5) * stretch * (squeeze ? 1.8 : 1);
   let swell = () => 0, color = '', at = -1;
   if (squeeze) { at = ((now / 380 + n * .173) % 1) * 1.3 - .15; swell = t => 1.8 * Math.exp(-((t - at) ** 2) / .006); }
   else if (live) {
     swell = t => thump(now / 1700 - t * .22 - n * .02) * .6;
     const m = Math.min(1, thump(now / 1700 - .11 - n * .02) * .6); color = 'rgb(' + BEAT[0].map((x, i) => Math.round(x + (BEAT[1][i] - x) * m)).join() + ')';
   }
-  v.el.setAttribute('class', 'vein' + (live ? ' live' : ''));
-  v.body.style.fill = color;
+  v.el.setAttribute('class', 'vein' + (bond ? ' bond' : '') + (live ? ' live' : ''));
+  v.body.style.fill = bond && !sending ? '' : color;
   v.body.setAttribute('d', sinew(p, c, q, end, waist, 1, swell));
   v.core.setAttribute('r', 0);
 }
@@ -381,7 +428,7 @@ function swing() {
   const squeeze = document.body.classList.contains('squeeze');
   wob.forEach((w, i) => {
     // 按住時三顆心口往中間擠
-    if (squeeze && HEART.includes(i)) { const m = HEART.reduce((a, k) => [a[0] + POS[k][0] / 3, a[1] + POS[k][1] / 3], [0, 0]); w.vx += (m[0] - POS[i][0]) * .018; w.vy += (m[1] - POS[i][1]) * .018; }
+    if (squeeze && G.sent.has(i)) { w.vx += (50 - POS[i][0]) * .012; w.vy += (50 - POS[i][1]) * .012; }
     w.vx = (w.vx - w.x * .12) * .82; w.vy = (w.vy - w.y * .12) * .82; w.x += w.vx; w.y += w.vy;
   });
 }
@@ -393,16 +440,17 @@ function loop(now) {
 function render() {
   const g = $('grid');
   if (!g.children.length) POS.forEach(([x, y], i) => { const c = document.createElement('div'); c.dataset.i = i; c.style.left = x - CS / 2 + '%'; c.style.top = y - CS / 2 + '%'; g.appendChild(c); });
-  G.cells.forEach((l, i) => {
+  G.sent = new Set(linked());
+  G.cells.forEach((id, i) => {
     const c = cellEl(i);
-    c.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (l && l.length > 1 ? ' fused n' + Math.min(l.length, 4) : '') + (l && l.some(x => G.fresh.has(x)) ? ' new' : '');
-    c.innerHTML = l ? `<span class="g o-${l[0]}">${l.map(x => ITEMS[x][0]).join('')}</span><span class="n">${l.length > 1 ? '黏在一起' : NAME[l[0]]}</span>` : '';
+    c.className = 'cell' + (HEART.includes(i) ? ' heart' : '') + (G.sent.has(i) ? ' sent' : '') + (id && G.fresh.has(id) ? ' new' : '');
+    c.innerHTML = id ? `<span class="g o-${id}">${ITEMS[id][0]}</span><span class="n">${NAME[id]}</span>` : '';
   });
   const f = !G.done && found();
-  let hint = '把詭物拖進正中那三顆心口。';
+  let hint = '把詭物拖進正中那三顆心口。挨著的會一起送出去。';
   if (f) {
-    const [, label, r] = f.opt;
-    hint = !r.next && G.seen.has(r.say[0]) ? `試過了：${label}` : `按住心口 ▸ ${label}` + (r.next && (held().length > 1 && HEART.filter(i => G.cells[i]).length > 1) ? '　（用完會黏住）' : '') + (r.next && f.extra.length ? '　有別的會跟著出來' : '');
+    const [, label, r] = f.opt, out = held().map(x => ITEMS[x][0]).join('');
+    hint = !r.next && G.seen.has(r.say[0]) ? `試過了：${label}` : `按住心口 ▸ ${label}（送出：${out}）` + (r.next && f.extra.length ? `　多帶了${f.extra.map(x => ITEMS[x][0]).join('')}` : '');
   }
   if (f && f.ways > 1) hint += `　⟳ 點這行換一種（${f.ways} 種）`;
   $('hint').textContent = G.done ? '' : hint;
@@ -445,7 +493,7 @@ addEventListener('pointermove', e => {
   if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
   drag.moving = true; cancelHold();
   const gh = $('ghost'); gh.style.display = 'flex'; gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px';
-  gh.textContent = drag.offer ? ITEMS[drag.offer][0] : G.cells[drag.from].map(x => ITEMS[x][0]).join('');
+  gh.textContent = ITEMS[drag.offer || G.cells[drag.from]][0];
   const d = Math.hypot(e.clientX - drag.ox, e.clientY - drag.oy), w = Math.max(3, 24 - d / 10);
   $('fx').innerHTML = drag.offer ? '' : `<path d="M${drag.ox} ${drag.oy} Q ${(drag.ox + e.clientX) / 2} ${(drag.oy + e.clientY) / 2 + Math.min(40, d / 4)} ${e.clientX} ${e.clientY}" stroke="#8d251d" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
   if (!drag.offer) wobble(drag.from, (e.clientX - drag.ox) / d * .12, (e.clientY - drag.oy) / d * .12);
@@ -460,10 +508,14 @@ addEventListener('pointerup', e => {
     if (to !== null && !G.cells[to]) swallow(d.offer, to);
     return;
   }
-  if (!d.moving) { const f = found(); $('hint').textContent = G.cells[d.from].map(x => ITEMS[x][1]).join('　') + (!G.done && f ? `　按住心口 ▸ ${f.opt[1]}` : ''); return; }
+  if (!d.moving) { const f = found(); const knot = [...knotted(G.cells[d.from])].slice(1).map(x => ITEMS[x][0]).join('');
+    $('hint').textContent = ITEMS[G.cells[d.from]][1] + (knot ? `（跟${knot}結著）` : '') + (!G.done && f ? `　按住心口 ▸ ${f.opt[1]}` : ''); return; }
   if (to === null || to === d.from) return;
-  [G.cells[d.from], G.cells[to]] = [G.cells[to], G.cells[d.from]];
-  wobble(to, (POS[to][0] - POS[d.from][0]) * .02, (POS[to][1] - POS[d.from][1]) * .02);
+  const there = G.cells[to];
+  if (there) {                       // 兩顆都沒打結才能對調
+    if (mates(there).length || mates(G.cells[d.from]).length) return void ($('hint').textContent = '結住的只能拖到空的肉球。');
+    G.cells[to] = G.cells[d.from]; G.cells[d.from] = there; wobble(to, 1, 1);
+  } else if (!place(d.from, to)) return void ($('hint').textContent = '扯不動。那邊沒有位置給跟著它的。');
   render();
 });
 addEventListener('pointercancel', () => { cancelHold(); drag = null; $('ghost').style.display = 'none'; $('fx').innerHTML = ''; });
