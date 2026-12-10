@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飧仚・人　拼心口（小樣）</title>
+<style>
+  body { margin:0; background:#0d0908; color:#d9ceb5; font:18px/1.95 "DFKai-SB","BiauKai",serif; display:flex; justify-content:center; }
+  main { width:min(560px,100%); padding:14px 16px 40px; box-sizing:border-box; }
+  h1 { font-size:20px; letter-spacing:.3em; text-align:center; margin:0 0 8px; color:#e8d9b8; }
+  #text p { margin:0 0 10px; } #text p.said { color:#f3e6c8; } #text p.in { color:#c9707a; padding-left:1.5em; font-size:16px; } #text p.did { color:#8d7f73; font-size:15px; }
+  #belly { margin-top:14px; border-top:1px solid #2a1c18; padding-top:10px; }
+  .row { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; max-width:380px; margin:0 auto 6px; }
+  .cell { aspect-ratio:1; font:inherit; font-size:25px; color:#e8d9b8; background:#160f0d; border:1px solid #2f201b; border-radius:50%; cursor:pointer; padding:0; }
+  .cell.heart { border:2px solid #9a3b3b; background:#231112; }
+  .cell.sel { background:#5a3428; border-color:#c8903f; }
+  .cell.new { box-shadow:0 0 10px #c8903f; }
+  #info { font-size:14px; color:#8d7f73; text-align:center; min-height:2em; }
+  .btn { display:block; width:100%; font:inherit; text-align:left; color:#e8d9b8; background:#1a110f; border:1px solid #4a2c24; border-radius:4px; padding:7px 14px; margin-top:6px; cursor:pointer; }
+  .btn:disabled { color:#5d524a; border-color:#241815; cursor:default; }
+</style>
+<main>
+  <h1 id="title">拼心口</h1>
+  <div id="text"></div>
+  <div id="belly"><div id="grid"></div><div id="info"></div><div id="act"></div></div>
+</main>
+<script>
+const ITEMS = {
+  mouth:['嘴','肚裡的一張嘴。想說話，也想吃。'],
+  hand: ['手','肚裡的一隻手。想抓點什麼。'],
+  eye:  ['眼','肚裡的一隻眼。想盯著看。'],
+  pin:  ['簪','親娘的簪子。摸著它，想起「娘」這個字。'],
+  tongue:['師','師父的舌頭。它一開口，就是道長的口氣。'],
+  soil: ['土','缸底摳下來的乾土。'],
+  rice: ['米','灶上那一碗。硌手。'],
+  sis:  ['妹','妹妹掉的牙。她會的，它也會。'],
+  needle:['針','王嬸的針。能把東西縫住。'],
+  comb: ['梳','娘的木梳。想把打結的地方理順。'],
+};
+const key = a => [...a].sort().join('+');
+// 每一段：text 內文；get 這段開始時肚裡多出什麼；opts 心口拼得出的行動：[組合, 行動, 後果]
+// 後果：say 接下來的描寫、next 下一段或結局、doubt 娘起疑、get 得到、lose 失去
+const SCENES = {
+  home: { get:['mouth','hand','pin','tongue'], text:[
+    '你下山的時候，鞋底早就磨穿了。',
+    '灶邊坐著一個很瘦的女人。她抬起頭，看了你很久。「阿禾？」',
+    '你想答應，肚子裡好幾張嘴搶著要答。你一張一張按回去。',
+    '她彎腰撿起梳子。「怎麼打個水打這麼久。洗手，吃飯了。」'],
+    opts:[
+      [['mouth','hand'], '應一聲「好」，去洗手', { say:['「好。」你用自己的嘴說。'], next:'vat' }],
+      [['mouth','pin'], '「娘，我去了一年半。」', { say:['她掰著指頭算。算到第十根，還在往下掰。','妹妹大聲說：「哥說水缸要一年半才挑得滿！」'], doubt:1, next:'vat' }],
+      [['hand','pin'], '掏出簪子給她看', { say:['她盯著簪頭那穗很醜的稻子。「這不是我的。」她說，「那我頭上戴的是誰的？」','過了很久，她把簪子推回你手裡。'], doubt:1, next:'vat' }],
+      [['mouth','tongue'], '用道長的口氣問安', { say:['她撲通跪下去，額頭磕在地上。「道長，米我收下了，收下了。」','你叫了三聲娘，她才敢抬頭。'], doubt:1, next:'vat' }],
+    ] },
+  vat: { get:['soil','eye'], text:[
+    '水缸是乾的，缸底裂成一塊一塊。',
+    '妹妹走過來，十根指頭直直插進土裡，搓得很認真。抽出來甩了甩，甩出幾點紅的。',
+    '娘在你身後看著。'],
+    opts:[
+      [['hand','soil'], '把手指狠狠插進土裡，洗給娘看', { say:['指甲翻了起來，你沒有停。鮮紅混著濁黃的沙土，在缸底和成一團泥。','「娘，洗乾淨了。」她瞇著眼看你的指縫：「手都凍紅了。」','妹妹趁她轉身，往你嘴裡塞了一顆很小的東西。是牙。'], get:['sis'], next:'meal' }],
+      [['mouth','soil'], '「缸裡沒水啊。」', { say:['「我早上才挑的。」她往缸裡看了很久。「我早上⋯⋯是在哪裡？」','妹妹一頭撞在她腿上，哭著喊餓。她這才走開，妹妹塞給你一顆牙。'], doubt:1, get:['sis'], next:'meal' }],
+      [['eye','soil'], '盯著缸底看，不動', { say:['缸底的裂縫裡，有一小片指甲。不是妹妹的。','「看什麼呢？」娘也湊過來看，看見了，臉色一點一點灰下去。','妹妹把土一攪，蓋住了，順手往你掌心按了一顆牙。'], doubt:1, get:['sis'], next:'meal' }],
+    ] },
+  meal: { get:['rice'], text:[
+    '桌上三碗飯，冒著熱氣。村子裡很久沒有米了。',
+    '「道長送的。七斤呢。」她扒了一大口，嚼得喀啦喀啦響，嘴角滲出一線紅。',
+    '（吃。）（好香。）（吃吧吃吧。）'],
+    opts:[
+      [['mouth','rice'], '大口吃下去', { say:['第一下咬下去，後槽牙崩掉一角。飯粒是碎石子。','石子刮開腮肉，血把土和稀，滑滑地往喉嚨裡送。肚子裡一陣歡呼，你停不下來。'], next:'e_soil' }],
+      [['mouth','rice','sis'], '照妹妹那樣，嚼空氣', { say:['你把空筷子送到嘴邊，嚼得太像了，咬破了自己的舌頭。','她看著你嘴角的血，滿意地笑了。跟她的一樣。'], next:'wang' }],
+      [['hand','rice'], '把碗打翻', { say:['「這是米！米！」一巴掌拍在你背上。','她蹲下去，連碎瓷帶石子一把一把往懷裡攏。什麼都忘了。'], next:'wang' }],
+      [['mouth','rice','pin'], '「娘，這米是拿什麼換的？」', { say:['她笑著要回答，嘴張開了，沒有聲音。「我跪在山門口⋯⋯道長說好⋯⋯」','妹妹把自己的碗砸了，這才打斷。'], doubt:2, next:'wang' }],
+    ] },
+  wang: { text:[
+    '天快黑了，王嬸在窗外探頭，臉貼得很近，窗紙上沒有一點熱氣。',
+    '「他娘，你不是上山找他去了嗎？那天夜裡走的。你什麼時候回來的？」',
+    '梳子掉在地上。'],
+    opts:[
+      [['mouth','pin'], '「是我娘送我上山，您還借了她針。」', { say:['「⋯⋯是，借了針。」王嬸高興起來。她把手伸到腦後，從後頸裡一寸一寸抽出一根針，頭一點一點歪下去。','針是濕的。你接了。'], get:['needle'], next:'hair' }],
+      [['mouth','tongue'], '讓師父的舌頭笑一聲', { say:['笑出來的不是你。王嬸認得那個笑法，一路鞠躬退進暮色裡。「道長慢走。」','娘慢慢轉過頭看你。'], doubt:1, next:'hair' }],
+      [['mouth','sis'], '學妹妹喊肚子餓', { say:['「餓！娘我餓！」妹妹立刻跟著你喊，兩個人喊得比王嬸大聲。','王嬸的話被蓋過去了。她站了一會兒，忘了自己為什麼來。'], next:'hair' }],
+      [['hand','rice'], '抓一把米塞給王嬸', { say:['她雙手捧住，臉埋進去，嚼得滿窗都是響聲，一邊嚼一邊走遠了。','娘看著米袋，數了數，什麼也沒說。'], doubt:1, next:'hair' }],
+    ] },
+  hair: { get:['comb'], text:[
+    '睡前，她讓你坐在矮凳上。梳齒刮過頭皮，一下一道。',
+    '有人哼起歌來，調子很慢。哼歌的是你。',
+    '梳子停了。「我沒教過你這個。我不會唱。⋯⋯誰教你的？」'],
+    opts:[
+      [['mouth','sis'], '「妹妹教我的。」', { say:['妹妹立刻哼起來，哼得亂七八糟。「難聽死了。」娘笑出來，硬扯開那個結，頭皮嗤的一聲。','她拍拍你的背：「睡去。」'], next:'knock' }],
+      [['mouth','pin'], '「是我娘。」', { say:['「哪一個娘。」這句話沒有問號。','「梳頭的這個。」她很久沒有動，接著梳，這一次很慢。'], next:'knock' }],
+      [['mouth','soil'], '「山上學的。」', { say:['「山上很黑。」她說，「後山。我在那裡聽過一個孩子哭。」','半截的指甲掐進你的肩膀。'], doubt:1, next:'knock' }],
+      [['hand','comb'], '接過梳子，換你替她梳', { say:['她的頭髮裡全是土，梳一下掉一撮。你梳得很慢。','她忘了自己問過什麼。'], next:'knock' }],
+    ] },
+  knock: { text:[
+    '三更。有人敲門。三下，很客氣。',
+    '「徒兒。米收到了嗎？收到了，為師天亮來領人。」',
+    '是師父的聲音。可是師父在你肚子裡。簾子那邊，娘坐了起來，摸黑找鞋。'],
+    opts:[
+      [['hand','pin','comb'], '兩個娘的東西攥在手裡，擋在門口', { say:['「這家不缺人。」你用自己的嘴說。','門外站了很久。然後他問，可不可以進來坐一下。'], next:'e_home' }],
+      [['mouth','tongue','rice'], '以道長的口氣：「米拿回去。」', { say:['門外和門裡是同一個聲音。外面那個愣住了。','他把道袍從門縫塞進來。很重，結著硬塊。'], next:'e_seat' }],
+      [['hand','needle'], '把娘的衣角縫在草蓆上', { say:['她扯了一下，沒扯起來，嘟囔著躺回去。','敲門聲響到天亮。沒有人應。'], next:'e_dawn' }],
+      [['mouth','sis'], '「睡了。」', { say:['你和妹妹一起說的，一個字不差。','「睡了啊。」門外想了很久，「那就領醒著的。」','娘還在找鞋。'], next:'e_mom' }],
+    ] },
+};
+const ENDS = {
+  e_soil: ['落地生根', '第五碗以後，有細細的白根從你腳趾縫裡鑽出來。後山多了一塊地。'],
+  e_home: ['守住這個家', '他在門檻上坐到天亮，鞋底磨沒了，磨的是腳底。你給他倒了一碗水。缸是乾的，他還是喝了。'],
+  e_seat: ['接了那個位子', '你穿上去，剛剛好。娘在身後說：「是道長，要好好謝人家。」'],
+  e_dawn: ['熬到天亮', '沒有雞叫，天自己亮了。門板外面一排指節印，裡面嵌著皮。今晚他還會來。'],
+  e_mom: ['他領走了醒著的', '灶邊空了。妹妹盯著那張矮凳：「以前都會回來的。」'],
+  e_woke: ['她想起來了', '「啊。」她輕輕叫了一聲。「我沒有回來啊。」土從袖口、領口、嘴裡往外落。'],
+};
+
+let G, brother = 3;
+const $ = id => document.getElementById(id);
+const line = (s, cls) => $('text').insertAdjacentHTML('beforeend', `<p class="${cls || (s[0] === '「' ? 'said' : s[0] === '（' ? 'in' : '')}">${s}</p>`);
+function start() {
+  G = { at:null, doubt:0, cells:Array(15).fill(null), sel:null, fresh:new Set() };
+  enter('home');
+}
+function give(id) { if (!G.cells.includes(id)) { const free = [0,1,2,3,4,10,11,12,13,14,5,9].find(i => !G.cells[i]); G.cells[free] = id; G.fresh.add(id); } }
+function enter(name) {
+  G.at = name; G.sel = null; G.fresh = new Set();
+  const s = SCENES[name];
+  (s.get || []).forEach(give);
+  // 上一段留在心口的先放回去
+  [6,7,8].forEach(i => { const id = G.cells[i]; if (id) { G.cells[i] = null; const free = [0,1,2,3,4,10,11,12,13,14,5,9].find(j => !G.cells[j]); G.cells[free] = id; } });
+  $('text').innerHTML = '';
+  s.text.forEach(t => line(t));
+  render();
+}
+const heart = () => [6,7,8].map(i => G.cells[i]).filter(Boolean);
+const found = () => heart().length > 1 && SCENES[G.at].opts.find(o => key(o[0]) === key(heart()));
+function act(opt) {
+  const r = opt[2];
+  (r.get || []).forEach(give);
+  G.doubt += r.doubt || 0;
+  const said = [`▸ ${opt[1]}`, ...r.say];
+  if (r.doubt) said.push(G.doubt >= 3 ? '' : G.doubt === 2 ? '娘看你的眼神，像在數什麼。' : '娘多看了你一眼。');
+  const lines = said.filter(Boolean);
+  if (G.doubt >= 3) return finish('e_woke', lines);
+  if (ENDS[r.next]) return finish(r.next, lines);
+  $('text').innerHTML = ''; lines.forEach((t, i) => line(t, i === 0 ? 'did' : ''));
+  $('grid').innerHTML = ''; $('info').textContent = ''; $('act').innerHTML = '';
+  button('往下', () => enter(r.next));
+}
+function finish(end, lines) {
+  const [title, text] = ENDS[end];
+  $('title').textContent = title;
+  $('text').innerHTML = ''; lines.forEach((t, i) => line(t, i === 0 ? 'did' : '')); line(text);
+  $('grid').innerHTML = ''; $('info').textContent = ''; $('act').innerHTML = '';
+  button('下一個哥哥下山了', () => { brother++; $('title').textContent = '拼心口'; start(); });
+}
+function button(label, fn, off) { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.disabled = !!off; b.onclick = fn; $('act').appendChild(b); }
+function move(from, to) { if (from === to) return; [G.cells[from], G.cells[to]] = [G.cells[to], G.cells[from]]; G.sel = null; render(); }
+function click(i) {
+  if (G.sel !== null) return G.sel === i ? (G.sel = null, render()) : move(G.sel, i);
+  if (G.cells[i]) { G.sel = i; render(); }
+}
+function render() {
+  $('grid').innerHTML = '';
+  for (let r = 0; r < 3; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    for (let c = 0; c < 5; c++) {
+      const i = r * 5 + c, id = G.cells[i], b = document.createElement('button');
+      b.className = 'cell' + (i >= 6 && i <= 8 ? ' heart' : '') + (G.sel === i ? ' sel' : '') + (G.fresh.has(id) ? ' new' : '');
+      b.textContent = id ? ITEMS[id][0] : '';
+      b.onclick = () => click(i);
+      b.draggable = !!id;
+      b.ondragstart = e => e.dataTransfer.setData('text', i);
+      b.ondragover = e => e.preventDefault();
+      b.ondrop = e => { e.preventDefault(); move(+e.dataTransfer.getData('text'), i); };
+      row.appendChild(b);
+    }
+    $('grid').appendChild(row);
+  }
+  const sel = G.sel !== null && G.cells[G.sel];
+  $('info').textContent = sel ? ITEMS[sel][1] : '把詭物擺進正中紅圈（心口），拼出你要做的事。';
+  $('act').innerHTML = '';
+  const o = found();
+  if (o) button(`就這麼辦：${o[1]}`, () => act(o));
+  else button(heart().length > 1 ? '身子不知道該做什麼' : '心口至少要兩樣', () => {}, true);
+}
+start();
+</script>
+</html>
