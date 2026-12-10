@@ -86,6 +86,60 @@ function picks(list) {
   return { item, fused };
 }
 
+// 新手／老手：看這一局是該玩家的第幾局
+const NEWBIE = 3, isNewbie = g => g.nth <= NEWBIE;
+
+// 詭物收益：重算每一步各件詭物的產出（修為），人性則從事件文字歸給開頭寫到的那件詭物。
+// 傳回 { item: {id: {games, months, power, human, cost}}, check: [對得上的步數, 總步數] }
+//   power＝這件詭物產出的修為合計（含屍丹炸開）；months＝在體內且醒著的月數合計
+//   human＝它在體內帶來的人性增減；cost＝取得它付的人性（吞下、糾纏）
+function yields(list) {
+  const item = {}, check = [0, 0];
+  const of = id => item[id] || (item[id] = { games: 0, months: 0, power: 0, human: 0, cost: 0 });
+  for (const g of list) {
+    const E = require(`../games/eerie-cultivation/v${g.version}/engine.js`);
+    const ids = Object.fromEntries(Object.entries(E.ORGANS).map(([id, o]) => [o.name, id]));
+    ids['後娘的髮簪'] = 'keep';
+    const isOrgan = o => !!o && o.id !== 'scar' && o.id !== 'closed', seen = new Set();
+    let prev = E.create(g.s.seed, false, g.s.deep);
+    for (const { a, s } of g.steps) {
+      const events = s.last.events.map(e => e.text);
+      if (a.type !== 'event') {
+        // 行動做完、運轉之前的盤面
+        const cells = prev.cells.map(o => (o ? { ...o, asleep: false } : o)); cells.g = prev.graph;
+        if (a.type === 'eat' || a.type === 'gorge') cells[a.cell] = { id: s.history.at(-1).offers[a.offer], age: 0, eaten: 0, boost: 0, born: 1e9, ...(prev.spent ? { fake: true } : {}) };
+        else if (a.type === 'cut') cells[a.cell] = null;
+        else if (a.sleep !== undefined) cells[a.sleep].asleep = true;
+        const out = E.outputs(cells), base = out.reduce((x, y) => x + y, 0);
+        // 人性低時整體產出多兩成；用實際增加量判斷這一步有沒有加成
+        const blast = events.filter(t => /炸開了，修為 \+36/.test(t)).length * 36, got = s.power - prev.power - blast;
+        const factor = base && got === Math.floor(base * 1.2) ? 1.2 : 1;
+        check[1]++; if (got === Math.floor(base * factor)) check[0]++;
+        cells.forEach((o, i) => { if (!isOrgan(o)) return; seen.add(o.id); if (!o.asleep) { of(o.id).months++; of(o.id).power += out[i] * factor; } });
+        if (blast) of('corpse').power += blast;
+      }
+      for (const t of events) {
+        const born = /長成了一個東西——([^。]+)。人性 −(\d+)/.exec(t);
+        if (born && ids[born[1]]) { of(ids[born[1]]).cost += +born[2]; seen.add(ids[born[1]]); continue; }
+        const named = [...t.matchAll(/([\u4e00-\u9fff的]+?)\([^)]*\)/g)].map(m => m[1]);
+        const find = n => ids[n] || ids[Object.keys(ids).find(k => n.endsWith(k))];
+        const id = named.map(find).find(Boolean) || (/紙替身替你燒了/.test(t) ? 'paper' : /替身偶替你燒了/.test(t) ? 'doll' : null);
+        if (!id) continue;
+        const eat = /吞下[^，]+，人性 −(\d+)/.exec(t);
+        if (eat) { of(id).cost += +eat[1]; continue; }
+        if (/剜出了/.test(t)) continue;
+        const back = /替你燒了，人性回到 (\d+)/.exec(t);
+        if (back) { of(id).human += +back[1]; continue; }
+        const m = /人性 ([+−])(\d+)/.exec(t);
+        if (m) of(id).human += (m[1] === '+' ? 1 : -1) * +m[2];
+      }
+      prev = s;
+    }
+    seen.forEach(id => of(id).games++);
+  }
+  return { item, check };
+}
+
 function report({ games, skipped, total }) {
   const out = [`# 遊玩數據`, '', `共 ${total} 列，納入 ${games.length} 局。排除：${Object.entries(skipped).map(([k, n]) => `${k} ${n}`).join('、')}。`];
   const keys = [...new Set(games.map(g => `${g.version} ${g.mode}`))].sort();
@@ -107,6 +161,16 @@ function report({ games, skipped, total }) {
       out.push(`| ${E.ORGANS[id].name}${x.offered >= 30 && x.picked / x.offered < .08 ? ' ⚠' : ''} | ${x.offered} | ${pct(x.picked / x.offered)} | ${w(x.yes)} | ${w(x.no)} |`);
     });
     out.push('', '「選了／沒選之後通關」沒有控制月份與玩家程度，只用來找線索，不能直接當強弱。', '');
+    // 新手與老手分開看被選比例
+    const young = list.filter(isNewbie), old = list.filter(g => !isNewbie(g)), a = picks(young).item, b = picks(old).item;
+    const share = x => (x ? `${pct(x.picked / x.offered)}（${x.offered}）` : '—');
+    out.push(`### 新手（第 1–${NEWBIE} 局，${young.length} 局、${byPlayer(young).length} 人）與老手（${old.length} 局、${byPlayer(old).length} 人）`, '');
+    out.push(winLine('新手通關率', young.filter(g => g.over)), winLine('老手通關率', old.filter(g => g.over)), '', '| 詭物 | 新手被選（提供次數） | 老手被選（提供次數） |', '|---|---|---|');
+    Object.keys(item).sort((x, y) => item[y].picked / item[y].offered - item[x].picked / item[x].offered).forEach(id => out.push(`| ${E.ORGANS[id].name} | ${share(a[id])} | ${share(b[id])} |`));
+    const y = yields(list), per = (v, n) => (n ? (v / n).toFixed(1) : '—');
+    out.push('', '### 詭物收益（所有出現過的詭物，含合成物）', '', '| 詭物 | 出現局數 | 修為合計 | 每件每月修為 | 每局人性（在體內） | 每局取得代價 |', '|---|---|---|---|---|---|');
+    Object.entries(y.item).filter(([, x]) => x.games).sort((p, q) => q[1].power - p[1].power).forEach(([id, x]) => out.push(`| ${E.ORGANS[id].name} | ${x.games} | ${Math.round(x.power)} | ${per(x.power, x.months)} | ${per(x.human, x.games)} | ${x.cost ? '−' + per(x.cost, x.games) : '0'} |`));
+    out.push('', `收益是從紀錄重算的：${y.check[0]}／${y.check[1]} 步的修為合計和實際一致。人性是事件上寫的數字，超過上限被浪費掉的部分也算在內。`, '');
     const all = E.RECIPES.map(r => r[2]);
     out.push(`- 合成出現過的局數：${all.filter(id => fused[id]).sort((a, b) => fused[b] - fused[a]).map(id => `${E.ORGANS[id].name} ${fused[id]}`).join('、') || '無'}`);
     out.push(`- 沒人合成出來：${all.filter(id => !fused[id]).map(id => E.ORGANS[id].name).join('、') || '無'}`);
@@ -124,7 +188,7 @@ async function source(file) {
   return res.text();
 }
 
-module.exports = { decided, load, report, picks, wilson, source, parseCsv, who };
+module.exports = { decided, load, report, picks, yields, isNewbie, wilson, source, parseCsv, who };
 if (require.main === module) (async () => {
   const text = await source(process.argv[2]);
   if (text === null) return console.log('給一個 CSV 檔名，或把 plays 分頁發佈的 CSV 網址存到 feedback/plays.url');

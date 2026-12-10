@@ -1,7 +1,7 @@
 // 把遊玩數據畫成圖表網頁。平常雙擊 scripts/stats.cmd，由本機伺服器（watch.js）每次開啟時重抓資料。
 // 也可以 node scripts/stats-html.js [plays.csv] 存成 feedback/stats.html（已列入 .gitignore，只放本機）。頁面裡玩家只以代號顯示（前四碼或你在 players.json 取的名字），不含完整編號。
 const fs = require('fs'), path = require('path');
-const { decided, load, picks, wilson, source, who } = require('./stats.js');
+const { decided, load, picks, yields, isNewbie, wilson, source, who } = require('./stats.js');
 const ROOT = path.join(__dirname, '..');
 const engine = v => require(`../games/eerie-cultivation/v${v}/engine.js`);
 // 規則相同（引擎除第一行說明外一致）的版本合併看
@@ -29,7 +29,9 @@ function summarise(label, mode, list, authors) {
   const months = Array.from({ length: 18 }, (_, i) => done.filter(g => !g.win && g.month === i + 1).length);
   const items = Object.entries(item).map(([id, x]) => ({ name: E.ORGANS[id].name, offered: x.offered, picked: x.picked, win: x.yes, lose: x.no })).sort((a, b) => b.picked / b.offered - a.picked / a.offered);
   const recipes = E.RECIPES.map(r => ({ name: E.ORGANS[r[2]].name, from: `${E.ORGANS[r[0]].name}＋${E.ORGANS[r[1]].name}`, games: fused[r[2]] || 0 }));
-  return { label, mode, people: byPlayer(list, authors), games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
+  const y = yields(list), earned = Object.entries(y.item).filter(([, x]) => x.games).sort((a, b) => b[1].power - a[1].power)
+    .map(([id, x]) => ({ name: E.ORGANS[id].name, games: x.games, power: Math.round(x.power), per: x.months ? (x.power / x.months).toFixed(1) : '—', human: (x.human / x.games).toFixed(1), cost: (x.cost / x.games).toFixed(1) }));
+  return { earned, check: y.check, label, mode, people: byPlayer(list, authors), games: list.length, done: done.length, wins, players: new Set(list.map(g => g.player)).size, interval: done.length ? wilson(wins, done.length) : '—', target: mode === 'deep' ? [20, 35] : [50, 70], outcomes, months, items, recipes };
 }
 
 function groups(games, authors) {
@@ -106,6 +108,7 @@ const PAGE = data => `<!doctype html>
   <p class="stale" id="stale" hidden>這是存檔快照，重新整理<b>不會</b>抓新資料。要看即時內容：雙擊 <code>scripts/stats.cmd</code>，或在它開著時前往 <a href="http://127.0.0.1:8765/stats">http://127.0.0.1:8765/stats</a>。</p>
   <p class="muted" id="meta"></p>
   <label class="muted">看誰的資料 <select id="who"></select></label>
+  <label class="muted" id="expbox">玩家經驗 <select id="exp"><option value="">全部</option><option value="new">新手（每人第 1–3 局）</option><option value="old">老手（第 4 局起）</option></select></label>
   <label class="muted" id="noauthorbox"><input type="checkbox" id="noauthor"> 不含作者的局</label>
   <div class="filters" id="filters"></div>
   <div id="view"></div>
@@ -154,6 +157,9 @@ function draw(k) {
     + '<details><summary>看數字（含選與沒選之後的通關比例）</summary><table><tr><th>詭物</th><th>出現</th><th>選了</th><th>選了之後通關</th><th>沒選通關</th></tr>'
     + g.items.map(x => '<tr><td>' + x.name + '</td><td>' + x.offered + '</td><td>' + x.picked + '</td><td>' + pct(x.win[0], x.win[1]) + '（' + x.win[1] + '）</td><td>' + pct(x.lose[0], x.lose[1]) + '（' + x.lose[1] + '）</td></tr>').join('')
     + '</table><p class="muted">通關比例沒有控制月份與玩家程度，不能直接當作強弱。</p></details></section>'
+    + '<section><h2>詭物收益</h2><p class="muted">所有出現過的詭物（含合成物）。修為是它自己產出的；「在體內人性」是它發作帶來的增減；「取得代價」是吞下或糾纏扣的人性。後兩欄是有出現它的那些局的平均</p><table><tr><th>詭物</th><th>出現局數</th><th>修為合計</th><th>每件每月修為</th><th>在體內人性</th><th>取得代價</th></tr>'
+    + g.earned.map(x => '<tr><td>' + x.name + '</td><td>' + x.games + '</td><td>' + x.power + '</td><td>' + x.per + '</td><td>' + x.human + '</td><td>' + (+x.cost ? '−' + x.cost : '0') + '</td></tr>').join('')
+    + '</table><p class="muted">從紀錄重算，' + g.check[1] + ' 步裡有 ' + g.check[0] + ' 步的修為合計和實際一致。出現局數少的列不足為據。</p></section>'
     + '<section><h2>合成出現過的局數</h2><p class="muted">共 ' + g.games + ' 局</p><div class="rows">'
     + (found.map(r => row(r.name, r.games / most, r.games + ' 局', r.from, false, r.name + '＝' + r.from + '：' + r.games + ' / ' + g.games + ' 局')).join('') || '<p class="muted">還沒有任何合成。</p>') + '</div>'
     + '<p class="never">還沒出現（' + never.length + '）：' + never.map(r => r.name).join('、') + '</p></section>';
@@ -175,7 +181,9 @@ const biggest = () => ALL.reduce((best, g, k) => (!g.mixed && (ALL[best].mixed |
 // 選擇記在網址的 # 後面，重新整理抓新資料時不會跳回全部
 function pick() {
   one = D.players.find(p => p.name === $('who').value) || null;
-  ALL = one ? one.groups : $('noauthor').checked ? D.others : D.groups;
+  const set = $('exp').value ? D.exp[$('exp').value] : D;
+  ALL = one ? one.groups : $('noauthor').checked ? set.others : set.groups;
+  $('expbox').hidden = !!one;
   $('noauthorbox').hidden = !!one;
   location.replace('#' + encodeURIComponent(one ? one.name : ''));
   draw(ALL.length ? biggest() : 0);
@@ -185,6 +193,7 @@ $('who').value = decodeURIComponent(location.hash.slice(1));
 if (!$('who').value) $('who').value = '';
 $('who').onchange = pick;
 $('noauthor').onchange = pick;
+$('exp').onchange = pick;
 if (D.groups.length) pick(); else $('view').textContent = '還沒有可用的紀錄。';
 </script>
 </body>
@@ -203,7 +212,7 @@ async function build(file, snapshot = false) {
     const list = mine.slice().sort((a, b) => b.nth - a.nth).map(g => ({ nth: g.nth, date: g.date, version: g.version, mode: g.mode, over: g.over, win: g.win, month: g.month, result: !g.over ? '中途放棄' : g.win ? '通關' : OUTCOMES.find(o => o[0] === kindOf(g))[1] }));
     return { name: who(id), author: authors.has(id), list, groups: groups(mine, authors) };
   }).sort((a, b) => b.list.length - a.list.length);
-  const data = { players, made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, snapshot, skipped: Object.entries(skipped).filter(x => x[1]).map(([k, n]) => [k === '還在玩' ? '一天內未完' : k, n]), outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors) };
+  const data = { players, made: new Date().toLocaleString('zh-TW', { hour12: false }), total, used: games.length, snapshot, skipped: Object.entries(skipped).filter(x => x[1]).map(([k, n]) => [k === '還在玩' ? '一天內未完' : k, n]), outcomeNames: OUTCOMES.map(o => o[1]), groups: groups(games, authors), others: groups(games.filter(g => !authors.has(g.player)), authors), exp: Object.fromEntries([['new', games.filter(isNewbie)], ['old', games.filter(g => !isNewbie(g))]].map(([k, l]) => [k, { groups: groups(l, authors), others: groups(l.filter(g => !authors.has(g.player)), authors) }])) };
   return { html: PAGE(data), count: data.groups.length, used: games.length };
 }
 module.exports = { build };
