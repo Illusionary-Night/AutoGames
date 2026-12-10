@@ -365,6 +365,7 @@
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=b24f31ef"></script>
 <script src="lore.js?v=908e0918"></script>
+<script>if (/[?&]gate=1/.test(location.search)) document.write('<script src="gate-preset.js"><\/script>');</script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v38', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -500,6 +501,17 @@ function showScene(x, after) {
 function scenes(list, after) { if (!list.length) return after(); showScene(list[0], () => scenes(list.slice(1), after)); }
 
 // 回饋表單用的遊戲代號：尾碼 T 引導局、S 淺修、D 深修
+// 天門之上的入口：記下最近一次走到門前的丹田，之後可以從山門直接進
+const GATE = 'eerie-cultivation-gate';
+const keepGate = () => { if (E.canAscend(g) && !g.menu) { const { last, ...rest } = g; store.set(GATE, rest); } };
+function enterGate() {
+  const snap = store.get(GATE) || window.GATE_PRESET;
+  if (!snap) return;
+  clearTimers(); busy = false; reapSeen = new Set(); reapStop(); reapKey = ''; delete $('grid').dataset.layout; $('grid').innerHTML = '';
+  // 同一個丹田，換一個種子：送上門的東西、落點與異事都不同。這種局不上傳（紀錄無法從第一個月重播）
+  g = JSON.parse(JSON.stringify(snap)); g.cells.g = g.graph; Object.assign(g, TM.newGame('eerie-cultivation'), { seed: newSeed(), history: [], menu: true });
+  ascend();
+}
 const gameCode = (of = g) => 'EC-38' + (!of ? '' : of.tutorial ? 'T' : of.deep ? 'D' : 'S');
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform';
 const copyCode = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('hint').textContent = `已複製遊戲代號 ${gameCode()}`; }, () => {});
@@ -862,6 +874,7 @@ function skyEnding() {
   choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['回山門', '', title]]);
 }
 function ending() {
+  keepGate();
   if (g.sky) return skyEnding();
   if (g.tutorial) {
     if (A && soundMode) A.ending(g.over);
@@ -898,6 +911,7 @@ function title() {
     ['淺修', '門檻較低', () => start(newSeed(), false, false)],
     ['深修', '門檻高，後期太擠', () => start(newSeed(), false, true)],
     ...(ok ? [tutorial] : []),
+    ...(store.get(GATE) || window.GATE_PRESET ? [['天門之上', store.get(GATE) ? '用上次通關的丹田' : '測試丹田', enterGate]] : []),
     ['異聞錄', progress(), () => showCodex('tales', title)],
     ['設置', '聲音、版本、紀錄', () => showSettings(title)],
   ];
@@ -1396,6 +1410,7 @@ function render() {
 
 // 匿名上傳這一局目前的狀態（同一局覆蓋同一列）。紀錄只留重播需要的部分
 function upload() {
+  if (g.menu) return;
   TM.send({ gid: g.gid, pn: g.pn }, { code: gameCode(), mode: g.deep ? 'deep' : 'shallow', tutorial: g.tutorial, seed: g.seed, status: g.over ? 'over' : 'playing', result: g.over ? g.over.why : '',
     month: g.month, steps: g.history.length, power: g.power, human: g.human, need: g.need[E.nextTrial(g.month, g.trials) ?? g.month], record: record().split('\n').map(l => l.split('｜')[0]).join('\n') });
 }
