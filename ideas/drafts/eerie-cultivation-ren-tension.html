@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飧仚・人　應娘一聲（小樣）</title>
+<style>
+  * { box-sizing:border-box; user-select:none; }
+  body { margin:0; height:100dvh; overflow:hidden; background:#16130f; color:#d8d2c4; font:18px/1.9 "DFKai-SB","BiauKai",serif; display:flex; justify-content:center; }
+  main { width:min(520px,100%); height:100dvh; display:flex; flex-direction:column; position:relative; }
+  #bar { display:flex; gap:6px; padding:6px 10px 0; font:13px/1.5 sans-serif; }
+  #bar button { font:inherit; color:#a8978a; background:#110c0c; border:1px solid #2e1d1c; border-radius:3px; padding:3px 9px; cursor:pointer; }
+  #bar button.on { color:#f3e6c8; border-color:#c8903f; }
+  #up { flex:1 1 0; min-height:0; overflow-y:auto; padding:10px 22px 14px; position:relative; transition:box-shadow .6s; }
+  #up p { margin:0 0 8px; animation:in .5s both; } #up p.said { color:#fbf6e8; } #up p.near { color:#b9a58f; font-size:16px; }
+  #up p.born { color:#f0c9bd; border-left:3px solid #8d251d; padding-left:10px; background:radial-gradient(ellipse at 0% 50%,#6a150f66,transparent 70%); }
+  #low { flex:none; padding:20px 12px 12px; background:radial-gradient(ellipse at 50% 38%,#341514,#180a09 55%,#080404); border-top:3px solid #5a1c18; border-radius:46% 54% 0 0 / 20px 26px 0 0; box-shadow:0 -10px 24px #000a; touch-action:none; }
+  #grid { display:grid; grid-template-columns:repeat(5,1fr); gap:11px; max-width:390px; margin:0 auto; }
+  .cell { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; font:900 28px/1 "Noto Serif TC","PMingLiU",serif; color:#c9b687; text-shadow:0 0 14px #9c201a,2px 2px 0 #000; cursor:pointer; transition:transform .25s; }
+  .cell:nth-child(2n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
+  .cell.heart { border:2px solid #7a2420; background:radial-gradient(circle,#4a1512,#140606 78%); animation:heart var(--beat,1.7s) ease-in-out infinite; }
+  .cell.master { border-color:#6fae8f; box-shadow:0 0 18px #6fae8f; color:#d8f5e6; }
+  .cell.empty-src span { opacity:.15; }
+  .cell.over { box-shadow:0 0 18px #ff6a55; }
+  .cell span { display:inline-block; pointer-events:none; animation:breathe 4s ease-in-out infinite; }
+  .cell span.o-eye { animation:wink 4.6s infinite; } .cell span.o-mouth { animation:chew 3.1s ease-in-out infinite; } .cell span.o-tongue { animation:sway 1.1s ease-in-out infinite; }
+  body.squeeze .cell.heart { animation:strain .18s linear infinite; }
+  body.squeeze .cell.heart.l { transform:translateX(24%) scale(1.12,.9); } body.squeeze .cell.heart.r { transform:translateX(-24%) scale(1.12,.9); } body.squeeze .cell.heart.m { transform:scale(1.25); }
+  #hint { text-align:center; font-size:14px; color:#8d7f73; margin-top:10px; min-height:2.2em; line-height:1.5; }
+  #fx { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+  #ghost { position:fixed; z-index:6; width:62px; height:62px; margin:-31px 0 0 -31px; display:none; align-items:center; justify-content:center; border-radius:46% 54% 50% 50%; background:radial-gradient(circle,#5a1c18,#170707 78%); border:2px solid #ff6a55; font:900 28px "Noto Serif TC","PMingLiU",serif; color:#e8d9b8; pointer-events:none; }
+  #lump { position:fixed; z-index:6; width:70px; height:56px; margin:-28px 0 0 -35px; display:none; border-radius:44% 56% 52% 48%; background:radial-gradient(circle,#c0392b,#4a0f0b 72%); box-shadow:0 0 30px #c0392b; transition:top .7s cubic-bezier(.5,-.4,.7,1), transform .7s; }
+  @keyframes in { from { opacity:0; transform:translateY(6px); } }
+  @keyframes heart { 10% { transform:scale(1.07); } 20% { transform:scale(1); } 27% { transform:scale(1.04); } 36% { transform:scale(1); } }
+  @keyframes strain { 50% { filter:brightness(1.6); } }
+  @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
+  @keyframes wink { 0%,91%,100% { transform:scaleY(1); } 94% { transform:scaleY(.08); } }
+  @keyframes chew { 0%,60%,100% { transform:none; } 68% { transform:scale(1.08,.8); } 76% { transform:scale(.96,1.12); } }
+  @keyframes sway { 30% { transform:rotate(11deg) scaleY(1.12); } 70% { transform:rotate(-11deg); } }
+</style>
+<main>
+  <div id="bar"><button id="m-step">看步數</button><button id="m-time">看時鐘</button><button id="again">重來</button></div>
+  <div id="up"></div>
+  <div id="low"><div id="grid"></div><div id="hint"></div></div>
+</main>
+<svg id="fx"></svg><div id="ghost"></div><div id="lump"></div>
+<script>
+const HEART = [6,7,8], HOLD = 1200;
+const ITEMS = { mouth:['嘴','一張嘴。想說話。'], hand:['手','一隻手。想抓點什麼。'], eye:['眼','一隻眼。想盯著看。'], pin:['簪','親娘的簪子。'], soil:['土','缸底的土。'], tooth:['牙','妹妹的牙。'], tongue:['師','師父的舌頭。它在找一張嘴。'] };
+const NEAR = ['她停了手裡的梳子，等你。', '她往前湊了一點。「怎麼不應聲？」', '她盯著你的肚子看。衣裳底下有東西在拱。', '她伸手來摸。手很涼，指甲縫裡全是土。'];
+const SAY = {
+  'hand+mouth': ['「好。」', '你用自己的嘴說了一聲好，抬手去舀那缸沒有水的水。她點點頭，轉回灶邊。'],
+  'eye+mouth': ['「好。」', '你看著她的眼睛，用自己的嘴說了一聲好。她看了你很久，笑了。'],
+  'mouth+pin': ['「娘。」', '出口的不是「好」。她手裡的梳子掉在地上。很久以後她才應：「⋯⋯哎。」'],
+  'mouth+soil': ['「⋯⋯」', '你張嘴應她，掉出一團濕土。她看著地上，又看著你。'],
+};
+const MASTER = ['「善。」', '是道長的口氣。她撲通跪下去，額頭磕在地上：「道長，米我收下了，收下了。」'];
+let G, mode = 'step', drag = null, holding = 0, timer = 0;
+const $ = id => document.getElementById(id);
+const xy = i => [i % 5, (i / 5) | 0];
+const around = i => [i - 5, i + 5, i % 5 ? i - 1 : -1, i % 5 < 4 ? i + 1 : -1].filter(j => j >= 0 && j < 15);
+const up = (s, cls) => { $('up').insertAdjacentHTML('beforeend', `<p class="${cls || ''}">${s}</p>`); $('up').scrollTop = 1e6; };
+const cellEl = i => $('grid').children[i];
+const centre = i => { const r = cellEl(i).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+function start() {
+  clearInterval(timer); cancelHold();
+  G = { cells:Array(15).fill(null), near:0, moves:0, over:false, ticks:0 };
+  Object.assign(G.cells, { 0:'tongue', 2:'hand', 4:'mouth', 6:'soil', 8:'tooth', 11:'eye', 13:'pin' });
+  $('up').innerHTML = ''; $('up').style.boxShadow = ''; $('low').style.setProperty('--beat', '1.7s');
+  up('她彎腰撿起梳子，吹掉上面的灰。');
+  up('「怎麼打個水打這麼久。洗手，吃飯了。」', 'said');
+  up('她在等你應一聲。', 'near');
+  $('m-step').className = mode === 'step' ? 'on' : ''; $('m-time').className = mode === 'time' ? 'on' : '';
+  if (mode === 'time') timer = setInterval(tick, 1700);
+  render();
+}
+function tick() { if (G.over) return; G.ticks++; if (!holdingMaster()) creep(); if (G.ticks % 3 === 0) closer(); render(); }
+const holdingMaster = () => drag && drag.id === 'tongue';
+// 師父的舌頭往嘴爬；嘴不在心口時，往心口中間爬
+function creep() {
+  const from = G.cells.indexOf('tongue'), mouth = G.cells.indexOf('mouth');
+  if (from < 0 || HEART.includes(from) && around(from).includes(mouth)) return;
+  const goal = HEART.includes(mouth) ? mouth : 7;
+  const d = i => Math.abs(xy(i)[0] - xy(goal)[0]) + Math.abs(xy(i)[1] - xy(goal)[1]);
+  const next = around(from).filter(j => !G.cells[j] && (drag ? j !== drag.from : true)).sort((a, b) => d(a) - d(b))[0];
+  if (next !== undefined && d(next) < d(from)) { G.cells[next] = 'tongue'; G.cells[from] = null; if (HEART.includes(next)) cancelHold(); }
+}
+function closer() {
+  if (G.over) return;
+  if (G.near >= NEAR.length) return fail();
+  up(NEAR[G.near], 'near'); G.near++;
+  $('up').style.boxShadow = `inset 0 0 ${G.near * 34}px #000`;
+  $('low').style.setProperty('--beat', (1.7 - G.near * .3) + 's');
+}
+function fail() {
+  G.over = true; clearInterval(timer); cancelHold();
+  up('她掀開你的衣裳。', 'near'); up('「我兒子，」她說，「肚子裡沒有這些。」', 'said'); up('土從她的袖口往下落。她想起來了。', 'born');
+  render();
+}
+function moved(id) {
+  G.moves++;
+  if (mode === 'step') { if (id !== 'tongue') creep(); if (G.moves % 2 === 0) closer(); }
+  render();
+}
+function spoken() {
+  const ids = HEART.map(i => G.cells[i]).filter(Boolean);
+  if (ids.includes('tongue')) return ids.includes('mouth') ? MASTER : null;
+  return SAY[ids.sort().join('+')] || null;
+}
+function render() {
+  const g = $('grid');
+  if (g.children.length !== 15) { g.innerHTML = ''; for (let i = 0; i < 15; i++) { const c = document.createElement('div'); c.dataset.i = i; g.appendChild(c); } }
+  G.cells.forEach((id, i) => {
+    const c = cellEl(i), h = HEART.indexOf(i);
+    c.className = 'cell' + (h >= 0 ? ' heart ' + 'lmr'[h] : '') + (id === 'tongue' ? ' master' : '');
+    c.innerHTML = id ? `<span class="o-${id}">${ITEMS[id][0]}</span>` : '';
+  });
+  $('hint').textContent = G.over ? '' : spoken() ? '按住心口，把它擠上去。' : '把詭物拖進拖出心口（紅色三格），湊出你要應的那一聲。';
+  threat();
+}
+// 舌頭離嘴近的時候，伸出一絲筋
+function threat() {
+  const a = G.cells.indexOf('tongue'), b = G.cells.indexOf('mouth');
+  if (drag) return;
+  $('fx').innerHTML = '';
+  if (a < 0 || b < 0 || G.over) return;
+  const [ax, ay] = centre(a), [bx, by] = centre(b), far = Math.hypot(bx - ax, by - ay);
+  const reach = Math.max(.15, 1 - far / 330);
+  $('fx').innerHTML = `<path d="M${ax} ${ay} Q ${ax + (bx - ax) * reach / 2} ${ay + (by - ay) * reach / 2 + 14} ${ax + (bx - ax) * reach} ${ay + (by - ay) * reach}" stroke="#6fae8f" stroke-width="3" fill="none" opacity=".75" stroke-linecap="round"/>`;
+}
+function stretch(x, y) {
+  const [ax, ay] = centre(drag.from), d = Math.hypot(x - ax, y - ay), w = Math.max(3, 26 - d / 9);
+  $('fx').innerHTML = `<path d="M${ax} ${ay} Q ${(ax + x) / 2} ${(ay + y) / 2 + Math.min(40, d / 4)} ${x} ${y}" stroke="#8d251d" stroke-width="${w}" fill="none" stroke-linecap="round"/>`;
+}
+const under = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.dataset && el.dataset.i !== undefined ? +el.dataset.i : null; };
+
+// 按住不動 = 擠心口；拖開 = 搬
+function startHold() {
+  if (!spoken()) return;
+  document.body.classList.add('squeeze');
+  holding = setTimeout(birth, HOLD);
+}
+function cancelHold() { clearTimeout(holding); holding = 0; document.body.classList.remove('squeeze'); }
+function birth() {
+  const words = spoken(); cancelHold(); drag = null;
+  if (!words || G.over) return;
+  G.over = true; clearInterval(timer);
+  const [x, y] = centre(7), lump = $('lump'), top = $('up').getBoundingClientRect().bottom - 30;
+  HEART.forEach(i => G.cells[i] = null); render();
+  lump.style.transition = 'none'; lump.style.display = 'block'; lump.style.left = x + 'px'; lump.style.top = y + 'px'; lump.style.transform = 'none';
+  lump.getBoundingClientRect(); lump.style.transition = ''; lump.style.top = top + 'px'; lump.style.transform = 'scale(1.5,.7)';
+  setTimeout(() => { lump.style.display = 'none'; up(words[0], 'born'); up(words[1], 'born'); $('up').style.boxShadow = ''; $('hint').textContent = '按「重來」換一種應法。'; }, 720);
+}
+$('grid').addEventListener('pointerdown', e => {
+  const i = under(e.clientX, e.clientY);
+  if (G.over || i === null || !G.cells[i]) return;
+  drag = { from:i, id:G.cells[i], x:e.clientX, y:e.clientY, moving:false };
+  if (HEART.includes(i)) startHold();
+});
+addEventListener('pointermove', e => {
+  if (!drag || G.over) return;
+  if (!drag.moving && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 9) return;
+  drag.moving = true; cancelHold();
+  const gh = $('ghost'); gh.style.display = 'flex'; gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; gh.textContent = ITEMS[drag.id][0];
+  [...$('grid').children].forEach((c, i) => { c.classList.toggle('over', i === under(e.clientX, e.clientY)); c.classList.toggle('empty-src', i === drag.from); });
+  stretch(e.clientX, e.clientY);
+});
+addEventListener('pointerup', e => {
+  cancelHold(); $('ghost').style.display = 'none';
+  const d = drag; drag = null;
+  if (!d || G.over) return;
+  if (!d.moving) { $('hint').textContent = ITEMS[d.id][1] + (spoken() ? '　按住心口不放，把它擠上去。' : ''); return; }
+  const at = G.cells.indexOf(d.id), to = under(e.clientX, e.clientY); // 舌頭可能在你拖別的東西時移動過
+  if (at < 0 || to === null || to === at) return render();
+  [G.cells[at], G.cells[to]] = [G.cells[to], G.cells[at]];
+  moved(d.id);
+});
+addEventListener('pointercancel', () => { cancelHold(); drag = null; $('ghost').style.display = 'none'; render(); });
+$('m-step').onclick = () => { mode = 'step'; start(); };
+$('m-time').onclick = () => { mode = 'time'; start(); };
+$('again').onclick = start;
+start();
+// 版面一變就重新量血管的位置
+const relay = new ResizeObserver(() => threat()); relay.observe($('up')); relay.observe($('low'));
+</script>
+</html>
