@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>爬行目的地呈現對比</title>
+<style>
+  :root { color-scheme:dark; }
+  body { margin:0; background:#0c0909; color:#e8dfcd; font:15px/1.7 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px 12px; border-bottom:1px solid #3a2323; }
+  button { font:inherit; color:inherit; background:#170f0f; border:1px solid #3a2323; border-radius:4px; padding:4px 12px; cursor:pointer; }
+  button.on { border-color:#e0a84a; box-shadow:0 0 10px #c8903f66; }
+  .sep { width:1px; height:24px; background:#3a2323; }
+  p { margin:8px 12px; max-width:720px; }
+  #stage { display:flex; justify-content:center; padding:0 8px 16px; overflow:hidden; }
+  iframe { border:1px solid #3a2323; background:#000; transform-origin:0 0; display:block; }
+</style>
+</head>
+<body>
+<div class="bar"><span id="ways"></span><span class="sep"></span><span id="sizes"></span></div>
+<p id="note"></p>
+<div id="stage"><div id="holder"><iframe id="f" title="爬行示意盤面"></iframe></div></div>
+<script>
+const WAYS = [
+  ['a', 'A 現行藍字', '球的左上角寫藍色的「→代號」。'],
+  ['b', 'B 底緣小牌', '球的下緣掛一塊暗紅小牌「爬向 代號」。'],
+  ['c', 'C 虛線箭頭', '不寫字，盤面上畫一條往目的地蠕動的紅色虛線，目的地圈起來。'],
+  ['d', 'D 球緣指向', '不寫字也不畫線，只在球緣朝目的地的方向冒一個紅色尖角。'],
+];
+const SIZES = [['phone', '手機', 390, 780], ['desk', '電腦', 1280, 720]];
+let way = 'c', size = innerWidth < 900 ? 'phone' : 'desk';
+const $ = id => document.getElementById(id);
+function bar(id, list, now, set) {
+  $(id).innerHTML = '';
+  list.forEach(x => { const b = document.createElement('button'); b.textContent = x[1]; b.className = x[0] === now ? 'on' : ''; b.onclick = () => set(x[0]); $(id).appendChild(b); $(id).append(' '); });
+}
+function show(reload = true) {
+  bar('ways', WAYS, way, v => { way = v; show(); });
+  bar('sizes', SIZES, size, v => { size = v; show(false); });
+  $('note').textContent = WAYS.find(x => x[0] === way)[2];
+  const [, , w, h] = SIZES.find(x => x[0] === size), f = $('f'), k = Math.min(1, (innerWidth - 20) / w, size === 'desk' ? 1 : Math.max(.6, (innerHeight - 130) / h));
+  f.width = w; f.height = h; f.style.transform = `scale(${k})`;
+  $('holder').style.width = w * k + 'px'; $('holder').style.height = h * k + 'px';
+  if (reload) f.src = `index.html?crawl=${way}`;
+}
+onresize = () => show(false);
+show();
+</script>
+</body>
+</html>
