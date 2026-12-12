@@ -91,6 +91,10 @@
   @keyframes creep { 50% { transform:translateX(22%) rotate(7deg); } }
   .cell { position:absolute; width:15.6%; height:15.6%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
     border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
+  .zap { position:absolute; top:-6%; width:8%; pointer-events:none; z-index:8; animation:zap .45s ease-out forwards; }
+  .zap svg { width:100%; height:100%; overflow:visible; } .zap polyline { fill:none; stroke:#eef3ff; stroke-width:3; vector-effect:non-scaling-stroke; filter:drop-shadow(0 0 5px #6f8cff) drop-shadow(0 0 10px #6f8cff); }
+  @keyframes zap { 0%,30% { opacity:1; } 45% { opacity:.25; } 60% { opacity:1; } 100% { opacity:0; } }
+  .cell.mate { outline:2px dashed #e6a8d6; outline-offset:3px; }
   #body.wide .cell { width:12.4%; height:12.4%; }
   #body.wide .cell .g { font-size:5.2cqw; } #body.wide .cell .n { font-size:clamp(7px,1.7cqw,9px); } #body.wide .cell .cd { font-size:clamp(7px,1.5cqw,8px); }
   #body.wide .cell .out { font-size:10px; right:10%; top:4%; } #body.wide .cell .pos { font-size:8px; }
@@ -715,6 +719,12 @@ const STAT = { p: '修為', h: '人性' };
 const stat = (k, v) => `<span class="st ${k}${/^[−-]/.test(v) ? ' neg' : ''}" title="${STAT[k]} ${v}">${ICON[k]}<i>${STAT[k]} </i>${v}</span>`;
 // 一件詭物能纏什麼：認得的寫出對象與結果（名稱停上去有說明），其餘只告訴數量
 const named = (id, cls = '') => `<span class="tl ${cls}" data-tip="${id}">${E.ORGANS[id].name}</span>`;
+// 孽緣會自己往能合的那一件爬；回傳它找的對象與合出來的東西
+const mates = id => recipes().filter(r => (r[0] === id || r[1] === id) && E.BLIGHTS.includes(r[2]) && E.BLIGHTS.includes(r[0]) && E.BLIGHTS.includes(r[1])).map(r => [r[0] === id ? r[1] : r[0], r[2]]);
+function seeks(id) {
+  const all = mates(id);
+  return all.length ? `<span class="say">會自己爬去找：${all.map(([m, to]) => `${named(m, 'blightc')}（合成${known(to) ? named(to, 'blightc') : '？'}）`).join('、')}</span>` : '';
+}
 function ties(id) {
   const all = recipes().filter(r => r[0] === id || r[1] === id);
   if (!all.length) return '不與任何東西糾纏';
@@ -973,6 +983,14 @@ function showDeltas(seg, dp, dh) {
   const e = seg.evs.find(x => x.cell !== undefined);
   if (e && (dp || dh)) floatAt(e.cell, (dp ? `<div class="p">修為 ${dp > 0 ? '+' : '−'}${Math.abs(dp)}</div>` : '') + (dh ? hnum(dh) : ''));
 }
+// 一道從天上劈到那顆球的電光
+function zap(i) {
+  const [x, y] = g.graph.pos[i], el = document.createElement('div');
+  const pts = Array.from({ length: 7 }, (_, k) => `${(k === 6 ? 50 : 50 + (k % 2 ? 1 : -1) * (12 + Math.random() * 30)).toFixed(0)},${(k * 100 / 6).toFixed(0)}`).join(' ');
+  el.className = 'zap'; el.style.left = (x - 4) + '%'; el.style.height = (y + 6) + '%';
+  el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
+  $('grid').appendChild(el); setTimeout(() => el.remove(), 460);
+}
 function view(v) { const real = g; g = v; try { render(); } finally { g = real; } }
 function play(old, fresh, told, was) {
   reapStop(); reapKey = '';
@@ -1029,8 +1047,11 @@ function play(old, fresh, told, was) {
   segs.filter(x => x.evs.length).forEach(seg => {
     const label = phaseName(seg), head = seg.name !== 'act' && (label !== shown || label === '移動' || label === '誕生');
     shown = label;
-    order.push([t, () => { if (seg.name === 'tally') gulp(1500 * Math.max(.6, K)); view(at(seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
-    seg.evs.forEach(e => { order.push([t, () => show(e, seg.before, seg.cells)]); t += dur(e); });
+    // 有東西被劈碎的那一段：先擺劈之前的盤面，一道雷拿掉一件
+    const struck = seg.evs.some(e => e.shatter) ? seg.before.slice() : null;
+    if (struck) struck.g = seg.cells.g;
+    order.push([t, () => { if (seg.name === 'tally') gulp(1500 * Math.max(.6, K)); view(at(struck || seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
+    seg.evs.forEach(e => { order.push([t, () => { if (struck && e.shatter) { struck[e.cell] = seg.cells[e.cell]; view(at(struck, seg.power, seg.human)); zap(e.cell); } show(e, seg.before, seg.cells); }]); t += dur(e); });
     t += Math.round(250 * K);
   });
   tail.evs.forEach(e => { order.push([t, () => show(e, tail.before, g.cells)]); t += dur(e); });
@@ -1663,6 +1684,7 @@ function renderGrid() {
   // 這一步要點的格子
   const target = new Set((step && !step.trap && !step.silent ? step.allow : []).map(x => (x.type === 'eat' ? (sel === x.offer && !mode ? x.cell : undefined) : x.type === 'gorge' ? (sel === x.offer && mode === 'gorge' ? x.cell : undefined)
     : x.type === 'cut' ? (mode === 'cut' ? x.cell : undefined) : x.sleep !== undefined && mode === 'lull' ? x.sleep : undefined)));
+  const eye = look && look.i !== undefined ? look.i : hover, seeker = typeof eye === 'number' && E.isOrgan(cells[eye]) ? mates(cells[eye].id).map(([m]) => m) : [];
   const doom = new Set(), preyLinks = new Set(), bondLinks = new Set(), link = (i, j) => Math.min(i, j) + '-' + Math.max(i, j);
   cells.forEach((o, i) => { if (o && o.id === 'tongue') { const j = E.preyOf(cells, i); if (j !== undefined) { prey.add(j); preyLinks.add(link(i, j)); } } });
   const into = {};
@@ -1702,6 +1724,7 @@ function renderGrid() {
     }
     if (g.ghost && !g.over) { if (i === hostNext) cls += ' hostnext'; if (g.ghost.pins.some(x => x.cell === i && x.until > g.month)) cls += ' pinned'; }
     if (doom.has(i)) cls += ' blight'; else if (bond.has(i)) cls += ' bond';
+    if (i !== eye && o && seeker.includes(o.id)) cls += ' mate';
     if (reach === i) cls += ' reach'; else if (reach !== undefined && !g.guest && g.graph.adj[reach].includes(i)) cls += ' reachnb'; else if (nextReach === i) cls += ' next';
     if (victims.has(i)) cls += ' victim';
     if (going.has(i) && going.get(i) !== i && o && E.isOrgan(o)) { cls += ' going'; html += `<span class="go">→${E.at(going.get(i))}</span>`; }
@@ -1732,7 +1755,7 @@ function detailHtml() {
   const o = t && t.i !== undefined && g.cells[t.i];
   if (o && E.isOrgan(o)) {
     const grown = lastInto[t.i];
-    return `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, t.i))}</b>（${E.at(t.i)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）${about(o.id)}<span class="ties">${ties(o.id)}</span>${grown ? `正纏著別的東西，會長成：${known(grown) ? `${outcome(grown)}${about(grown)}` : '？'}` : ''}`;
+    return `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, t.i))}</b>（${E.at(t.i)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）${about(o.id)}${seeks(o.id)}<span class="ties">${ties(o.id)}</span>${grown ? `正纏著別的東西，會長成：${known(grown) ? `${outcome(grown)}${about(grown)}` : '？'}` : ''}`;
   }
   peek = t && t.k !== undefined ? t.k : null;
   return offerDetail();
@@ -1785,7 +1808,7 @@ function mutated() {
   if (!g || g.over) return '';
   // 一行寫完：上方那一框很矮
   const on = [['fiend', '惡胎亂挪'], ['glutton', '饕餮禁坐'], ['pact', '死契反轉'], ['chaos', '混沌亂合'], ['sink', '墜胎下沉'], ['veins', '亂脈重接'], ['echo', '回聲兩次'], ['debt', '借命記帳']].filter(([id]) => E.rule(g.cells, id));
-  return on.length ? `<b class="blightc">規則已變：${on.map(([, text]) => text).join('・')}</b>` : '';
+  return on.length ? `<b class="blightc">規則已變：${on.map(([id, text]) => named(id, 'blightc').replace(`>${E.ORGANS[id].name}<`, `>${text}<`)).join('・')}</b>` : '';
 }
 function headline() {
   if (g.over) return '';
@@ -1985,13 +2008,13 @@ const ACTS = {
 };
 function tipHtml(key) {
   if (key.startsWith('act:')) { const [name, ...list] = ACTS[key.slice(4)](); return `<b>${name}</b>${list.map(t => `<span class="say">${spell(t)}</span>`).join('')}`; }
-  return `<b>${E.ORGANS[key].name}</b>${about(key)}`;
+  return `<b>${E.ORGANS[key].name}</b>${about(key)}${seeks(key)}`;
 }
 function showTip(el) {
   tip.innerHTML = tipHtml(el.dataset.tip); tip.hidden = false;
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, edge = (el.closest('#detail') || el).getBoundingClientRect().left;
   // 詭物名稱優先放在左邊（不蓋住清單）；按鈕放在下面或上面
-  const side = el.classList.contains('tl') && edge > w + 16;
+  const side = el.classList.contains('tl') && el.closest('#detail') && edge > w + 16;
   const x = side ? edge - w - 10 : Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2));
   const y = side ? Math.max(6, Math.min(innerHeight - h - 6, r.top + r.height / 2 - h / 2)) : r.bottom + h + 8 < innerHeight ? r.bottom + 8 : Math.max(6, r.top - h - 8);
   tip.style.left = x + 'px'; tip.style.top = y + 'px';
