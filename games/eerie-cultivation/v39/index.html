@@ -215,6 +215,9 @@
   .card.scene .choices { grid-column:2; justify-content:flex-end; margin-top:12px; gap:8px; }
   .card.scene .choices button { min-width:92px; padding:8px 11px; }
   .card.scene .choices small { font-size:11px; }
+  /* 結局最多六顆（含「走進天門」）：寬螢幕一排排完，窄螢幕分成整齊的格子 */
+  @media (min-width:701px) { .card.scene .choices { flex-wrap:nowrap; gap:6px; } .card.scene .choices button { min-width:0; padding:8px 9px; white-space:nowrap; } }
+  @media (max-width:700px) { .card.scene .choices { display:grid; grid-template-columns:repeat(auto-fit, minmax(88px, 1fr)); gap:6px; } .card.scene .choices button { min-width:0; padding:7px 3px; } }
   @media (max-width:700px) { .card.scene { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; height:100%; padding:16px; }
     .card.scene .side { grid-row:auto; border:0; padding:0; } .card.scene .side .big { font-size:48px; } .card.scene .body, .card.scene .choices { grid-column:1; } }
   .card .kicker { font-size:13px; letter-spacing:.5em; color:var(--blood); margin:0 0 4px; filter:brightness(1.7); }
@@ -626,7 +629,7 @@ function ghostEnding() {
   const x = L.GHOST.end[g.over.why];
   if (A && soundMode) A.ending(g.over);
   page({ kicker: '詭道之後', glyph: x[0], title: x[1], text: x[2], effect: `他佔 ${g.ghost.host.length} 顆 · 第 ${g.month - E.MONTHS} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed}` });
-  choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['回看丹田', '', hide], ['回山門', '', title]]);
+  choices([['給回饋', `複製代號 ${gameCode()}`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['回看丹田', '', hide], ['回山門', '', title]]);
 }
 // 師父這個月說的話
 function talk() {
@@ -1004,7 +1007,7 @@ function skyEnding() {
   const x = L.SKY.end[g.over.why] || L.SKY.end.thunder, depth = g.sky.k - 1;
   if (A && soundMode) A.ending(g.over);
   page({ kicker: '天門之上', glyph: x[0], title: x[1], text: x[2], effect: `撐過 ${depth} 劫 · 最遠 ${Math.max(depth, book.sky || 0)} 劫 · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed}` });
-  choices([['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['回山門', '', title]]);
+  choices([['給回饋', `複製代號 ${gameCode()}`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['回山門', '', title]]);
 }
 function ending() {
   keepGate(); keepGhost();
@@ -1019,7 +1022,7 @@ function ending() {
   const t = L.ENDINGS[g.over.why];
   if (A && soundMode) A.ending(g.over);
   page({ kicker: '結局', glyph: t[0], title: t[1], text: lines(t[2]), effect: `${g.deep ? '深修' : '淺修'} · 第 ${g.month} 月 · 修為 ${g.power} · 人性 ${g.human} · 種子 ${g.seed} · 異聞錄 ${progress()}${deedsOf(g).length ? ` · 事蹟：${deedsOf(g).map(id => L.DEEDS.find(d => d[0] === id)[1]).join('、')}` : ''}` });
-  choices([...(hostable(g) ? [['讓他住下', '詭道之後的修行', hostIn]] : []), ...(E.canAscend(g) ? [['走進天門', '沒有盡頭的修行', ascend]] : []), ['給回饋', `代號 ${gameCode()}（會複製）`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
+  choices([...(hostable(g) ? [['讓他住下', '詭道之後的修行', hostIn]] : []), ...(E.canAscend(g) ? [['走進天門', '沒有盡頭的修行', ascend]] : []), ['給回饋', `複製代號 ${gameCode()}`, () => { copyCode(); window.open(FORM, '_blank', 'noopener'); }], ['翻開異聞錄', '', () => showCodex('story', ending)], ['回看丹田', '', hide], ['重來同一局', '', () => start(g.seed, g.tutorial, g.deep)], ['回山門', '', title]]);
 }
 
 // 背景：像丹田的血脈與圓球
