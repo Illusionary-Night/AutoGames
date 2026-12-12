@@ -484,12 +484,12 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=6af193fa"></script>
+<script src="engine.js?v=4a83defe"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=d3fbd6b0"></script>
-<script src="lore.js?v=b7942bc1"></script>
+<script src="lore.js?v=2baf5705"></script>
 <script>if (/[?&](gate|ghost)=1/.test(location.search)) document.write('<script src="gate-preset.js"><\/script>');</script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v40', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
@@ -658,9 +658,12 @@ function enterGhost() {
 }
 function hostIn() {
   if (!g || !E.canHost(g)) return;
-  g = E.step(g, { type: 'host' }); store.set(SAVE, g); upload();
-  sel = hover = null; mode = null; hide(); reapStop(); reapKey = ''; $('say').innerHTML = '<div class="line omen">師父在你肚子裡住下了。</div>';
-  const x = L.GUEST.gate; render(); scenes([{ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }], next);
+  const was = g;
+  g = E.step(g, { type: 'host' }); store.set(SAVE, g); upload(); story(g.last.action);
+  sel = hover = null; mode = null; hide(); reapStop(); reapKey = ''; $('say').innerHTML = '';
+  // 先停在住下前的丹田；看完劇情才撐開、挨雷、發顛
+  view(was);
+  const x = L.GUEST.gate; scenes([{ kicker: x[0], glyph: x[1], title: x[2], text: x[3], button: '張嘴' }], () => play(was.cells, [], [], was));
 }
 function ghostEnding() {
   const x = L.GHOST.end[g.over.why];
@@ -948,7 +951,7 @@ function act(a) {
 }
 
 // 一個月的結算分段播：你的動作 → 各件詭物依序發作（含搬家與新生）→ 糾纏 → 師父收成 → 結算 → 天劫。每段先換上該段結束時的盤面，再播事件
-const FIXED = { host: '師父', act: '你的動作', reap: '收成', fit: '發顛', tally: '結算', trial: '天劫', fuse: '糾纏', strike: '劫落', regrow: '重修' };
+const FIXED = { host: '師父', act: '你的動作', reap: '收成', fit: '發顛', widen: '撐開', smite: '天雷', tally: '結算', trial: '天劫', fuse: '糾纏', strike: '劫落', regrow: '重修' };
 // 每一件的發作、每一組的糾纏各是一段；搬家與新生單獨標出來，一個個看
 const phaseName = seg => FIXED[seg.name] || (seg.evs.some(e => e.from !== undefined) ? '移動' : seg.evs.some(e => e.birth) ? '誕生' : seg.name === 'crawl' ? '結算' : '運轉');
 // 數值變化的視覺化：在詭物上浮出修為／人性的增減，左側數值欄同時彈出加減多少
@@ -978,7 +981,7 @@ function play(old, fresh, told, was) {
   const K = SPEEDS[speed][1], instant = still || K === 0;
   const marks = g.last.marks || [], phased = !instant && marks.length > 0;
   // 分段播放時，月份、事件、結局先停在這個月；全部播完才換成結算後的畫面
-  const at = (cells, power, human) => ({ ...g, cells, power, human, graph: cells.g || g.graph, month: g.over ? g.month : g.month - 1, event: null, over: null, ...(g.ghost && was && was.ghost ? { ghost: was.ghost, trials: was.trials, need: was.need } : {}), ...(g.sky && was && was.sky ? { sky: was.sky, trials: was.trials, need: was.need, reap: was.reap } : {}) });
+  const at = (cells, power, human) => ({ ...g, cells, power, human, graph: cells.g || g.graph, month: g.over || g.last.action.type === 'host' ? g.month : g.month - 1, event: null, over: null, ...(g.ghost && was && was.ghost ? { ghost: was.ghost, trials: was.trials, need: was.need } : {}), ...(g.sky && was && was.sky ? { sky: was.sky, trials: was.trials, need: was.need, reap: was.reap } : {}) });
   if (phased) view(at(old, g.power - g.last.dp, g.human - g.last.dh)); else render();
   const total = g.guest && !g.last.dp && !g.last.dh ? '' : `<div class="small muted">修為 <span class="gain">${signed(g.last.dp)}</span>　人性 <span class="${g.last.dh < 0 ? 'down' : 'up'}">${signed(g.last.dh)}</span></div>`;
   const lines = [];
@@ -1274,6 +1277,7 @@ const HELP = {
     ['怎麼進去', '走到詭道結局，結局頁多一個「讓他住下」。共 18 個月，丹田裡的東西照原樣帶過去。'],
     ['不收成了', '師父住進來之後，換你管不住嘴。'],
     ['發顛', '進去時一次，之後每 3 個月底一次（第 2、5、8、11、14 月）。每次亂吃三件一階孽緣和一件尋常詭物，隔一次再多一件改規矩的。不能挑，不想要的自己剜。'],
+    ['天雷', '丹田一撐開就招雷，原本的東西劈掉八成。修為不受影響。'],
     ['丹田', '撐大成 24 個位置，血脈更密。能互相長成一個的孽緣，每月會各自往對方爬一格。'],
     ['欠債', '借命救你的那口氣是借的。每個月底加兩成，下一道雷落下前從修為收走。把借命剜了也照收。'],
     ['兩邊都一樣', '吞食、靜坐、剜除、糾纏照舊。不想要的孽緣可以剜掉；哄睡著的不改規矩。'],

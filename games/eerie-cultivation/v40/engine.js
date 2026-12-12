@@ -102,7 +102,7 @@
   });
   // 第 19 月起每三個月餵一次；第 24、30、36 月雷劫；同時改規則的孽緣最多 cap 件
   // 詭道之後：丹田撐大成 cells 格；進去時和 meals 這幾個月底各發顛一次，亂吃 first 件一階孽緣、1 件尋常詭物，隔一次再多一件改規則的
-  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, need: { 24: 500, 30: 1600, 36: 3000 }, human: 12, debt: 30, interest: .2 };
+  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, smite: .8, need: { 24: 350, 30: 1200, 36: 2500 }, human: 12, debt: 30, interest: .2 };
   // 他在旁邊的時候，有些東西纏出來不一樣
   const GHOST_RECIPES = [['grass', 'embryo', 'meal'], ['embryo', 'mouth', 'decoy'], ['mouth', 'eye', 'parrot'], ['bone', 'bone', 'tower'], ['grass', 'bone', 'censer']];
   const BOUND = RECIPES.map(r => r[2]).filter(id => !BLIGHTS.includes(id)), BONDS = 2, PAPERCUT = 20, ROT_MEAL = 8;
@@ -640,7 +640,15 @@
       s.cells = withGraph(cells, s.graph);
       s.trials = {}; Object.entries(FEAST.need).forEach(([m, n]) => { s.trials[m] = 'thunder'; s.need[m] = s.power + n; });
       say('師父在你肚子裡住下了。從那天起，你管不住自己的嘴。', { kind: 'omen', gate: true });
+      mark('widen');
+      // 撐開的動靜招來天雷：原本養的東西劈掉八成，騰出地方給孽緣爬
+      const r = sub(s.seed, 8400), held = shuffled(r, s.cells.map((o, i) => i).filter(i => isOrgan(s.cells[i])));
+      say('撐開的聲音太大，天雷循聲劈了下來', { kind: 'bad' });
+      for (const i of held.slice(0, Math.round(held.length * FEAST.smite)).sort((a, b) => a - b)) { say(`雷劈掉了${nm(i)}`, { cell: i, kind: 'bad', shatter: true }); s.cells[i] = null; }
+      mark('smite');
       fit(s, say);
+      mark('fit');
+      before.human = s.human;   // 住下前人性已經歸零，不把回到起點算成增加
       log(0);
       return s;
     }
