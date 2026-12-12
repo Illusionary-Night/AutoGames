@@ -522,6 +522,8 @@
   const rule = (cells, id) => cells.some(o => o && o.id === id && !o.asleep);
   const flip = cells => (rule(cells, 'pact') ? -1 : 1);
   const gorgeExtra = cells => (rule(cells, 'glutton') ? 0 : 2);
+  // 吞下這一件的人性變化。詭道之後，狂吞另扣的那幾點不跟著死契反轉（否則每月狂吞就是白賺人性）
+  const eatDelta = (s, id, extra) => { const f = flip(s.cells); return -(ORGANS[id].cost * f + extra * (s.guest ? 1 : f)) || 0; };
   const WARDS = ['bone', 'idol', 'relic', 'truth', 'monk', 'tower', 'censer'];   // 鎮得住鄰居、長舌咬不動
   const guarded = (cells, i) => organsAt(cells, i).some(j => !cells[j].asleep && WARDS.includes(cells[j].id));
   const stinky = (cells, j) => organsAt(cells, j).some(k => !cells[k].asleep && cells[k].id === 'stink');   // 腐臭的鄰居：沒人下得了口
@@ -749,9 +751,10 @@
 
     const list = offers(s);
     if (a.type === 'eat' || a.type === 'gorge') {
-      const id = list[a.offer], cost = ORGANS[id].cost + (a.type === 'gorge' ? gorgeExtra(s.cells) : 0);
+      const id = list[a.offer], extra = a.type === 'gorge' ? gorgeExtra(s.cells) : 0;
       s.cells[a.cell] = make(s, id);
-      const paid = cost ? hum(-cost) : 0;
+      const paid = eatDelta(s, id, extra);
+      s.human += paid;
       say(`${a.type === 'gorge' ? '你忍不住又吞下' : '吞下'}${nm(a.cell)}${paid ? `，人性 ${sg(paid)}` : ''}`, { cell: a.cell, kind: a.type });
       if (a.type === 'gorge') { s.harvest++; s.gorged = a.offer; die(); log(0); return s; }
     } else if (a.type === 'rest') {
@@ -866,7 +869,9 @@
       moved.add(s.cells[att.m].born); const who = nm(att.m), mate = nm(att.t); s.cells[att.k] = s.cells[att.m]; s.cells[att.m] = null; say(`${who.replace(/\(.\)$/, '')}循著孽緣往${mate}爬，到了 ${at(att.k)}`, { cell: att.k, from: att.m, kind: 'bad' }); flush('effect'); }
     // 惡胎醒著：每一件各自亂挪一格（去哪裡由種子、月份和吞下的先後決定）
     if (rule(s.cells, 'fiend')) {
-      for (const o of s.cells.filter(o => isOrgan(o) && !o.asleep).sort((x, y) => x.born - y.born)) {
+      // 詭道之後只踢和牠相鄰的：牠養在哪、誰離牠遠一點，還是玩家能決定的事
+      const near = s.guest && new Set(s.cells.flatMap((o, i) => (o && o.id === 'fiend' && !o.asleep ? organsAt(s.cells, i).map(j => s.cells[j]) : [])));
+      for (const o of s.cells.filter(o => isOrgan(o) && !o.asleep && (!near || near.has(o))).sort((x, y) => x.born - y.born)) {
         const i = s.cells.indexOf(o), free = emptyAt(s.cells, i);
         if (!free.length) continue;
         const j = free[(sub(s.seed, 6000 + s.month * 64 + (o.born % 64))() * free.length) | 0], who = nm(i).replace(/\(.\)$/, '');
@@ -1080,6 +1085,6 @@
   // 道行流失：凡間照月份表，天上每兩個月一次
   const drainAt = (s, m) => s.guest ? false : ((s.sky || s.ghost) && m > MONTHS ? (m % 2 === 0 ? 1 : 0) : drain(m));
   const api = { GHOST, GHOST_RECIPES, GHOST_EVENTS, OMENS, canHost, ghostStage, hostTarget, nextNeedMonth, SKY, SKY_GATE, canAscend, skyHost, trialMonth, drainAt, LABELS, GUIDE, BOUND, BONDS, PAPERCUT, bound, openAt, GROW, OPEN0, makeGraph, SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, CROWD, crowded, WARDS, REAP_MONTHS, BAIT, CHOKE, BLIGHTS, CURSE, fakeKeep, victimOf, NEEDS, TRIALS, EVENTS, TUTORIAL,
-    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, SPOIL, rule, flip, gorgeExtra, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
+    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, SPOIL, rule, flip, gorgeExtra, eatDelta, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
   if (typeof module !== 'undefined') module.exports = api; else root.EC = api;
 })(this);

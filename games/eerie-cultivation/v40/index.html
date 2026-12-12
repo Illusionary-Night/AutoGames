@@ -496,7 +496,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=f32c646d"></script>
+<script src="engine.js?v=8cb2ccc9"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -665,7 +665,9 @@ function enterGhost() {
   const snap = ghostPreset();
   if (!snap) return;
   clearTimers(); busy = false; reapSeen = new Set(); reapStop(); reapKey = ''; delete $('grid').dataset.layout; $('grid').innerHTML = '';
-  g = JSON.parse(JSON.stringify(snap)); g.cells.g = g.graph; Object.assign(g, TM.newGame('eerie-cultivation'), { seed: newSeed(), history: [], menu: true });
+  g = JSON.parse(JSON.stringify(snap)); g.cells.g = g.graph; Object.assign(g, { seed: newSeed(), history: [], menu: true }); delete g.last; delete g.start;
+  g.start = JSON.stringify(g);   // 從首頁進來的局沒有前面的月份，紀錄要帶起始盤面才能重播
+  Object.assign(g, TM.newGame('eerie-cultivation'));
   hostIn();
 }
 function hostIn() {
@@ -804,7 +806,12 @@ const SAY = {
   curse: ['每月 {p+1}', '每 2 月下次天劫門檻 +25'],
 };
 const spell = t => t.replace(/\{([ph])([^}]*)\}/g, (m, k, v) => stat(k, v));
-const says = id => (g && g.tutorial && id === 'elder' ? ['每月 {p+7}', '上一個坐在蒲團上的人，現在替你看路'] : SAY[id] || [E.ORGANS[id].text]).map(spell);
+// 詭道之後有兩件的作用和平常不一樣
+const GUEST_SAY = {
+  fiend: ['每月 {p+20}', '醒著時：和牠相鄰的詭物每月亂挪一格；全部詭物每件 {p+2}', '每 2 月 {h−2}'],
+  pact: ['每月 {p+22}', '醒著時：吞下、靜坐、剜除、發作、糾纏的人性加減全部相反（狂吞另扣的那 2 點不反）', '每 2 月下次天劫門檻 +25'],
+};
+const says = id => (g && g.tutorial && id === 'elder' ? ['每月 {p+7}', '上一個坐在蒲團上的人，現在替你看路'] : (g && g.guest && GUEST_SAY[id]) || SAY[id] || [E.ORGANS[id].text]).map(spell);
 const about = (id, n) => says(id).slice(0, n).map(t => `<span class="say">${t}</span>`).join('');
 const pinFake = () => g.spent || g.cells.some(o => o && o.id === 'keep' && !o.fake);
 const pname = (id, fake) => (id === 'keep' && fake ? '後娘的髮簪' : E.ORGANS[id].name);
@@ -1818,7 +1825,7 @@ function renderSay() {
   else if (mode === 'pin') $('say').innerHTML = '<div class="line muted">點一顆緊貼著師父的球，封住他通往那裡的血脈。</div>';
   else if (sel !== null) $('say').innerHTML = `<div class="line muted">${slim() ? '點一個空格看看結果，再點一次放下。' : '把它放到哪裡？停在空格上看看。'}</div>`;
   else if (mode === 'cut') $('say').innerHTML = `<div class="line muted">剜哪一個？人性 ${signed(-E.flip(g.cells))}，然後這個月過去。</div>`;
-  else if (mode === 'gorge') $('say').innerHTML = `<div class="line muted">多吞一口：挑一樣，${E.gorgeExtra(g.cells) ? `原本的代價外再來人性 ${signed(-2 * E.flip(g.cells))}` : '不另扣人性'}。吞完這個月還沒過。</div>`;
+  else if (mode === 'gorge') $('say').innerHTML = `<div class="line muted">多吞一口：挑一樣，${E.gorgeExtra(g.cells) ? `原本的代價外再來人性 ${signed(g.guest ? -2 : -2 * E.flip(g.cells))}` : '不另扣人性'}。吞完這個月還沒過。</div>`;
   else if (mode === 'lull') $('say').innerHTML = '<div class="line muted">哄哪一件睡？靜坐照算。睡著的這個月不產修為、不發作，劫火和師父也找不到它。</div>';
 }
 
@@ -1954,7 +1961,7 @@ function render() {
     const o = E.ORGANS[id], b = document.createElement('button');
     b.className = 'offer' + (sel === k ? ' on' : '') + (wanted(k) ? ' guide' : '');
     b.disabled = !idle || g.gorged === k || !eatable(k);
-    const cost = (o.cost + (mode === 'gorge' ? E.gorgeExtra(g.cells) : 0)) * E.flip(g.cells);
+    const cost = -E.eatDelta(g, id, mode === 'gorge' ? E.gorgeExtra(g.cells) : 0) || 0;
     b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span>${g.gorged === k ? '<span class="muted">已吞下</span>' : price(cost)}</span></span><small>${oldPin(id) || about(id, 2)}</small><span class="ties">${tieCount(id)}</span></span>`;
     b.onmouseenter = b.onfocus = () => setLook({ k });
     b.onmouseleave = b.onblur = () => unlook();
@@ -1965,7 +1972,7 @@ function render() {
   $('gorge').className = mode === 'gorge' ? 'on' : '';
   const label = (id, text) => { $(id).querySelector('small').innerHTML = text; };
   const f = E.flip(g.cells), full = E.rule(g.cells, 'glutton'), extra = E.gorgeExtra(g.cells);
-  label('gorge', g.gorged !== null ? '本月已用' : mode === 'gorge' ? '挑一樣吞下' : extra ? stat('h', signed(-extra * f)) : '不加價');
+  label('gorge', g.gorged !== null ? '本月已用' : mode === 'gorge' ? '挑一樣吞下' : extra ? stat('h', signed(-extra * (g.guest ? 1 : f))) : '不加價');
   label('rest', full ? '饕餮不准' : stat('h', signed(2 * f)));
   label('lull', full ? '饕餮不准' : mode === 'lull' ? '挑一件哄' : stat('h', signed(2 * f)));
   label('cut', mode === 'cut' ? '挑一件剜' : stat('h', signed(-f)));
@@ -2006,7 +2013,7 @@ function record(of = g) {
     const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
     return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${fold(h.events).join('；')}`;
   });
-  return [head, ...rows].join('\n');
+  return [head, ...(g.start ? [`起盤 ${g.start}`] : []), ...rows].join('\n');
 }
 
 // 手機版面：紀事抽屜、點狀態列展開全部天劫、點一下收掉說明
@@ -2038,7 +2045,7 @@ const sway = n => `{h${signed(n * (g ? E.flip(g.cells) : 1))}}`;
 const why = () => (awake('pact') ? ['<span class="down">死契醒著，人性加減相反。</span>'] : []);
 const barred = () => (awake('glutton') ? ['<span class="down">饕餮醒著，現在不能用。</span>'] : []);
 const ACTS = {
-  gorge: () => ['狂吞', '這個月多吞一口：吞完月份還沒過，再照常做一件事。', awake('glutton') ? '饕餮醒著，這一口不另扣人性。每月一次。' : `這一口除了原本的代價，再來 ${sway(-2)}。每月一次。`, ...why()],
+  gorge: () => ['狂吞', '這個月多吞一口：吞完月份還沒過，再照常做一件事。', awake('glutton') ? '饕餮醒著，這一口不另扣人性。每月一次。' : `這一口除了原本的代價，再來 ${g?.guest ? '{h−2}' : sway(-2)}。每月一次。`, ...why()],
   rest: () => ['靜坐', `什麼也不吞，默念自己的名字：${sway(2)}。`, '然後腹中照常運轉，這個月過去。', ...(awake('blank') ? ['<span class="down">白簪醒著，恢復不了人性。</span>'] : []), ...why(), ...barred()],
   lull: () => ['哄睡', `靜坐，同時讓一件詭物睡著：${sway(2)}。`, '睡著的這個月不產修為、不發作、不糾纏，倒數暫停。', '劫火、師父、長舌也找不到它。', ...(awake('infant') ? [`哄嬰靈睡，再 ${sway(1)}。`] : []), ...why(), ...barred()],
   cut: () => ['剜除', `挖掉腹中一件詭物：${sway(-1)}。`, '然後腹中照常運轉，這個月過去。', ...why()],
