@@ -488,7 +488,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=405244e8"></script>
+<script src="engine.js?v=f32c646d"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -991,6 +991,16 @@ function zap(i) {
   el.innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pts}"/></svg>`;
   $('grid').appendChild(el); setTimeout(() => el.remove(), 460);
 }
+// 惡胎亂踢、墜胎下沉常常一次十幾件：三件以上合成一行
+const MOVED = [[/被踢到了 /, n => `惡胎亂踢：${n} 件詭物換了位置`], [/往下沉到了 /, n => `墜胎下沉：${n} 件詭物往下沉了一格`]];
+function fold(texts) {
+  return MOVED.reduce((list, [re, line]) => {
+    const n = list.filter(t => re.test(t)).length;
+    if (n < 3) return list;
+    let done = false;
+    return list.flatMap(t => (!re.test(t) ? [t] : done ? [] : ((done = true), [line(n)])));
+  }, texts);
+}
 function view(v) { const real = g; g = v; try { render(); } finally { g = real; } }
 function play(old, fresh, told, was) {
   reapStop(); reapKey = '';
@@ -1004,14 +1014,14 @@ function play(old, fresh, told, was) {
   const total = g.guest && !g.last.dp && !g.last.dh ? '' : `<div class="small muted">修為 <span class="gain">${signed(g.last.dp)}</span>　人性 <span class="${g.last.dh < 0 ? 'down' : 'up'}">${signed(g.last.dh)}</span></div>`;
   const lines = [];
   const paint = () => { $('say').innerHTML = lines.slice(-4).map((x, k, a) => `<div class="line ${x.kind || ''}" style="opacity:${(k + 5 - a.length) / 4}">${x.text}${x.result && known(x.result) ? `（會長成${outcome(x.result)}）` : ''}</div>`).join(''); };
-  const show = (e, before, after) => {
-    lines.push(e); cue(e);
+  const show = (e, before, after, quiet) => {
+    if (!quiet) { lines.push(e); cue(e); }
     const who = e.cell !== undefined && (after[e.cell] || before[e.cell]);
     if (who && who.id !== 'master') voice(who.id, 1.2);
     if (e.row !== undefined) { const h = $('hand'); placeHand(e.row); h.className = 'show'; if (!g.over) whisper(pick(['張嘴', '養得不錯', '別動'])); }
     if (e.blight) ['配壞了', pick(WHISPERS)].forEach(whisper);
     if (e.fit && !g.over && e.cell === undefined) ['好餓', '張嘴'].forEach(whisper);
-    paint();
+    if (!quiet) paint();
     for (const c of [e.cell, e.from]) {
       if (c === undefined) continue;
       const b = $('grid').children[c];
@@ -1040,7 +1050,9 @@ function play(old, fresh, told, was) {
     lastPower = m.power; lastHuman = m.human; start = m.upto; prev = m.cells; return seg;
   }) : [];
   const tail = { evs: events.slice(start), before: phased ? prev : old };
-  if (instant) { events.forEach(e => show(e, old, g.cells)); return done(); }
+  // 不分段播放（減少動態、最快速、跳過）時，紀事一樣要合併
+  const brief = () => fold(events.map(e => e.text)).map(text => events.find(e => e.text === text) || { text, kind: 'omen' });
+  if (instant) { events.forEach(e => show(e, old, g.cells, true)); brief().forEach(e => { lines.push(e); cue(e); }); paint(); return done(); }
   let t = 0;
   const order = [];   // [時間, 動作]，跳過時才好一次補完
   let shown = '';
@@ -1051,14 +1063,17 @@ function play(old, fresh, told, was) {
     const struck = seg.evs.some(e => e.shatter) ? seg.before.slice() : null;
     if (struck) struck.g = seg.cells.g;
     order.push([t, () => { if (seg.name === 'tally') gulp(1500 * Math.max(.6, K)); view(at(struck || seg.cells, seg.power, seg.human)); if (head) lines.push({ text: '── ' + label + ' ──', kind: 'phase' }); paint(); showDeltas(seg, seg.dp, seg.dh); }]); t += seg.name === 'act' ? 0 : Math.round((head ? 300 : 140) * K);
-    seg.evs.forEach(e => { order.push([t, () => { if (struck && e.shatter) { struck[e.cell] = seg.cells[e.cell]; view(at(struck, seg.power, seg.human)); zap(e.cell); } show(e, seg.before, seg.cells); }]); t += dur(e); });
+    // 整盤一起移動：一行字、一起晃
+    const kicks = seg.evs.filter(e => e.kick), bulk = kicks.length >= 3;
+    if (bulk) { order.push([t, () => { show({ text: fold(kicks.map(k => k.text))[0], kind: 'omen' }, seg.before, seg.cells); kicks.forEach(k => show(k, seg.before, seg.cells, true)); }]); t += dur(kicks[0]) * 2; }
+    seg.evs.filter(e => !(bulk && e.kick)).forEach(e => { order.push([t, () => { if (struck && e.shatter) { struck[e.cell] = seg.cells[e.cell]; view(at(struck, seg.power, seg.human)); zap(e.cell); } show(e, seg.before, seg.cells); }]); t += dur(e); });
     t += Math.round(250 * K);
   });
   tail.evs.forEach(e => { order.push([t, () => show(e, tail.before, g.cells)]); t += dur(e); });
   if (!phased) { order.length = 0; t = 0; events.forEach(e => { order.push([t, () => show(e, old, g.cells)]); t += dur(e); }); }
   order.forEach(([at0, f]) => timers.push(setTimeout(f, at0)));
   timers.push(setTimeout(done, t + 100));
-  play.skip = () => { clearTimers(); lines.length = 0; events.forEach(e => lines.push(e)); paint(); done(); };
+  play.skip = () => { clearTimers(); lines.length = 0; lines.push(...brief()); paint(); done(); };
 }
 
 function next() { $('codexbtn').classList.toggle('fresh', book.unread); if (g.over) ending(); else if (g.event) showEvent(); }
@@ -1300,6 +1315,7 @@ const HELP = {
     ['發顛', '進去時一次，之後每 3 個月底一次（第 2、5、8、11、14 月）。每次亂吃三件一階孽緣和一件尋常詭物，隔一次再多一件改規矩的。不能挑，不想要的自己剜。'],
     ['天雷', '丹田一撐開就招雷，原本的東西劈掉八成。修為不受影響。'],
     ['丹田', '撐大成 24 個位置，血脈更密。能互相長成一個的孽緣，每月會各自往對方爬一格。'],
+    ['長舌', '這裡的長舌吞到第三件孽緣就撐壞，變成一隻餓鬼；吞過的修為留在餓鬼身上。'],
     ['欠債', '借命救你的那口氣是借的。每個月底加兩成，下一道雷落下前從修為收走。把借命剜了也照收。'],
     ['兩邊都一樣', '吞食、靜坐、剜除、糾纏照舊。不想要的孽緣可以剜掉；哄睡著的不改規矩。'],
     ['劫', '第 6、12、18 月，只看修為，門檻比進來時高很多。撐過第 18 月就贏。'],
@@ -1456,7 +1472,7 @@ function describe(a) {
   // 會自己換位置的
   l.events.forEach((e, k) => { if (e.from !== undefined && e.cell !== undefined && !e.kick) warn.push(`<span class="down">${called(before, trace(l.events, k, e.from))}會爬到 ${E.at(e.cell)}</span>`); });
   const kicked = l.events.map((e, k) => (e.kick ? `${called(before, trace(l.events, k, e.from))}→${E.at(e.cell)}` : '')).filter(Boolean);
-  if (kicked.length) warn.push(`<span class="blightc">會被踢開：${kicked.join('、')}</span>`);
+  if (kicked.length) warn.push(`<span class="blightc">${kicked.length > 4 ? `會踢動 ${kicked.length} 件（盤面上的「→」是牠們要去的位置）` : `會被踢開：${kicked.join('、')}`}</span>`);
   if (a.type !== 'gorge' && [before, t.cells].some(c => E.rule(c, 'chaos'))) warn.push('<span class="blightc">混沌可能把相鄰的攪在一起，這裡沒算進去</span>');
   const bonding = l.events.filter(e => e.other !== undefined), recalled = bonding.filter(e => known(e.result));
   recalled.forEach(e => warn.push(`${knownBad(e.result) ? '<span class="blightc">會纏上孽緣</span>' : '<span style="color:var(--bile)">會纏在一起</span>'} → ${outcome(e.result)}`));
@@ -1755,7 +1771,7 @@ function detailHtml() {
   const o = t && t.i !== undefined && g.cells[t.i];
   if (o && E.isOrgan(o)) {
     const grown = lastInto[t.i];
-    return `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, t.i))}</b>（${E.at(t.i)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）${about(o.id)}${seeks(o.id)}<span class="ties">${ties(o.id)}</span>${grown ? `正纏著別的東西，會長成：${known(grown) ? `${outcome(grown)}${about(grown)}` : '？'}` : ''}`;
+    return `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, t.i))}</b>（${E.at(t.i)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）${about(o.id)}${g.guest && o.id === 'tongue' ? `<span class="say blightc">已吞 ${o.rot || 0} 件孽緣，到第 ${E.SPOIL} 件會撐壞變成餓鬼</span>` : ''}${seeks(o.id)}<span class="ties">${ties(o.id)}</span>${grown ? `正纏著別的東西，會長成：${known(grown) ? `${outcome(grown)}${about(grown)}` : '？'}` : ''}`;
   }
   peek = t && t.k !== undefined ? t.k : null;
   return offerDetail();
@@ -1945,7 +1961,7 @@ function render() {
   const asking = peeking && g.event && !g.over;
   $('loghead').textContent = asking ? '眼前的抉擇' : '體內紀事';
   $('logpanel').classList.toggle('asking', !!asking);
-  const past = g.history.slice().reverse().map(h => `<div><b>${g.ghost && h.events.some(e => e.includes('開始數月份')) ? '詭道之後' : `第 ${h.month - (h.month > E.MONTHS ? monthOff() : 0)} 月`}</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`);
+  const past = g.history.slice().reverse().map(h => `<div><b>${g.ghost && h.events.some(e => e.includes('開始數月份')) ? '詭道之後' : `第 ${h.month - (h.month > E.MONTHS ? monthOff() : 0)} 月`}</b>　人性 ${h.human}・修為 ${h.power}<br>${fold(h.events).join('；')}</div>`);
   // 電腦版左欄一直開著，只放最近一則；手機的紀事本來就收在抽屜裡
   const all = logAll || slim();
   $('log').innerHTML = asking ? eventDetail() : ((all ? past.join('') : past[0]) || '<div>尚無事發生。</div>') + (!slim() && past.length > 1 ? `<button id="logmore">${logAll ? '只看最近一則' : `看更早的 ${past.length - 1} 則`}</button>` : '');
@@ -1967,7 +1983,7 @@ function record(of = g) {
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
     const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
-    return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${h.events.join('；')}`;
+    return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${fold(h.events).join('；')}`;
   });
   return [head, ...rows].join('\n');
 }

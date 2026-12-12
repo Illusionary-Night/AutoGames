@@ -105,6 +105,7 @@
   const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, smite: .8, need: { 24: 250, 30: 1200, 36: 2500 }, human: 12, debt: 30, interest: .2 };
   // 他在旁邊的時候，有些東西纏出來不一樣
   const GHOST_RECIPES = [['grass', 'embryo', 'meal'], ['embryo', 'mouth', 'decoy'], ['mouth', 'eye', 'parrot'], ['bone', 'bone', 'tower'], ['grass', 'bone', 'censer']];
+  const SPOIL = 3;
   const BOUND = RECIPES.map(r => r[2]).filter(id => !BLIGHTS.includes(id)), BONDS = 2, PAPERCUT = 20, ROT_MEAL = 8;
   const bound = cells => cells.filter(o => o && BOUND.includes(o.id)).length;
   const recipeOf = (a, b, ghost) => { const hit = ([x, y]) => (x === a && y === b) || (x === b && y === a), r = (ghost && GHOST_RECIPES.find(hit)) || RECIPES.find(hit); return r && r[2]; };
@@ -293,16 +294,33 @@
   }
   const sub = (seed, k) => rng((seed ^ Math.imul(k + 1, 0x9E3779B1)) >>> 0);
 
+  // 球池：每一種放 weight 顆球，端上來的球就拿出池子，所以剛出現過的比較不會馬上再來，很久沒出現的遲早輪到。
+  // 補球：剩下的球不到整池的 REFILL 時，每一種補回原本的顆數。新解鎖的詭物在那個月放進池子。
+  // 另外兩條：上兩個月都端過的，這個月休息；DRY 個月沒端過的，這一次臨時多 2 顆。
+  // 只由種子與月份決定：從第 1 個月照順序抽到這個月
+  const REFILL = 1 / 3, DRY = 5, bags = new Map();
   function offers(s, month = s.month) {
     if (s.tutorial && TUTORIAL[month]) return TUTORIAL[month];
-    const r = sub(s.seed, month), out = [];
-    const pool = Object.keys(ORGANS).filter(id => !ORGANS[id].fused && ORGANS[id].from <= month);
-    while (out.length < 3) {
-      let x = r() * pool.reduce((t, id) => t + ORGANS[id].weight, 0), i = 0;
-      while ((x -= ORGANS[pool[i]].weight) >= 0) i++;
-      out.push(pool.splice(i, 1)[0]);
+    let bag = bags.get(s.seed);
+    if (!bag) { if (bags.size > 200) bags.clear(); bags.set(s.seed, (bag = { balls: {}, drawn: [] })); }
+    while (bag.drawn.length < month) {
+      const m = bag.drawn.length + 1, r = sub(s.seed, m), out = [];
+      const open = Object.keys(ORGANS).filter(id => !ORGANS[id].fused && ORGANS[id].from <= m);
+      open.forEach(id => { if (bag.balls[id] === undefined) bag.balls[id] = ORGANS[id].weight; });
+      const total = () => open.reduce((t, id) => t + bag.balls[id], 0), full = open.reduce((t, id) => t + ORGANS[id].weight, 0);
+      if (total() < full * REFILL || open.filter(id => bag.balls[id]).length < 3) open.forEach(id => { bag.balls[id] = ORGANS[id].weight; });
+      const had = k => bag.drawn[bag.drawn.length - k] || [], tired = id => had(1).includes(id) && had(2).includes(id);
+      const dry = id => m - Math.max(ORGANS[id].from - 1, bag.drawn.reduce((last, o, i) => (o.includes(id) ? i + 1 : last), 0)) > DRY;
+      const weight = id => (tired(id) ? 0 : bag.balls[id] + (dry(id) ? 2 : 0));
+      while (out.length < 3) {
+        const pool = open.filter(id => weight(id) && !out.includes(id));
+        let x = r() * pool.reduce((t, id) => t + weight(id), 0), i = 0;
+        while ((x -= weight(pool[i])) >= 0) i++;
+        out.push(pool[i]); if (bag.balls[pool[i]]) bag.balls[pool[i]]--;
+      }
+      bag.drawn.push(out);
     }
-    return out;
+    return bag.drawn[month - 1].slice();
   }
 
   // 聚寶盆每次聚出的東西：只由種子、月份、這只盆決定。7 成基礎詭物（目前月份已出現的）、3 成合成物；不會是孽緣、前人、娘的合成物
@@ -821,7 +839,10 @@
       if (o.id === 'idol') lose('笑了');
       if (o.id === 'tongue') {
         const j = preyOf(s.cells, i);
-        if (j !== undefined) { const rot = ORGANS[s.cells[j].id].blight, meal = (s.cells[j].id === 'mirror' ? 0 : out[j]) + 5 + (rot ? ROT_MEAL : 0); if (rot) gift('嚼掉了爛的那塊', 2); s.harvest++; say(`${nm(i)}把${nm(j)}捲進去嚼了，修為永久 +${meal}${s.cells[j].id === 'mirror' ? '（只嚼到倒影）' : ''}`, { cell: j, kind: 'bad' }); o.eaten += meal; s.cells[j] = null; }
+        if (j !== undefined) { const rot = ORGANS[s.cells[j].id].blight, meal = (s.cells[j].id === 'mirror' ? 0 : out[j]) + 5 + (rot ? ROT_MEAL : 0); if (rot) gift('嚼掉了爛的那塊', 2); s.harvest++; say(`${nm(i)}把${nm(j)}捲進去嚼了，修為永久 +${meal}${s.cells[j].id === 'mirror' ? '（只嚼到倒影）' : ''}`, { cell: j, kind: 'bad' }); o.eaten += meal; s.cells[j] = null;
+          // 詭道之後：同一條舌頭吞到第三件孽緣就撐壞，吞過的修為還留在牠身上
+          if (rot && s.guest && (o.rot = (o.rot || 0) + 1) >= SPOIL) { const who = nm(i); s.cells[i] = { ...make(s, 'hungry'), boost: o.boost + o.eaten }; say(`${who}吃壞了，撐成一隻餓鬼`, { cell: i, kind: 'bad', blight: true }); }
+        }
       }
       if (o.id === 'bud') { const j = emptyAt(s.cells, i)[0]; if (j !== undefined) { s.cells[j] = make(s, 'bud'); say(`${nm(i)}裂開，擠出一個新芽(${at(j)})`, { birth: true, cell: j }); } }
       if (o.id === 'corpse') {
@@ -1059,6 +1080,6 @@
   // 道行流失：凡間照月份表，天上每兩個月一次
   const drainAt = (s, m) => s.guest ? false : ((s.sky || s.ghost) && m > MONTHS ? (m % 2 === 0 ? 1 : 0) : drain(m));
   const api = { GHOST, GHOST_RECIPES, GHOST_EVENTS, OMENS, canHost, ghostStage, hostTarget, nextNeedMonth, SKY, SKY_GATE, canAscend, skyHost, trialMonth, drainAt, LABELS, GUIDE, BOUND, BONDS, PAPERCUT, bound, openAt, GROW, OPEN0, makeGraph, SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, CROWD, crowded, WARDS, REAP_MONTHS, BAIT, CHOKE, BLIGHTS, CURSE, fakeKeep, victimOf, NEEDS, TRIALS, EVENTS, TUTORIAL,
-    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, rule, flip, gorgeExtra, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
+    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, SPOIL, rule, flip, gorgeExtra, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
   if (typeof module !== 'undefined') module.exports = api; else root.EC = api;
 })(this);
