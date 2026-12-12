@@ -101,12 +101,8 @@
     debt:  { name: '借命', glyph: '借', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 4。它醒著時，人性歸零不會死，改成記帳：每欠 1 點記 30 修為，每個月底利滾利加兩成，下一道雷落下前收走。' },
   });
   // 第 19 月起每三個月餵一次；第 24、30、36 月雷劫；同時改規則的孽緣最多 cap 件
-  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], every: 3, first: 19, end: 36, need: { 24: 800, 30: 1700, 36: 2800 }, human: 8, cap: 3, debt: 30, interest: .2 };
-  const ruled = cells => cells.map((o, i) => i).filter(i => cells[i] && FEAST.pool.includes(cells[i].id));
-  function feastOffers(s) {
-    const r = sub(s.seed, 8100 + s.month), pool = FEAST.pool.filter(id => !s.cells.some(o => o && o.id === id));
-    return shuffled(r, pool).slice(0, 2);
-  }
+  // 詭道之後：丹田撐大成 cells 格；進去時和 meals 這幾個月底各發顛一次，亂吃 first 件一階孽緣、1 件尋常詭物，隔一次再多一件改規則的
+  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, need: { 24: 500, 30: 1600, 36: 3000 }, human: 12, debt: 30, interest: .2 };
   // 他在旁邊的時候，有些東西纏出來不一樣
   const GHOST_RECIPES = [['grass', 'embryo', 'meal'], ['embryo', 'mouth', 'decoy'], ['mouth', 'eye', 'parrot'], ['bone', 'bone', 'tower'], ['grass', 'bone', 'censer']];
   const BOUND = RECIPES.map(r => r[2]).filter(id => !BLIGHTS.includes(id)), BONDS = 2, PAPERCUT = 20, ROT_MEAL = 8;
@@ -144,15 +140,6 @@
   };
 
   // ── 無盡模式 ──
-  unlisted(EVENTS, {
-    feast: { title: '師父端著兩碗東西', text: '「徒兒，挑一碗。」月底他會塞進瞄準的那一格，原本在那裡的就擠掉了。', a: ['', ''], b: ['', ''] },
-    g_pupil:    { ghost: true, title: '收徒', text: '「肚裡冷清。為師想收個徒弟。」他指著你養得最好的那一件。', a: ['讓他收', '那件修為翻倍，但他下一口一定先吞它。'], b: ['不許', '他悶著氣，提早一個月長。'] },
-    g_move:     { ghost: true, title: '搬家', text: '「這間住得擠。為師想挪個窩。」', a: ['讓他搬', '他讓出最早佔的那顆，換到下一口的位置。'], b: ['不讓', '下次長的時候一口氣長兩顆。'] },
-    g_birthday: { ghost: true, title: '做壽', text: '「今天是什麼日子，徒兒記得嗎？」', a: ['祝他壽', '修為增加，他重新數月份。'], b: ['裝作忘了', '他當場召一次東西。'] },
-    g_teach:    { ghost: true, title: '傳功', text: '「為師這一身本事，今天都傳給你。張嘴。」', a: ['受', '修為 +200，他立刻長一顆。'], b: ['辭', '什麼事也沒有。'] },
-    g_will:     { ghost: true, title: '交代後事', text: '他忽然很清醒。「拿筆來。為師有幾句話，怕往後記不得了。」', a: ['記下', '他安靜兩個月。'], b: ['不記', '他拔掉你一根針。'] },
-    g_mirror:   { ghost: true, title: '照鏡子', text: '「給為師一面鏡子。為師想看看自己如今是什麼模樣。」', a: ['給他照', '他認不出自己，縮回一顆；下一劫門檻 +150。'], b: ['不給', '什麼事也沒有。'] },
-  });
   const GHOST_EVENTS = ['g_pupil', 'g_move', 'g_birthday', 'g_teach', 'g_will', 'g_mirror'];
   // 只有走到門前的四個結局能走進天門；進去以後沒有終點，每 SKY.cycle 個月一劫
   const SKY = { cycle: 6, first: 200, ratio: 1.22, balls: 3, veins: 4, regrow: 70, floor: 1, mend: 4, carry: .3, keep: 6, reapCut: 2, kinds: ['thunder', 'heart', 'host', 'bond'], bonds: 1 };
@@ -243,6 +230,20 @@
     if (s.month === T - 1) s.event = shuffled(sub(s.seed, 7200 + Math.floor((k - 1) / SKY_EVENTS.length)), SKY_EVENTS.slice())[(k - 1) % SKY_EVENTS.length];
   }
 
+  function fit(s, say) {
+    const r = sub(s.seed, 8200 + s.month), n = s.guest.meals++, any = list => list[(r() * list.length) | 0];
+    const menu = Array.from({ length: FEAST.first }, () => any(FEAST.small));
+    menu.push(offers(s)[0]);
+    if (n % 2) menu.push(any(FEAST.pool));
+    say('你發顛了。回過神的時候，嘴裡還在嚼。', { kind: 'omen', fit: true });
+    for (const id of menu) {
+      const free = s.cells.map((o, i) => (o ? -1 : i)).filter(i => i >= 0);
+      if (!free.length) { say('肚子裡塞不下了，剩下的掉在地上', { kind: 'omen', fit: true }); break; }
+      const i = any(free);
+      s.cells[i] = make(s, id);
+      say(`你吞下了${ORGANS[id].name}，落在 ${at(i)}`, { cell: i, birth: true, fit: true, kind: ORGANS[id].blight ? 'bad' : 'omen' });
+    }
+  }
   const canHost = s => !!(s.over && s.over.why === 'ghost' && !s.sky && !s.ghost && !s.guest && !s.tutorial);
   const ghostStage = s => (s.ghost.host.length >= 6 ? 3 : s.ghost.host.length >= 3 ? 2 : 1);
   const nextNeedMonth = s => Object.keys(s.trials).map(Number).sort((a, b) => a - b).find(m => m >= s.month);
@@ -374,6 +375,33 @@
     front.forEach(j => seen.add(j));
     while (order.length < CELLS) { const j = front.splice((r() * front.length) | 0, 1)[0]; order.push(j); for (const k of adj[j]) if (!seen.has(k)) { seen.add(k); front.push(k); } }
     return { pos: P.map(p => p.map(v => +v.toFixed(1))), adj: adj.map(s => [...s].sort((x, y) => x - y)), order };
+  }
+  function widen(graph, seed) {
+    const r = sub(seed, 8300), pos = graph.pos.map(p => p.slice()), R = 46, MIN = 16.5;
+    // 新球放在離別人最遠的地方，再互相推開
+    while (pos.length < FEAST.cells) {
+      let best = null, far = -1;
+      for (let k = 0; k < 60; k++) { const a = r() * 2 * Math.PI, d = R * Math.sqrt(r()), p = [50 + d * Math.cos(a), 50 + d * Math.sin(a)], m = Math.min(...pos.map(q => D2(p, q))); if (m > far) { far = m; best = p; } }
+      pos.push(best);
+    }
+    for (let it = 0; it < 200; it++) {
+      for (let i = 0; i < pos.length; i++) for (let j = i + 1; j < pos.length; j++) {
+        const dx = pos[j][0] - pos[i][0], dy = pos[j][1] - pos[i][1], d = Math.hypot(dx, dy) || .01;
+        if (d < MIN) { const k = (MIN - d) / 2 / d; pos[i][0] -= dx * k; pos[i][1] -= dy * k; pos[j][0] += dx * k; pos[j][1] += dy * k; }
+      }
+      for (const p of pos) { const d = Math.hypot(p[0] - 50, p[1] - 50); if (d > R) { p[0] = 50 + (p[0] - 50) * R / d; p[1] = 50 + (p[1] - 50) * R / d; } }
+    }
+    const P = pos.map(p => p.map(v => +v.toFixed(1))), adj = P.map((p, i) => new Set(graph.adj[i] || [])), edges = () => { const e = []; adj.forEach((s, i) => s.forEach(j => { if (i < j) e.push([i, j]); })); return e; };
+    const pairs = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (!adj[i].has(j)) pairs.push([D2(P[i], P[j]), i, j]);
+    pairs.sort((x, y) => x[0] - y[0]);
+    let n = edges().length;
+    for (const [, i, j] of pairs) {
+      const lonely = adj[i].size < 2 || adj[j].size < 2;
+      if (!lonely && (n >= FEAST.veins || adj[i].size >= 7 || adj[j].size >= 7)) continue;
+      if (edges().some(([a, b]) => a !== i && a !== j && b !== i && b !== j && cross(P[i], P[j], P[a], P[b]))) continue;
+      adj[i].add(j); adj[j].add(i); n++;
+    }
+    return { ...graph, pos: P, adj: adj.map(s => [...s].sort((x, y) => x - y)) };
   }
   const withGraph = (cells, g) => { cells.g = g; return cells; };
   const nb = (cells, i) => cells.g.adj[i];
@@ -513,7 +541,7 @@
   }
 
   // 紅娘牽線：挑一對隔著空格的搭檔（只算能合成好東西的），把其中一件往另一件挪一格。已經在糾纏中的不拆
-  function matchMove(cells, rot = false) {
+  function matchMove(cells, rot = false, moved) {
     const busy = new Set(); pairs(cells).forEach(p => { busy.add(p[0]); busy.add(p[1]); });
     const distFrom = src => { const d = new Array(cells.length).fill(Infinity); d[src] = 0; const q = [src]; for (let h = 0; h < q.length; h++) for (const k of nb(cells, q[h])) if (d[k] === Infinity) { d[k] = d[q[h]] + 1; q.push(k); } return d; };
     const live = []; cells.forEach((o, i) => { if (isOrgan(o) && !o.asleep) live.push(i); });
@@ -526,7 +554,7 @@
     }
     cand.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
     for (const [, , a, b] of cand) for (const [m, t] of [[a, b], [b, a]]) {
-      if (busy.has(m)) continue;
+      if (busy.has(m) || (moved && moved.has(cells[m].born))) continue;
       const d = distFrom(t), k = emptyAt(cells, m).find(e => d[e] < d[m]);
       if (k !== undefined) return { m, k, t };
     }
@@ -539,12 +567,10 @@
     if (a.type === 'host') return canHost(s);
     if (s.over) return false;
     if (a.type === 'wait') return true;
-    // 餵食：已經三條規則時，要指定捨掉哪一件
-    if (s.event === 'feast') return a.type === 'event' && (a.pick === 'a' || a.pick === 'b') && (ruled(s.cells).length >= FEAST.cap ? ruled(s.cells).includes(a.drop) : a.drop === undefined);
     if (s.event) return a.type === 'event' && (a.pick === 'a' || a.pick === 'b');
     if (a.type === 'eat' || a.type === 'gorge') {
       if (a.type === 'gorge' && s.gorged !== null) return false;
-      return [0, 1, 2].includes(a.offer) && a.offer !== s.gorged && a.cell >= 0 && a.cell < CELLS && !s.cells[a.cell];
+      return [0, 1, 2].includes(a.offer) && a.offer !== s.gorged && a.cell >= 0 && a.cell < s.cells.length && !s.cells[a.cell];
     }
     if (a.type === 'cut') return isOrgan(s.cells[a.cell]);
     const G = s.ghost;
@@ -554,7 +580,7 @@
     return a.type === 'rest' && !rule(s.cells, 'glutton') && (a.sleep === undefined || isOrgan(s.cells[a.sleep]));
   }
 
-  const LABELS = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰午';   // 位置標記；16 格剛好，略過巳（和己太像）
+  const LABELS = '甲乙丙丁戊己庚辛壬癸子丑寅卯辰午未申酉戌亥乾坤艮';   // 位置標記；前 16 個是凡間的丹田（略過和己太像的巳），其餘是詭道之後撐大的
   const at = i => LABELS[i];
 
   function step(state, a, blind = false) {   // trials 與 need 會被「雷劫提前」改寫，下面一併複製
@@ -606,13 +632,15 @@
     if (a.type === 'host') {
       s.graph = cloneGraph(s.graph); s.cells.g = s.graph;
       s.cells.forEach(o => { if (o) delete o.asleep; });
-      s.guest = { pick: null };
-      s.over = null; s.gorged = null; s.shield = false; s.misses = 0; s.human = FEAST.human; s.month = FEAST.first; s.event = 'feast';
-      const open = s.graph.pos.map((p, i) => i).filter(i => openCell(s.cells, i));
-      s.reap = {};
-      for (let m = FEAST.first; m <= FEAST.end; m += FEAST.every) s.reap[m] = open[(sub(s.seed, 8000 + m)() * open.length) | 0];
+      s.guest = { meals: 0 };
+      s.over = null; s.gorged = null; s.shield = false; s.misses = 0; s.human = FEAST.human; s.month = FEAST.start; s.event = null; s.reap = {}; s.bonds = {};
+      s.graph = widen(s.graph, s.seed);
+      const cells = s.cells.map(o => (o && o.id === 'closed' ? null : o));
+      while (cells.length < FEAST.cells) cells.push(null);
+      s.cells = withGraph(cells, s.graph);
       s.trials = {}; Object.entries(FEAST.need).forEach(([m, n]) => { s.trials[m] = 'thunder'; s.need[m] = s.power + n; });
-      say('師父在你肚子裡住下了。他說，以後換他餵你。', { kind: 'omen', gate: true });
+      say('師父在你肚子裡住下了。從那天起，你管不住自己的嘴。', { kind: 'omen', gate: true });
+      fit(s, say);
       log(0);
       return s;
     }
@@ -624,14 +652,6 @@
       return s;
     }
 
-    if (a.type === 'event' && s.event === 'feast') {
-      const id = feastOffers(s)[a.pick === 'a' ? 0 : 1];
-      if (a.drop !== undefined) { say(`你把${nm(a.drop)}吐了出來`, { cell: a.drop, kind: 'omen' }); s.cells[a.drop] = null; }
-      s.guest.pick = id; s.event = null;
-      say(`你選了${ORGANS[id].name}那一碗。月底他會塞進 ${at(s.reap[s.month])}`, { kind: 'omen' });
-      log(0);
-      return s;
-    }
     if (a.type === 'event') {
       const id = s.event, e = EVENTS[id], A = a.pick === 'a';
       say(`${e.title}：你選擇「${e[a.pick][0]}」`, { kind: 'omen' });
@@ -811,8 +831,10 @@
 
     flush('effect');
     // 孽緣互相牽引：能互相合成的一階孽緣，每月有一件往搭檔挪一格
-    const att = matchMove(s.cells, true);
-    if (att) { const who = nm(att.m), mate = nm(att.t); s.cells[att.k] = s.cells[att.m]; s.cells[att.m] = null; say(`${who.replace(/\(.\)$/, '')}循著孽緣往${mate}爬，到了 ${at(att.k)}`, { cell: att.k, from: att.m, kind: 'bad' }); flush('effect'); }
+    // 詭道之後每一件都爬（各挪一次）
+    const moved = new Set();
+    for (let att, n = 0; (n === 0 || s.guest) && (att = matchMove(s.cells, true, moved)); n++) {
+      moved.add(s.cells[att.m].born); const who = nm(att.m), mate = nm(att.t); s.cells[att.k] = s.cells[att.m]; s.cells[att.m] = null; say(`${who.replace(/\(.\)$/, '')}循著孽緣往${mate}爬，到了 ${at(att.k)}`, { cell: att.k, from: att.m, kind: 'bad' }); flush('effect'); }
     // 惡胎醒著：每一件各自亂挪一格（去哪裡由種子、月份和吞下的先後決定）
     if (rule(s.cells, 'fiend')) {
       for (const o of s.cells.filter(o => isOrgan(o) && !o.asleep).sort((x, y) => x.born - y.born)) {
@@ -858,7 +880,7 @@
     if (!blind && rule(s.cells, 'chaos')) {
       const r = sub(s.seed, 6500 + s.month), pool = Object.keys(ORGANS).filter(id => !NO_CHAOS.includes(id)), used = new Set();
       const can = i => isOrgan(s.cells[i]) && !s.cells[i].asleep && s.cells[i].id !== 'chaos' && !used.has(i);
-      for (let i = 0; i < CELLS; i++) {
+      for (let i = 0; i < s.cells.length; i++) {
         if (!can(i)) continue;
         for (const j of organsAt(s.cells, i)) {
           if (j < i || !can(j) || r() >= CHAOS) continue;
@@ -874,15 +896,7 @@
 
     // 師父收成：抓瞄準的那一格；落空就抓相連、最晚出現的
     const row = s.reap[s.month], who = s.sky ? '上面那位' : '師父', due = s.sky ? trialMonth(s) : MONTHS, dueName = s.sky ? '下一劫' : '最後一劫';
-    if (row !== undefined && s.guest) {
-      const id = s.guest.pick;
-      if (id) {
-        if (isOrgan(s.cells[row])) say(`師父把${nm(row)}擠到一邊，它沒再爬回來`, { cell: row, feed: row, kind: 'bad' });
-        s.cells[row] = make(s, id); s.guest.pick = null;
-        say(`他把${ORGANS[id].name}塞進了 ${at(row)}`, { cell: row, feed: row, kind: 'omen' });
-      }
-    }
-    else if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一次他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
+    if (row !== undefined && s.shield) { s.shield = false; s.need[18] -= 30; say('師父的手剛伸進來，就被黃符燙了回去。這一次他什麼也沒摘走。最後一劫門檻 −30', { row, kind: 'good' }); }
     else if (row !== undefined) {
       const k = victimOf(s.cells, row);
       if (k < 0) { s.misses = (s.misses || 0) + 1; s.human -= 3; say(`${who}在那附近摸了很久，沒摸到看得上眼的，扯走了一段腸子。人性 −3`, { row, kind: 'bad' }); }
@@ -901,7 +915,8 @@
       lines.forEach(j => sever(s.graph.adj, at_, j));
       if (lines.length) say(`手收回去的時候，順便扯斷了 ${at(at_)} 的 ${lines.length} 條血脈`, { row, kind: 'bad' });
     }
-    if (s.reap[s.month] !== undefined) mark(s.guest ? 'feed' : 'reap');
+    if (s.reap[s.month] !== undefined) mark('reap');
+    if (s.guest && FEAST.meals.includes(s.month)) { fit(s, say); mark('fit'); }
     // 亂脈：拔開三條，再接三條
     if (s.guest && rule(s.cells, 'veins')) {
       const r = sub(s.seed, 6800 + s.month);
@@ -928,7 +943,7 @@
     // 利滾利：剜掉借命也賴不掉
     if (s.debt) { const due = Math.ceil(s.debt * (1 + FEAST.interest)); say(`欠債生利，${s.debt} 變 ${due}`, { kind: 'bad' }); s.debt = due; }
     if (drainAt(s, s.month)) { s.human -= 1; say('道行又深了一分，人性 −1', { kind: 'bad' }); }
-    if (crowded(s.deep, s.month, s.cells) && (!(s.sky || s.ghost || s.guest) || drainAt(s, s.month))) { s.human -= 1; say('腹中太擠，它們開始啃你，人性 −1', { kind: 'bad' }); }
+    if (!s.guest && crowded(s.deep, s.month, s.cells) && (!(s.sky || s.ghost) || drainAt(s, s.month))) { s.human -= 1; say('腹中太擠，它們開始啃你，人性 −1', { kind: 'bad' }); }
     s.power += gain;
     if (s.human > HMAX) waste = s.human - HMAX;
     s.human = Math.min(HMAX, s.human);
@@ -1013,7 +1028,7 @@
     log(gain);
     s.cells.forEach(o => { if (o) delete o.asleep; });
     if (!s.over) {
-      s.month++; s.gorged = null; s.event = s.guest ? (s.reap[s.month] !== undefined ? 'feast' : null) : s.events[s.month] || null;
+      s.month++; s.gorged = null; s.event = s.guest ? null : s.events[s.month] || null;
       if (s.sky) { if (kind) skyCycle(s); skyMonth(s); }
       if (s.ghost) {
         if (s.ghost.wait) s.ghost.wait--;
@@ -1034,8 +1049,8 @@
 
   const nextTrial = (month, trials) => (trials ? Object.keys(trials).map(Number) : TRIAL_MONTHS).find(m => m >= month);
   // 道行流失：凡間照月份表，天上每兩個月一次
-  const drainAt = (s, m) => ((s.sky || s.ghost || s.guest) && m > MONTHS ? (m % 2 === 0 ? 1 : 0) : drain(m));
+  const drainAt = (s, m) => s.guest ? false : ((s.sky || s.ghost) && m > MONTHS ? (m % 2 === 0 ? 1 : 0) : drain(m));
   const api = { GHOST, GHOST_RECIPES, GHOST_EVENTS, OMENS, canHost, ghostStage, hostTarget, nextNeedMonth, SKY, SKY_GATE, canAscend, skyHost, trialMonth, drainAt, LABELS, GUIDE, BOUND, BONDS, PAPERCUT, bound, openAt, GROW, OPEN0, makeGraph, SIZE, CELLS, MONTHS, HMAX, HSTART, LOST, TRIAL_MONTHS, EVENT_MONTHS, ORGANS, RECIPES, CROWD, crowded, WARDS, REAP_MONTHS, BAIT, CHOKE, BLIGHTS, CURSE, fakeKeep, victimOf, NEEDS, TRIALS, EVENTS, TUTORIAL,
-    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, ruled, feastOffers, rule, flip, gorgeExtra, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
+    drain, rng, offers, create, neighbors, isOrgan, outputs, FEAST, rule, flip, gorgeExtra, guarded, preyOf, strongest, pairs, recipeOf, legal, step, nextTrial, at };
   if (typeof module !== 'undefined') module.exports = api; else root.EC = api;
 })(this);

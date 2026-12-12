@@ -91,6 +91,9 @@
   @keyframes creep { 50% { transform:translateX(22%) rotate(7deg); } }
   .cell { position:absolute; width:15.6%; height:15.6%; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
     border:1px solid #4a2b29; background:radial-gradient(circle at 50% 55%,#2c1616,#0d0707 76%); border-radius:44% 52% 46% 50% / 50% 44% 54% 46%; }
+  #body.wide .cell { width:12.4%; height:12.4%; }
+  #body.wide .cell .g { font-size:5.2cqw; } #body.wide .cell .n { font-size:clamp(7px,1.7cqw,9px); } #body.wide .cell .cd { font-size:clamp(7px,1.5cqw,8px); }
+  #body.wide .cell .out { font-size:10px; right:10%; top:4%; } #body.wide .cell .pos { font-size:8px; }
   .cell:nth-child(3n) { border-radius:52% 42% 50% 44% / 44% 54% 46% 52%; }
   .cell .g { font:900 6.6cqw/1.05 var(--serif); margin-bottom:1px; color:var(--paper); text-shadow:0 0 14px #9c201a, 2px 2px 0 #000; animation:breathe 4s ease-in-out infinite; }
   .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
@@ -481,12 +484,12 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=5279b801"></script>
+<script src="engine.js?v=6af193fa"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=d3fbd6b0"></script>
-<script src="lore.js?v=9d4c2d27"></script>
+<script src="lore.js?v=b7942bc1"></script>
 <script>if (/[?&](gate|ghost)=1/.test(location.search)) document.write('<script src="gate-preset.js"><\/script>');</script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v40', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
@@ -945,7 +948,7 @@ function act(a) {
 }
 
 // 一個月的結算分段播：你的動作 → 各件詭物依序發作（含搬家與新生）→ 糾纏 → 師父收成 → 結算 → 天劫。每段先換上該段結束時的盤面，再播事件
-const FIXED = { host: '師父', act: '你的動作', reap: '收成', feed: '餵食', tally: '結算', trial: '天劫', fuse: '糾纏', strike: '劫落', regrow: '重修' };
+const FIXED = { host: '師父', act: '你的動作', reap: '收成', fit: '發顛', tally: '結算', trial: '天劫', fuse: '糾纏', strike: '劫落', regrow: '重修' };
 // 每一件的發作、每一組的糾纏各是一段；搬家與新生單獨標出來，一個個看
 const phaseName = seg => FIXED[seg.name] || (seg.evs.some(e => e.from !== undefined) ? '移動' : seg.evs.some(e => e.birth) ? '誕生' : seg.name === 'crawl' ? '結算' : '運轉');
 // 數值變化的視覺化：在詭物上浮出修為／人性的增減，左側數值欄同時彈出加減多少
@@ -984,8 +987,9 @@ function play(old, fresh, told, was) {
     lines.push(e); cue(e);
     const who = e.cell !== undefined && (after[e.cell] || before[e.cell]);
     if (who && who.id !== 'master') voice(who.id, 1.2);
-    if (e.row !== undefined || e.feed !== undefined) { const h = $('hand'); placeHand(e.row ?? e.feed); h.className = 'show'; if (!g.over) whisper(pick(['張嘴', '養得不錯', '別動'])); }
+    if (e.row !== undefined) { const h = $('hand'); placeHand(e.row); h.className = 'show'; if (!g.over) whisper(pick(['張嘴', '養得不錯', '別動'])); }
     if (e.blight) ['配壞了', pick(WHISPERS)].forEach(whisper);
+    if (e.fit && !g.over && e.cell === undefined) ['好餓', '張嘴'].forEach(whisper);
     paint();
     for (const c of [e.cell, e.from]) {
       if (c === undefined) continue;
@@ -1074,23 +1078,7 @@ function showEvent() {
   const e = E.EVENTS[g.event]; peeking = false; cue({ kind: 'omen' });
   drawEvent(e);
 }
-// 餵食：兩碗挑一碗；已經三條規則時，再挑一件吐掉
-const bowls = () => E.feastOffers(g).map((id, k) => ({ id, pick: k ? 'b' : 'a' }));
-const bowlText = id => `<span class="what">${about(id)}</span>`;
-function drawFeast(chosen) {
-  const full = E.ruled(g.cells).length >= E.FEAST.cap, e = E.EVENTS.feast, aim = g.reap[g.month];
-  const there = E.isOrgan(g.cells[aim]) ? `現在那裡是${E.ORGANS[g.cells[aim].id].name}。` : '現在那一格是空的。';
-  overlay(`<p class="kicker">第 ${g.month - monthOff()} 月 · 餵食</p><h3>${chosen ? '肚子裡太吵了' : e.title}</h3><p class="tale">${chosen ? '三條規矩已經是你的極限。先吐掉一件，才吞得下新的。' : e.text}</p><p class="now">瞄準 ${E.at(aim)}。${there}　修為 ${g.power}　人性 ${g.human}</p><div class="picks"></div>
-    <button type="button" id="look">看盤面（Tab）</button>`, 'event');
-  const box = $('card').querySelector('.picks');
-  const add = (name, body, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span class="name">${name}</span>${body}`; b.onclick = () => { audio(); tick(); fn(); }; box.appendChild(b); };
-  if (chosen) E.ruled(g.cells).forEach(i => { const id = g.cells[i].id; add(`吐掉${E.ORGANS[id].name}（${E.at(i)}）`, bowlText(id), () => act({ type: 'event', pick: chosen, drop: i })); });
-  else bowls().forEach(c => add(E.ORGANS[c.id].name, bowlText(c.id), () => (full ? drawFeast(c.pick) : act({ type: 'event', pick: c.pick }))));
-  $('look').onclick = () => { tick(); viewBoard(true); };
-}
-const feastDetail = () => bowls().map(c => `<div class="pick"><b>${E.ORGANS[c.id].name}</b>${bowlText(c.id)}</div>`).join('');
 function drawEvent(e) {
-  if (g.event === 'feast') return drawFeast();
   overlay(`<p class="kicker">第 ${g.month - monthOff()} 月 · 異事</p><h3>${e.title}</h3><p class="tale">${e.text}</p><p class="now">目前　修為 ${g.power}　人性 ${g.human}</p>${guideStep() ? `<p class="sis">前人：「${guideStep().say}」</p>` : ''}<div class="picks"></div>
     <button type="button" id="look">看盤面（Tab）</button>`, 'event');
   const box = $('card').querySelector('.picks');
@@ -1107,7 +1095,7 @@ function viewBoard(on) {
   peeking = on; hover = null;
   if (on) { hide(); render(); } else { drawEvent(E.EVENTS[g.event]); }
 }
-const eventDetail = () => g.event === 'feast' ? feastDetail() : eventChoices().map(c => `<div class="pick"><b>${c.name}</b>${pickBody(c)}</div>`).join('');
+const eventDetail = () => eventChoices().map(c => `<div class="pick"><b>${c.name}</b>${pickBody(c)}</div>`).join('');
 
 function ascend() {
   if (!g || !E.canAscend(g)) return;
@@ -1154,7 +1142,7 @@ const zhuyin = (c, zy) => `<div class="ch"><span>${c}</span><span class="zy">${A
 
 function title() {
   clearTimers(); busy = false;
-  const saved = store.get(SAVE), ok = saved && saved.cells && saved.cells.length === 16 && saved.graph && saved.need && (!saved.over || E.canAscend(saved) || hostable(saved)) && (!saved.ghost || GHOST_ON);
+  const saved = store.get(SAVE), ok = saved && saved.cells && (saved.cells.length === 16 || saved.cells.length === 24) && saved.graph && saved.need && (!saved.over || E.canAscend(saved) || hostable(saved)) && (!saved.ghost || GHOST_ON);
   const tutorial = ['拜入觀中', '有人帶路（引導）', () => start(newSeed(), true, false)];
   const list = [
     ok ? ['續上次的修行', saved.over ? (hostable(saved) ? '他在等你開口' : '天門就在眼前') : saved.ghost || saved.guest ? `詭道第 ${saved.month - E.MONTHS} 月` : saved.sky ? `天上第 ${saved.sky.k} 劫` : `第 ${saved.month} 月`, () => { g = saved; g.cells.g = g.graph; sel = mode = hover = null; hide(); $('say').innerHTML = ''; render(); next(); }] : tutorial,
@@ -1283,14 +1271,14 @@ const HELP = {
     ['道行', '天上每兩個月人性 −1。'],
   ])],
   _ghost: ['詭道之後', () => rows([
-    ['怎麼進去', '走到詭道結局，結局頁多一個「讓他住下」。共 18 個月，丹田照原樣帶過去，人性從 8 起。'],
-    ['不收成了', '師父改成餵你。每 3 個月端來兩碗，一定要挑一碗。'],
-    ['塞在哪裡', '前一個月先標出他瞄準的格子。挑好的那一件在月底塞進去，那裡原本的東西會被擠掉。'],
-    ['最多三件', '改規矩的孽緣同時最多三件。滿了還要吞新的，得先挑一件吐掉。'],
+    ['怎麼進去', '走到詭道結局，結局頁多一個「讓他住下」。共 18 個月，丹田裡的東西照原樣帶過去。'],
+    ['不收成了', '師父住進來之後，換你管不住嘴。'],
+    ['發顛', '進去時一次，之後每 3 個月底一次（第 2、5、8、11、14 月）。每次亂吃三件一階孽緣和一件尋常詭物，隔一次再多一件改規矩的。不能挑，不想要的自己剜。'],
+    ['丹田', '撐大成 24 個位置，血脈更密。能互相長成一個的孽緣，每月會各自往對方爬一格。'],
     ['欠債', '借命救你的那口氣是借的。每個月底加兩成，下一道雷落下前從修為收走。把借命剜了也照收。'],
     ['兩邊都一樣', '吞食、靜坐、剜除、糾纏照舊。不想要的孽緣可以剜掉；哄睡著的不改規矩。'],
     ['劫', '第 6、12、18 月，只看修為，門檻比進來時高很多。撐過第 18 月就贏。'],
-    ['人性', '每兩個月 −1，歸零就忘了自己是誰。'],
+    ['人性', '住下時是 12。這裡沒有道行和太擠的扣法，扣你的是那些孽緣；歸零就忘了自己是誰。'],
   ]) + '<h4>八件孽緣醒著時改什麼</h4>' + rows(E.FEAST.pool.map(id => [E.ORGANS[id].name, says(id).join('<br>')]))],
   start: ['入門', () => rows([
     ['目標', '撐過第 6、12、18 月的三次天劫，而且人性不能歸零。'],
@@ -1498,10 +1486,11 @@ function describe(a) {
   return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${signed(l.dh) + '（→ ' + t.human + '）'}</span>${after}</div>${gorgeInfo}<div>${warn.join('　')}</div>${effects}`;
 }
 
-const CS = 15.6, SVG = 'http://www.w3.org/2000/svg';
+let CS = 15.6;   // 一顆球占盤面的百分比；詭道之後丹田撐大，球變小
+const SVG = 'http://www.w3.org/2000/svg';
 // 血脈是有彈性的肉筋：兩端粗、中段細；平常跟著心跳脹縮，結算時把東西嚥過去；將被劫打斷的纏著電光
 let veins = [], torn = [], veinKey = '', arcs = [], gulpFrom = 0, gulpTo = 0;
-const wob = Array.from({ length: 16 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));   // 球被扯動的偏移（盤面寬 = 100）
+const wob = Array.from({ length: 24 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));   // 球被扯動的偏移（盤面寬 = 100）
 function wobble(i, dx, dy) { if (!still) { wob[i].vx += dx; wob[i].vy += dy; } }
 function ripple(i) {   // 這顆球裡的東西變了：自己彈一下，震動沿血脈傳出去
   wobble(i, 0, .9);
@@ -1520,7 +1509,7 @@ function makeVein(i, j, pos) {
 function buildVeins() {
   const pos = g.graph.pos, key = g.seed + '|' + g.deep, same = key === veinKey && !still, old = new Map(same ? veins.map(v => [v.id, v]) : []);
   $('veins').innerHTML = ''; $('veinsfar').innerHTML = ''; veins = []; torn = []; veinKey = key;
-  for (let i = 0; i < 16; i++) for (const j of g.graph.adj[i]) if (j > i) {
+  for (let i = 0; i < g.graph.adj.length; i++) for (const j of g.graph.adj[i]) if (j > i) {
     const v = makeVein(i, j, pos), was = old.get(v.id);
     if (same && (!was || String(was.a) !== String(v.a) || String(was.b) !== String(v.b))) v.t = 0;
     else old.delete(v.id);
@@ -1574,7 +1563,7 @@ function drawVein(v, n, now) {
 // 這一劫會打碎的球：邊上一圈淡金，不時竄過電弧
 function drawArcs(now) {
   const cells = $('grid').children, layer = $('arcs');
-  if (!arcs.length) for (let i = 0; i < 16; i++) { const el = svgEl('g', 'arc', layer); arcs.push({ ring: svgEl('circle', 'spark', el), glow: svgEl('path', 'glow', el), spark: svgEl('path', 'spark flash', el) }); }
+  if (!arcs.length) for (let i = 0; i < 24; i++) { const el = svgEl('g', 'arc', layer); arcs.push({ ring: svgEl('circle', 'spark', el), glow: svgEl('path', 'glow', el), spark: svgEl('path', 'spark flash', el) }); }
   arcs.forEach((a, i) => {
     const on = g && cells[i] && cells[i].classList.contains('doom');
     if (!on) { a.ring.setAttribute('r', 0); a.glow.setAttribute('d', ''); a.spark.setAttribute('d', ''); return; }
@@ -1643,8 +1632,9 @@ function placeHand(node) { const [x, y] = g.graph.pos[node], h = $('hand'); h.st
 function renderGrid() {
   const grid = $('grid');
   const layout = JSON.stringify([g.graph.pos, g.graph.adj]);
+  CS = g.cells.length > 16 ? 12.4 : 15.6; $('body').classList.toggle('wide', g.cells.length > 16);
   if (grid.dataset.layout !== layout) { grid.dataset.layout = layout; grid.innerHTML = ''; buildVeins(); }
-  if (!grid.children.length) for (let i = 0; i < 16; i++) {
+  if (!grid.children.length) for (let i = 0; i < g.cells.length; i++) {
     const b = document.createElement('button');
     const [x, y] = g.graph.pos[i]; b.style.left = (x - CS / 2) + '%'; b.style.top = (y - CS / 2) + '%';
     b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; if (g.cells[i] && E.isOrgan(g.cells[i])) setLook({ i }); else if (sel !== null) setLook(null); renderGrid(); renderSay(); if (g.cells[i] && E.isOrgan(g.cells[i]) && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, 1); } };
@@ -1797,9 +1787,9 @@ function headline() {
   if (g.over) return '';
   if (g.ghost) return ghostHeadline();
   if (g.guest) {
-    const aim = g.reap[g.month], next = g.reap[g.month + 1], out = [];
-    if (aim !== undefined && g.guest.pick) out.push(`<b class="down">月底他把${E.ORGANS[g.guest.pick].name}塞進 ${E.at(aim)}。</b>${E.isOrgan(g.cells[aim]) ? `那裡的${E.ORGANS[g.cells[aim].id].name}會被擠掉。` : '那一格空著，什麼都不會少。'}`);
-    else if (next !== undefined) out.push(`下個月他要餵你，瞄準<b>${E.at(next)}</b>（虛線）。`);
+    const out = [], due = E.FEAST.meals.find(m => m >= g.month);
+    if (due === g.month) out.push('<b class="down">這個月底你會發顛。</b>留空位，它就往空位塞。');
+    else if (due !== undefined) out.push(`${due - g.month} 個月後你會再發顛。`);
     if (g.trials[g.month]) out.push(`<b class="down">本月運轉後是雷劫。</b>　${needs(g.month)}${g.debt ? `　<b class="down">先收債 ${Math.ceil(g.debt * (1 + E.FEAST.interest))}</b>` : ''}`);
     return out.join('<br>');
   }
@@ -1828,7 +1818,7 @@ function headline() {
 function coach() {
   if (g.event && peeking && !g.over) {
     const box = $('coach'); box.classList.remove('mad');
-    box.innerHTML = '<div><b>' + (g.event === 'feast' ? '' : '異事') + '「' + E.EVENTS[g.event].title + '」</b>還沒選。現在只能看盤面。</div><div><button type="button" id="back2event">回到抉擇（Tab）</button></div>';
+    box.innerHTML = '<div><b>' + '異事' + '「' + E.EVENTS[g.event].title + '」</b>還沒選。現在只能看盤面。</div><div><button type="button" id="back2event">回到抉擇（Tab）</button></div>';
     $('back2event').onclick = () => { tick(); viewBoard(false); };
     return;
   }
@@ -1864,7 +1854,7 @@ function render() {
   const T = g.sky ? E.trialMonth(g) : 0, first = g.sky ? T - E.SKY.cycle + 1 : g.ghost || g.guest ? E.MONTHS + 1 : 1;
   const off = monthOff();
   $('month').textContent = g.sky ? `${g.month}` : g.ghost || g.guest ? `${g.month - off} / 18` : `${g.month} / ${MONTHS}`; flashable('month', g.month);
-  $('months').innerHTML = Array.from({ length: g.sky ? E.SKY.cycle : MONTHS }, (_, k) => { const m = first + k, tr = g.trials[m], ev = g.sky ? m === T - 1 : g.ghost ? E.GHOST.events.includes(m - E.MONTHS) : g.events[m], rp = g.reap[m] !== undefined; return `<span title="第 ${m - off} 月${tr ? '：' + E.TRIALS[tr].name : ev && !g.guest ? '：異事' : rp ? (g.guest ? '：師父餵食' : '：師父收成') : ''}" class="${E.drainAt(g, m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : g.guest ? (rp ? '餵' : '') : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
+  $('months').innerHTML = Array.from({ length: g.sky ? E.SKY.cycle : MONTHS }, (_, k) => { const m = first + k, tr = g.trials[m], ev = g.sky ? m === T - 1 : g.ghost ? E.GHOST.events.includes(m - E.MONTHS) : g.events[m], rp = g.reap[m] !== undefined || (g.guest && E.FEAST.meals.includes(m)); return `<span title="第 ${m - off} 月${tr ? '：' + E.TRIALS[tr].name : ev && !g.guest ? '：異事' : rp ? (g.guest ? '：發顛' : '：師父收成') : ''}" class="${E.drainAt(g, m) ? 'drain ' : ''}${tr ? 'trial ' : ''}${ev ? 'evm ' : ''}${rp ? 'rpm ' : ''}${m < g.month ? 'past' : ''}${m === g.month ? ' now' : ''}">${tr ? '劫' : g.guest ? (rp ? '顛' : '') : ev ? '異' : rp ? '收' : ''}</span>`; }).join('');
   const nm = E.nextTrial(g.month, g.trials) ?? g.month, need = g.need[nm];
   $('trialtext').innerHTML = Object.keys(g.trials).map(Number).filter(m => !g.sky || m === T).map(m => trialLine(m, nm)).join('') + (g.sky ? `<div class="trial">天上第 ${g.sky.k} 劫・已撐過 ${g.sky.k - 1} 劫。過劫後纏著電光的球碎掉，之後隨修為長回。</div>` : ''); flashable('trialtext', $('trialtext').innerHTML);
   $('power').textContent = g.power; flashable('power', g.power);
@@ -1875,7 +1865,7 @@ function render() {
   $('humanstate').innerHTML = lost ? '<span class="down">失守：產出 +20%，詭物會自己爬</span>' : g.human <= 7 ? '<span class="muted">耳邊有聲音</span>' : '';
   const filled = g.cells.filter(E.isOrgan).length;
   if (g.debt && !g.over) $('humanstate').innerHTML += ` <b class="down">欠債 ${g.debt}</b> <span class="muted debtnote">月底 +20%，雷前收走</span>`;
-  if (g.deep && g.month >= 13 && !g.over) $('humanstate').innerHTML += ` <span class="${filled >= E.CROWD ? 'down' : 'muted'}">腹中 ${filled} 件${filled >= E.CROWD ? '，太擠：每月再 −1' : `（滿 ${E.CROWD} 件會互啃）`}</span>`;
+  if (g.deep && g.month >= 13 && !g.over && !g.guest) $('humanstate').innerHTML += ` <span class="${filled >= E.CROWD ? 'down' : 'muted'}">腹中 ${filled} 件${filled >= E.CROWD ? '，太擠：每月再 −1' : `（滿 ${E.CROWD} 件會互啃）`}</span>`;
   $('hbar').firstChild.style.width = Math.max(0, 100 * g.human / 12) + '%';
   flashable('humanstate', $('humanstate').innerHTML);
   document.body.classList.toggle('lost', lost);
@@ -1949,7 +1939,7 @@ function record(of = g) {
   const head = `飧仚 EC-40　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : g.sky ? `天上第${g.sky.k}劫` : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
-    const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? (h.event === 'feast' ? `挑碗 ${a.pick === 'a' ? '甲' : '乙'}${a.drop !== undefined ? ` 吐 ${E.at(a.drop)}` : ''}` : `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}`) : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
+    const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
     return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${h.events.join('；')}`;
   });
   return [head, ...rows].join('\n');
