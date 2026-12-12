@@ -426,6 +426,14 @@
   }
   @media (max-width:374px) and (orientation:portrait) { .app header button { padding:4px 5px; font-size:11px; } .app header h1 { font-size:19px; } .app header h1 ~ :not(.right) { display:none; } }
   @media (max-height:700px) and (max-width:900px) and (orientation:portrait) { .offer { height:76px; } .offer small { display:none; } .offer span.g { font-size:22px; } }
+  /* 引導聚光燈：這一步用不到的壓暗，目標掛「點這裡」。丹田和它下面的紀事不壓暗；玩家打開來看的說明和紀事也不壓 */
+  #tap { position:fixed; z-index:9; pointer-events:none; transform:translate(-50%,-100%); font:700 13px system-ui,"Microsoft JhengHei",sans-serif; color:#1a0d05; background:var(--candle); padding:1px 8px; border-radius:4px; white-space:nowrap; }
+  #tap::after { content:''; position:absolute; left:50%; top:100%; margin-left:-6px; border:6px solid transparent; border-top-color:var(--candle); }
+  body.leading .guide, body.leading .acts button.spot { outline:3px solid var(--candle); outline-offset:3px; }
+  body.focus .app header, body.focus #mmonth:not(.spot), body.focus #mvitals:not(.spot), body.focus #hint { opacity:.18; }
+  body.focus:not(.peek) #detail { opacity:.18; }
+  body.focus #offers .offer:not(.guide):not(.on), body.focus .acts button:not(.spot):not(.on) { opacity:.18; }
+  @media not all and (max-width:900px) and (orientation:portrait) { body.focus #logpanel { opacity:.18; } }
 </style>
 </head>
 <body>
@@ -936,6 +944,19 @@ function spotlight(idle) {
   $('gorge').classList.toggle('spot', mode !== 'gorge' && a.some(x => x.type === 'gorge'));
   Object.entries(SHOWN).forEach(([id, from]) => { $(id).hidden = !!(g.tutorial && !g.over && g.history.length < from); });
 }
+
+// 「點這裡」和壓暗跟著畫面走（捲動、動畫、彈窗都會讓目標移位或消失），所以定時看一次。岔路那一步是真的要自己選，不指也不壓
+const tap = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tap', textContent: '點這裡', hidden: true }));
+setInterval(() => {
+  const step = guideStep(), on = !!step && !step.trap && !busy && $('overlay').hidden;
+  const at = on && ($('grid').querySelector('.cell.guide') || $('offers').querySelector('.offer.guide') || document.querySelector('.acts button.spot'));
+  const r = at && at.getBoundingClientRect();
+  if (r && r.width) { tap.style.left = r.left + r.width / 2 + 'px'; tap.style.top = Math.max(22, r.top - 8) + 'px'; }
+  tap.hidden = !(r && r.width);
+  document.body.classList.toggle('leading', !!step);
+  document.body.classList.toggle('focus', !tap.hidden);
+  document.body.classList.toggle('peek', hover !== null || sel !== null);
+}, 100);
 
 /* ── 流程 ── */
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
@@ -2059,7 +2080,6 @@ $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 $('icop').innerHTML = ICON.p + ' '; $('icoh').innerHTML = ICON.h + ' ';
 title();
 </script>
-<script>if (/[?&]lead=/.test(location.search)) document.write('<script src="lead.js"><\/script>');</script>
 <script src="../versions-ui.js?v=02ec1a6a"></script>
 </body>
 </html>
