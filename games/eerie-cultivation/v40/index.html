@@ -436,9 +436,9 @@
   #tap::after { content:''; position:absolute; left:50%; top:100%; margin-left:-6px; border:6px solid transparent; border-top-color:var(--candle); }
   body.leading .guide, body.leading .acts button.spot { outline:3px solid var(--candle); outline-offset:3px; }
   body.focus .app header, body.focus #mmonth:not(.spot), body.focus #mvitals:not(.spot), body.focus #hint { opacity:.18; }
-  body.focus:not(.peek) #detail { opacity:.18; }
   body.focus #offers .offer:not(.guide):not(.on), body.focus .acts button:not(.spot):not(.on) { opacity:.18; }
   @media not all and (max-width:900px) and (orientation:portrait) { body.focus #logpanel { opacity:.18; } }
+  body.leading .app header, body.leading #mmonth, body.leading #mvitals, body.leading #hint, body.leading #offers .offer, body.leading .acts button { transition:opacity .35s; }
 </style>
 </head>
 <body>
@@ -967,7 +967,6 @@ setInterval(() => {
   tap.hidden = !(r && r.width);
   document.body.classList.toggle('leading', !!step);
   document.body.classList.toggle('focus', !tap.hidden);
-  document.body.classList.toggle('peek', hover !== null || sel !== null);
 }, 100);
 
 /* ── 流程 ── */
@@ -1904,6 +1903,8 @@ function headline() {
 }
 // 下面那一句：教學優先，其次失守的瘋話，再其次觀中閒話
 function coach() {
+  // 播放中盤面還停在舊的那一步，下一步的指示對不上（要點的東西可能還不存在、抉擇還沒跳出來），播完再換
+  if (busy && g.tutorial) return;
   if (g.event && peeking && !g.over) {
     const box = $('coach'); box.classList.remove('mad');
     box.innerHTML = '<div><b>' + '異事' + '「' + E.EVENTS[g.event].title + '」</b>還沒選。現在只能看盤面。</div><div><button type="button" id="back2event">回到抉擇（Tab）</button></div>';
