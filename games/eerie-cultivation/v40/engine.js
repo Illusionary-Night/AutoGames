@@ -102,7 +102,7 @@
   });
   // 第 19 月起每三個月餵一次；第 24、30、36 月雷劫；同時改規則的孽緣最多 cap 件
   // 詭道之後：丹田撐大成 cells 格；進去時和 meals 這幾個月底各發顛一次，亂吃 first 件一階孽緣、1 件尋常詭物，隔一次再多一件改規則的
-  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, smite: .8, need: { 24: 350, 30: 1200, 36: 2500 }, human: 12, debt: 30, interest: .2 };
+  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], small: ['tumor', 'devil', 'pus', 'blank', 'hungry', 'curse'], first: 3, meals: [20, 23, 26, 29, 32], start: 19, end: 36, cells: 24, veins: 54, smite: .8, need: { 24: 250, 30: 1200, 36: 2500 }, human: 12, debt: 30, interest: .2 };
   // 他在旁邊的時候，有些東西纏出來不一樣
   const GHOST_RECIPES = [['grass', 'embryo', 'meal'], ['embryo', 'mouth', 'decoy'], ['mouth', 'eye', 'parrot'], ['bone', 'bone', 'tower'], ['grass', 'bone', 'censer']];
   const BOUND = RECIPES.map(r => r[2]).filter(id => !BLIGHTS.includes(id)), BONDS = 2, PAPERCUT = 20, ROT_MEAL = 8;
