@@ -205,8 +205,13 @@
   .say { display:block; }
   #detail .say { font-size:14.5px; line-height:25px; }
   body.guest .cell.victim::after { content:'塞'; }
-  .cell .go { position:absolute; top:8%; left:14%; z-index:1; font:700 11px var(--serif); color:#9fd0ff; text-shadow:0 0 4px #000, 0 0 4px #000; }
-  .cell.going .pos { display:none; }
+  /* 爬行：一條往目的地蠕動的虛線，目的地圈起來 */
+  #arcs .crawl path, #arcs .crawl circle { vector-effect:non-scaling-stroke; }
+  #arcs .crawl .line { fill:none; stroke:#e8584a; stroke-width:2.5px; stroke-linecap:round; stroke-dasharray:3 7; animation:creep 1s linear infinite; filter:drop-shadow(0 0 3px #000); }
+  #arcs .crawl circle { fill:none; stroke:#e8584a; stroke-width:1.5px; stroke-dasharray:4 4; }
+  #arcs .crawl .head { fill:#e8584a; filter:drop-shadow(0 0 3px #000); }
+  @keyframes creep { to { stroke-dashoffset:-20; } }
+  @media (prefers-reduced-motion:reduce) { #arcs .crawl .line { animation:none; } }
   .tierow { display:inline-block; min-width:50%; white-space:nowrap; line-height:22px; }
   .tl { color:var(--fg); border-bottom:1px dashed var(--candle); cursor:help; }
   .tl.blightc { color:#e6a8d6; }
@@ -1558,7 +1563,7 @@ function describe(a) {
 let CS = 15.6;   // 一顆球占盤面的百分比；詭道之後丹田撐大，球變小
 const SVG = 'http://www.w3.org/2000/svg';
 // 血脈是有彈性的肉筋：兩端粗、中段細；平常跟著心跳脹縮，結算時把東西嚥過去；將被劫打斷的纏著電光
-let veins = [], torn = [], veinKey = '', arcs = [], gulpFrom = 0, gulpTo = 0;
+let veins = [], torn = [], veinKey = '', arcs = [], crawls = [], gulpFrom = 0, gulpTo = 0;
 const wob = Array.from({ length: 24 }, () => ({ x: 0, y: 0, vx: 0, vy: 0 }));   // 球被扯動的偏移（盤面寬 = 100）
 function wobble(i, dx, dy) { if (!still) { wob[i].vx += dx; wob[i].vy += dy; } }
 function ripple(i) {   // 這顆球裡的東西變了：自己彈一下，震動沿血脈傳出去
@@ -1643,6 +1648,17 @@ function drawArcs(now) {
     a.glow.setAttribute('d', d); a.spark.setAttribute('d', d);
   });
 }
+// 下個月會爬的詭物：從牠的球緣畫到目的地的球緣
+function drawCrawls() {
+  const layer = $('arcs'), box = layer.querySelector('.crawl') || svgEl('g', 'crawl', layer), R_ = CS / 2;
+  const at = i => [g.graph.pos[i][0] + wob[i].x, g.graph.pos[i][1] + wob[i].y];
+  const html = crawls.map(([i, j]) => {
+    const [ax, ay] = at(i), [zx, zy] = at(j), d = Math.hypot(zx - ax, zy - ay) || 1, ux = (zx - ax) / d, uy = (zy - ay) / d;
+    const x2 = zx - ux * (R_ + 1.4), y2 = zy - uy * (R_ + 1.4), n = 1.5;
+    return `<path class="line" d="M${points([[ax + ux * R_, ay + uy * R_], [x2, y2]])}"/><path class="head" d="M${points([[x2 + ux * n, y2 + uy * n], [x2 - uy * n * .8, y2 + ux * n * .8], [x2 + uy * n * .8, y2 - ux * n * .8]])}Z"/><circle cx="${zx.toFixed(2)}" cy="${zy.toFixed(2)}" r="${(R_ + .6).toFixed(2)}"/>`;
+  }).join('');
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
 function drawBoard(now) {
   if (!g || !veins.length) return;
   const cells = $('grid').children;
@@ -1656,6 +1672,7 @@ function drawBoard(now) {
     return true;
   });
   drawArcs(now);
+  drawCrawls();
 }
 // 晃動以固定步長推進（螢幕更新率不同，手感一樣），畫面約每秒三十格
 let physAt = 0, drawnAt = 0;
@@ -1744,6 +1761,7 @@ function renderGrid() {
   reapFx(g);
   const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], taking = reach === undefined ? null : forecast(a), victims = new Set(g.guest ? (reach === undefined ? [] : [reach]) : taking ? taking.marks : reach === undefined ? [] : [E.victimOf(cells, reach)]);
   const going = moves(foresee(a));
+  crawls = [...going].filter(([i, j]) => i !== j && cells[i] && E.isOrgan(cells[i]));
   const zone = !g.over && g.trials[12] === 'split' && E.nextTrial(g.month, g.trials) === 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
   const halo = zone.map(i => `<circle class="${i === g.strike ? 'core' : ''}" cx="${g.graph.pos[i][0]}" cy="${g.graph.pos[i][1]}" r="${CS * .75}"/>`).join('');
   if ($('strike').dataset.html !== halo) { $('strike').innerHTML = halo; $('strike').dataset.html = halo; }
@@ -1771,7 +1789,6 @@ function renderGrid() {
     if (i !== eye && o && seeker.includes(o.id)) cls += ' mate';
     if (reach === i) cls += ' reach'; else if (reach !== undefined && !g.guest && g.graph.adj[reach].includes(i)) cls += ' reachnb'; else if (nextReach === i) cls += ' next';
     if (victims.has(i)) cls += ' victim';
-    if (going.has(i) && going.get(i) !== i && o && E.isOrgan(o)) { cls += ' going'; html += `<span class="go">→${E.at(going.get(i))}</span>`; }
     if (prey.has(i)) cls += ' prey';
     if (doomed && doomed.balls.includes(i) && !(o && o.id === 'closed')) { cls += ' doom'; html += '<span class="bolt">劫</span>'; }
     if (a && a.cell === i && (a.type === 'eat' || a.type === 'gorge')) cls += ' ghost';
@@ -2088,6 +2105,5 @@ $('icop').innerHTML = ICON.p + ' '; $('icoh').innerHTML = ICON.h + ' ';
 title();
 </script>
 <script src="../versions-ui.js?v=02ec1a6a"></script>
-<script>if (/[?&]crawl=/.test(location.search)) document.write('<script src="crawl.js"><\/script>');</script>
 </body>
 </html>
