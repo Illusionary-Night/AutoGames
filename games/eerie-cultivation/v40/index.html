@@ -1280,15 +1280,14 @@ const HELP = {
     ['道行', '天上每兩個月人性 −1。'],
   ])],
   _ghost: ['詭道之後', () => rows([
-    ['怎麼進去', '走到詭道結局，結局頁多一個「讓他住下」。共 18 個月。'],
-    ['師父', '剜不掉。每 3 個月沿血脈長一顆，吞掉上面的東西；虛線框是下一口。他每顆每月給修為，旁邊的詭物產出多一半。佔滿 9 顆就沒了。'],
-    ['擋他', '佛骨等鎮物他吞不下。<b>封脈</b>：封住通往一顆球的血脈 6 個月，之後要等 4 個月。<b>引劫劈他</b>：下一劫門檻高兩成，過了就砍掉他兩顆。'],
-    ['餵他', '這一輪晚一個月長，之後每顆多給 1 修為，但欠他一次：下次長兩顆。欠著的時候不能再餵。'],
-    ['劫', '第 6、12、18 月，只看修為。撐過第 18 月時他佔 2 顆以下是鎮，3–4 顆共處，5 顆以上合。'],
-    ['瘋法', '佔 1–2 顆很慈祥；3–5 顆把你認成他的師父；6 顆以上狂喜，召東西不再預告。'],
-    ['不一樣的糾纏', '靈草＋道胎＝藥飯（餵他不欠債）；道胎＋嘴＝假徒兒；嘴＋鬼眼＝學舌；佛骨＋佛骨＝石塔；靈草＋佛骨＝香爐。'],
+    ['怎麼進去', '走到詭道結局，結局頁多一個「讓他住下」。共 18 個月，丹田照原樣帶過去，人性從 8 起。'],
+    ['不收成了', '師父改成餵你。每 3 個月端來兩碗，一定要挑一碗。'],
+    ['塞在哪裡', '前一個月先標出他瞄準的格子。挑好的那一件在月底塞進去，那裡原本的東西會被擠掉。'],
+    ['最多三件', '改規矩的孽緣同時最多三件。滿了還要吞新的，得先挑一件吐掉。'],
+    ['兩邊都一樣', '吞食、靜坐、剜除、糾纏照舊。不想要的孽緣可以剜掉；哄睡著的不改規矩。'],
+    ['劫', '第 6、12、18 月，只看修為，門檻比進來時高很多。撐過第 18 月就贏。'],
     ['人性', '每兩個月 −1，歸零就忘了自己是誰。'],
-  ])],
+  ]) + '<h4>八件孽緣醒著時改什麼</h4>' + rows(E.FEAST.pool.map(id => [E.ORGANS[id].name, says(id).join('<br>')]))],
   start: ['入門', () => rows([
     ['目標', '撐過第 6、12、18 月的三次天劫，而且人性不能歸零。'],
     ['每個月', '挑一件事做，做完腹中諸物一起運轉：<br><b>吞食</b>：把送上門的一件放進空球。<br><b>靜坐</b>：人性 +2。<br><b>剜除</b>：挖掉一件，人性 −1。'],
@@ -1345,9 +1344,11 @@ const HELP = {
     <li><b>天劫</b>判定。</li>
   </ol>`],
 };
-HELP.sky = HELP._sky; delete HELP._sky; if (GHOST_ON) HELP.ghost = HELP._ghost; delete HELP._ghost;
-function showHelp(tab = 'start') {
-  overlay(`<h3>觀規</h3><div class="tabs">${Object.entries(HELP).map(([k, [name]]) => `<button data-help="${k}" class="${k === tab ? 'on' : ''}">${name}</button>`).join('')}</div><div class="pages">${HELP[tab][1]()}</div>`, 'book');
+HELP.sky = HELP._sky; delete HELP._sky; HELP.ghost = HELP._ghost; delete HELP._ghost;
+// 詭道之後那一頁：走到過詭道（或正在裡面、或測試網址）才看得到
+function showHelp(tab = g && g.guest ? 'ghost' : 'start') {
+  const open = GHOST_ON || store.get(GHOST_GATE) || (g && g.guest);
+  overlay(`<h3>觀規</h3><div class="tabs">${Object.entries(HELP).filter(([k]) => k !== 'ghost' || open).map(([k, [name]]) => `<button data-help="${k}" class="${k === tab ? 'on' : ''}">${name}</button>`).join('')}</div><div class="pages">${HELP[tab][1]()}</div>`, 'book');
   $('card').querySelectorAll('[data-help]').forEach(x => { x.onclick = () => showHelp(x.dataset.help); });
   choices([['知道了', '', () => { hide(); if (g && !busy) next(); }]]);
 }
@@ -2020,6 +2021,7 @@ $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 $('icop').innerHTML = ICON.p + ' '; $('icoh').innerHTML = ICON.h + ' ';
 title();
 </script>
+<script>if (/[?&]lead=/.test(location.search)) document.write('<script src="lead.js"><\/script>');</script>
 <script src="../versions-ui.js?v=02ec1a6a"></script>
 </body>
 </html>
