@@ -1782,6 +1782,8 @@ function headline() {
 }
 // 下面那一句：教學優先，其次失守的瘋話，再其次觀中閒話
 function coach() {
+  // 播放中盤面還停在舊的那一步，下一步的指示對不上（要點的東西可能還不存在、抉擇還沒跳出來），播完再換
+  if (busy && g.tutorial) return;
   if (g.event && peeking && !g.over) {
     const box = $('coach'); box.classList.remove('mad');
     box.innerHTML = '<div><b>異事「' + E.EVENTS[g.event].title + '」</b>還沒選。現在只能看盤面。</div><div><button type="button" id="back2event">回到抉擇（Tab）</button></div>';
