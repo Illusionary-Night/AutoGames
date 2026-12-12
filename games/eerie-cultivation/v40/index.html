@@ -335,6 +335,8 @@
   body.lost #body { background:radial-gradient(ellipse at 50% 52%,#4a0f0d 0%,#1d0807 48%,transparent 70%); }
   @keyframes jitter { 33% { transform:translate(1.5px,-1px) skewX(3deg); } 66% { transform:translate(-1.5px,1px) skewX(-2deg); } }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
+  /* 發亮提示本來只靠動畫；關掉動畫的人改看固定的外框 */
+  @media (prefers-reduced-motion:reduce) { button.guide, .spot { box-shadow:0 0 0 3px var(--candle), 0 0 18px var(--candle); } }
   @media (max-width:900px) { .app { height:auto; } main { grid-template-columns:1fr; } #stage { order:-2; } main > .col:last-child { order:-1; } #say { height:96px; } #boardwrap { flex:none; height:min(96vw,460px); } }
 
   /* 手機直向：一屏放完。上面狀態列與師父的話，中間丹田，底部三樣東西並排；紀事收成抽屜，說明與預覽浮在丹田上方 */
