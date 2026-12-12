@@ -394,6 +394,7 @@
     .acts button { flex:1; padding:4px 1px; }
     .acts b { font-size:13px; letter-spacing:.1em; } .acts small { font-size:10.5px; }
     .acts .st i, .offer .st i { display:none; }
+    .debtnote { display:none; }
     .feed .row[hidden] { display:none; }
     .feed .row button { flex:1; padding:7px 1px; font-size:12px; white-space:nowrap; }
     .feed > #ghostacts:not([hidden]) { width:100%; }
@@ -480,12 +481,12 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=cade318c"></script>
+<script src="engine.js?v=5279b801"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
 <script src="audio.js?v=d3fbd6b0"></script>
-<script src="lore.js?v=40d0b5cb"></script>
+<script src="lore.js?v=9d4c2d27"></script>
 <script>if (/[?&](gate|ghost)=1/.test(location.search)) document.write('<script src="gate-preset.js"><\/script>');</script>
 <script>
 const E = EC, $ = id => document.getElementById(id), SAVE = 'eerie-cultivation-v40', PROXY = 'eerie-cultivation-proxy', CODEX = 'eerie-cultivation-v2-codex';
@@ -774,7 +775,7 @@ const SAY = {
   sink: ['每月 {p+8}', '醒著時：詭物每月往下沉一格；沉到底的每件 {p+3}'],
   veins: ['每月 {p+8}', '醒著時：每月三條血脈重接；每件每個鄰居 {p+1}'],
   echo: ['每月 {p+6}', '醒著時：週期效果發作兩次，好壞都是'],
-  debt: ['每月 {p+4}', '醒著時：人性歸零不會死，每欠 1 點扣 30 修為'],
+  debt: ['每月 {p+4}', '醒著時：人性歸零不會死，每欠 1 點記帳 30 修為', '欠款每個月底加兩成，下一道雷前收走'],
   chaos: ['每月 {p+12}', '醒著時：相鄰的每一對，每月有四分之一機會攪成任意詭物', '攪在一起照樣 {h−1}'],
   curse: ['每月 {p+1}', '每 2 月下次天劫門檻 +25'],
 };
@@ -1286,6 +1287,7 @@ const HELP = {
     ['不收成了', '師父改成餵你。每 3 個月端來兩碗，一定要挑一碗。'],
     ['塞在哪裡', '前一個月先標出他瞄準的格子。挑好的那一件在月底塞進去，那裡原本的東西會被擠掉。'],
     ['最多三件', '改規矩的孽緣同時最多三件。滿了還要吞新的，得先挑一件吐掉。'],
+    ['欠債', '借命救你的那口氣是借的。每個月底加兩成，下一道雷落下前從修為收走。把借命剜了也照收。'],
     ['兩邊都一樣', '吞食、靜坐、剜除、糾纏照舊。不想要的孽緣可以剜掉；哄睡著的不改規矩。'],
     ['劫', '第 6、12、18 月，只看修為，門檻比進來時高很多。撐過第 18 月就贏。'],
     ['人性', '每兩個月 −1，歸零就忘了自己是誰。'],
@@ -1779,7 +1781,7 @@ function needs(m) {
 }
 function trialLine(m, nm) {
   const name = E.TRIALS[g.trials[m]].name, next = m === nm && !g.over;
-  return `<div class="trial${next ? ' next' : ''}">第 ${m - monthOff()} 月 <b>${name}</b>${m < g.month ? '　已過' : next ? `<br>${needs(m)}` : `　修為 ${g.need[m]}`}</div>`;
+  return `<div class="trial${next ? ' next' : ''}">第 ${m - monthOff()} 月 <b>${name}</b>${m < g.month ? '　已過' : next ? `<br>${needs(m)}` : `　修為 ${g.need[m]}`}${next && g.debt ? `<br><b class="down">欠債 ${g.debt}，雷前先扣</b>` : ''}</div>`;
 }
 
 // 完整的收成規則：滑到「詳細規則」時顯示在右下；這位玩家第一次遇到收成的那個月直接展開
@@ -1788,7 +1790,7 @@ const reapRule = () => g.sky ? `<b>收成規則</b><br>本月運轉後，上面�
 function mutated() {
   if (!g || g.over) return '';
   // 一行寫完：上方那一框很矮
-  const on = [['fiend', '惡胎亂挪'], ['glutton', '饕餮禁坐'], ['pact', '死契反轉'], ['chaos', '混沌亂合'], ['sink', '墜胎下沉'], ['veins', '亂脈重接'], ['echo', '回聲兩次'], ['debt', '借命抵死']].filter(([id]) => E.rule(g.cells, id));
+  const on = [['fiend', '惡胎亂挪'], ['glutton', '饕餮禁坐'], ['pact', '死契反轉'], ['chaos', '混沌亂合'], ['sink', '墜胎下沉'], ['veins', '亂脈重接'], ['echo', '回聲兩次'], ['debt', '借命記帳']].filter(([id]) => E.rule(g.cells, id));
   return on.length ? `<b class="blightc">規則已變：${on.map(([, text]) => text).join('・')}</b>` : '';
 }
 function headline() {
@@ -1798,7 +1800,7 @@ function headline() {
     const aim = g.reap[g.month], next = g.reap[g.month + 1], out = [];
     if (aim !== undefined && g.guest.pick) out.push(`<b class="down">月底他把${E.ORGANS[g.guest.pick].name}塞進 ${E.at(aim)}。</b>${E.isOrgan(g.cells[aim]) ? `那裡的${E.ORGANS[g.cells[aim].id].name}會被擠掉。` : '那一格空著，什麼都不會少。'}`);
     else if (next !== undefined) out.push(`下個月他要餵你，瞄準<b>${E.at(next)}</b>（虛線）。`);
-    if (g.trials[g.month]) out.push(`<b class="down">本月運轉後是雷劫。</b>　${needs(g.month)}`);
+    if (g.trials[g.month]) out.push(`<b class="down">本月運轉後是雷劫。</b>　${needs(g.month)}${g.debt ? `　<b class="down">先收債 ${Math.ceil(g.debt * (1 + E.FEAST.interest))}</b>` : ''}`);
     return out.join('<br>');
   }
   const here = g.reap[g.month], soon = g.reap[g.month + 1];
@@ -1872,6 +1874,7 @@ function render() {
   const lost = g.human <= E.LOST;
   $('humanstate').innerHTML = lost ? '<span class="down">失守：產出 +20%，詭物會自己爬</span>' : g.human <= 7 ? '<span class="muted">耳邊有聲音</span>' : '';
   const filled = g.cells.filter(E.isOrgan).length;
+  if (g.debt && !g.over) $('humanstate').innerHTML += ` <b class="down">欠債 ${g.debt}</b> <span class="muted debtnote">月底 +20%，雷前收走</span>`;
   if (g.deep && g.month >= 13 && !g.over) $('humanstate').innerHTML += ` <span class="${filled >= E.CROWD ? 'down' : 'muted'}">腹中 ${filled} 件${filled >= E.CROWD ? '，太擠：每月再 −1' : `（滿 ${E.CROWD} 件會互啃）`}</span>`;
   $('hbar').firstChild.style.width = Math.max(0, 100 * g.human / 12) + '%';
   flashable('humanstate', $('humanstate').innerHTML);

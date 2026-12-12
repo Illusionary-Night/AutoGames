@@ -98,10 +98,10 @@
     sink:  { name: '墜胎', glyph: '墜', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 8。它醒著時，詭物每月往下沉一格；沉到底、下面沒有空位的，每件修為 +3。' },
     veins: { name: '亂脈', glyph: '脈', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 8。它醒著時，每月有三條血脈拔開重接；每件詭物每個鄰居修為 +1。' },
     echo:  { name: '回聲', glyph: '迴', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 6。它醒著時，所有週期效果發作兩次，好的壞的都是。' },
-    debt:  { name: '借命', glyph: '借', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 4。它醒著時，人性歸零不會死：每欠 1 點扣 30 修為，人性回到 1。' },
+    debt:  { name: '借命', glyph: '借', cost: 0, fused: true, blight: true, ghost: true, tell: '', text: '修為 4。它醒著時，人性歸零不會死，改成記帳：每欠 1 點記 30 修為，每個月底利滾利加兩成，下一道雷落下前收走。' },
   });
   // 第 19 月起每三個月餵一次；第 24、30、36 月雷劫；同時改規則的孽緣最多 cap 件
-  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], every: 3, first: 19, end: 36, need: { 24: 800, 30: 1700, 36: 2800 }, human: 8, cap: 3, debt: 30 };
+  const FEAST = { pool: ['fiend', 'glutton', 'pact', 'chaos', 'sink', 'veins', 'echo', 'debt'], every: 3, first: 19, end: 36, need: { 24: 800, 30: 1700, 36: 2800 }, human: 8, cap: 3, debt: 30, interest: .2 };
   const ruled = cells => cells.map((o, i) => i).filter(i => cells[i] && FEAST.pool.includes(cells[i].id));
   function feastOffers(s) {
     const r = sub(s.seed, 8100 + s.month), pool = FEAST.pool.filter(id => !s.cells.some(o => o && o.id === id));
@@ -578,9 +578,8 @@
     let burned = false;
     const die = () => {
       if (s.human > 0) return;
-      // 借命：拿修為抵
-      const owed = (1 - s.human) * FEAST.debt;
-      if (rule(s.cells, 'debt') && s.power >= owed) { s.power -= owed; s.human = 1; say(`借命替你墊上了，修為 −${owed}`, { kind: 'bad' }); return; }
+      // 借命：先記帳，下一道雷收（利息在每個月底算）
+      if (rule(s.cells, 'debt')) { const owed = (1 - s.human) * FEAST.debt; s.debt = (s.debt || 0) + owed; s.human = 1; say(`借命借你一口氣，記帳 ${owed}（共欠 ${s.debt}）`, { kind: 'bad' }); return; }
       const p = s.cells.findIndex(o => o && o.id === 'paper'), q = s.cells.findIndex(o => o && o.id === 'doll');
       if (q >= 0) { say('替身偶替你燒了，人性回到 8', { cell: q, kind: 'good' }); s.cells[q] = null; s.human = 8; s.harvest++; burned = true; }
       else if (p >= 0) { say('紙替身替你燒了，人性回到 4', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 4; s.harvest++; burned = true; }
@@ -926,6 +925,8 @@
       if (k >= 0) { const j = emptyAt(s.cells, k)[0]; if (j !== undefined) { say(`${nm(k)}不聽話了，爬到了 ${at(j)}`, { cell: j, from: k, kind: 'bad' }); s.cells[j] = s.cells[k]; s.cells[k] = null; } }
     }
 
+    // 利滾利：剜掉借命也賴不掉
+    if (s.debt) { const due = Math.ceil(s.debt * (1 + FEAST.interest)); say(`欠債生利，${s.debt} 變 ${due}`, { kind: 'bad' }); s.debt = due; }
     if (drainAt(s, s.month)) { s.human -= 1; say('道行又深了一分，人性 −1', { kind: 'bad' }); }
     if (crowded(s.deep, s.month, s.cells) && (!(s.sky || s.ghost || s.guest) || drainAt(s, s.month))) { s.human -= 1; say('腹中太擠，它們開始啃你，人性 −1', { kind: 'bad' }); }
     s.power += gain;
@@ -952,6 +953,9 @@
       G.aimed = false;
     }
     else if (!s.over && kind) {
+      // 雷落之前先收帳
+      const paid = s.guest ? s.debt || 0 : 0;
+      if (paid) { s.power = Math.max(0, s.power - paid); s.debt = 0; say(`借命上門收帳，修為 −${paid}`, { kind: 'bad' }); }
       const need = s.need[s.month], count = s.cells.filter(isOrgan).length;
       const hosts = s.sky ? skyHost(s.sky.k) : 6, bonds_ = s.sky ? SKY.bonds : BONDS;
       if (kind === 'heart' && !burned && !s.tutorial && s.human <= 4 && s.power >= need) {   // 心劫：人性不夠時，紙替身／替身偶替你答
@@ -960,7 +964,7 @@
         else if (p >= 0) { say('紙替身替你燒了，人性回到 4', { cell: p, kind: 'good' }); s.cells[p] = null; s.human = 4; s.harvest++; burned = true; }
       }
       const fail = s.power < need ? 'thunder' : kind === 'heart' && s.human < 4 ? 'heart' : kind === 'host' && count < hosts ? 'host' : kind === 'bond' && bound(s.cells) < bonds_ ? 'bond' : null;
-      if (fail && !s.tutorial) s.over = { win: false, why: fail };
+      if (fail && !s.tutorial) s.over = { win: false, why: fail === 'thunder' && paid && s.power + paid >= need ? 'debt' : fail };
       else {
         const proxy = kind === 'heart' && burned;
         say(proxy ? '心劫問你是誰。紙替身燒剩的灰替你答了。劫退了' : `${TRIALS[kind].name}落下，你還站著`, { kind: 'omen', proxy });
