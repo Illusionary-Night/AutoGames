@@ -777,7 +777,7 @@
       // 只有帶著娘的記憶的那支（最早的、還沒被降級的）被纏掉，記憶才算用掉；纏掉後來的普通舊簪不影響它
       if ([i, j].some(k => s.cells[k].id === 'keep' && !fakeKeep(s.cells, k))) { s.spent = true; s.cells.forEach(o => { if (o && o.id === 'keep') o.fake = true; }); }
       s.cells[i] = { ...make(s, result), boost }; s.cells[j] = null; s.human -= 1;
-      say(`${a1}與${a2}長成了一個東西——${ORGANS[result].name}。人性 −1`, { cell: i, fused: result, blight: bad, kind: 'fuse' });
+      say(`${a1}與${a2}長成了一個東西——${ORGANS[result].name}。人性 −1`, { cell: i, mate: j, fused: result, blight: bad, kind: 'fuse' });
     }
     flush('fuse');
     // 睡著的那件，糾纏進度暫停不歸零

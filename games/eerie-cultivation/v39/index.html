@@ -475,7 +475,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=86a1a8ee"></script>
+<script src="engine.js?v=e89da99a"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -1329,12 +1329,65 @@ function pending() {
   return null;
 }
 
+/* ── 預測 ── */
+// 師父是在發作、爬動、合成都結束之後才伸手，拿運轉前的盤面猜會指錯：一律用引擎實際跑一次，再把位置追回現在的盤面
+
+// 第 upto 則紀事的當下位在 at 的東西，運轉前在哪裡
+function trace(ev, upto, at) {
+  for (let n = upto - 1; n >= 0; n--) {
+    const e = ev[n];
+    if (e.from !== undefined && e.cell === at) at = e.from;
+    else if (e.fused && e.cell === at) return { cells: [trace(ev, n, at).cells[0], trace(ev, n, e.mate).cells[0]], fused: e.fused };
+    else if (e.birth && e.cell === at) return { cells: [at], born: true };
+  }
+  return { cells: [at] };
+}
+// 運轉前的盤面，連同正要放下的那一件
+function boardWith(a) {
+  const cells = Object.assign(g.cells.map(o => o && { ...o }), { g: g.graph });
+  if (a && (a.type === 'eat' || a.type === 'gorge')) { const id = E.offers(g)[a.offer]; cells[a.cell] = { id, age: 0, eaten: 0, boost: 0, born: 1e9, fake: id === 'keep' && g.spent }; }
+  if (a && a.sleep !== undefined) cells[a.sleep].asleep = true;
+  return cells;
+}
+function called(board, where) {
+  if (where.fused) return known(where.fused) ? E.ORGANS[where.fused].name : '剛長成的那件';
+  if (where.born) return '新長出來的那件';
+  const i = where.cells[0], o = board[i];
+  return o && E.isOrgan(o) ? pname(o.id, o.id === 'keep' && E.fakeKeep(board, i)) : '那件東西';
+}
+// 這次運轉裡師父會摘走什麼。沒指定動作（或只是狂吞）就當作接著靜坐。算不出來（異事還沒選）回傳 null
+function forecast(a) {
+  if (!g || g.over || g.reap[g.month] === undefined) return null;
+  let state = g, act = a || { type: 'rest' };
+  if (act.type === 'gorge') { if (!E.legal(g, act)) return null; state = E.step(g, act); act = { type: 'rest' }; }
+  if (state.over || !E.legal(state, act)) return null;
+  const ev = E.step(state, act).last.events, n = ev.findIndex(e => e.row !== undefined && e.cell !== undefined);
+  if (n < 0) return { marks: [] };
+  const where = trace(ev, n, ev[n].cell);
+  return { marks: where.cells, cell: ev[n].cell, name: called(boardWith(a), where), where };
+}
+// 摘走的那件在途中換過位置或形狀時，講清楚
+const reapNote = f => f.where.fused ? '（先長成它，再被摘走）' : f.where.born ? `（在 ${E.at(f.cell)}）` : f.cell !== f.marks[0] ? `（它會先爬到 ${E.at(f.cell)}）` : `（${E.at(f.cell)}）`;
+// 之後每月的產出：拿運轉完的盤面再算一次（摘走、合成、爬走都反映在這裡）
+function yieldOf(state) {
+  let n = E.outputs(state.cells).reduce((x, y) => x + y, 0);
+  if (state.ghost) n += state.ghost.host.length * (E.GHOST.power + state.ghost.bonus);
+  return state.human <= E.LOST ? Math.floor(n * 1.2) : n;
+}
+
 function describe(a) {
   const t = E.step(g, a), l = t.last, trial = g.trials[g.month] && a.type !== 'gorge';
   const hidden = l.events.some(e => e.fused && !codex.includes(e.fused));
   const warn = [];
-  const taken = l.events.find(e => e.row !== undefined);
-  if (taken) warn.push(`<span class="down">${taken.cell === undefined ? `${g.sky ? '上面那位' : '師父'}會摸個空` : taken.text.replace('伸手進來，摘走了', '會摘走')}</span>`);
+  const before = boardWith(a), who = g.sky ? '上面那位' : '師父';
+  const n = l.events.findIndex(e => e.row !== undefined);
+  if (n >= 0) {
+    const e = l.events[n];
+    if (e.cell === undefined) warn.push(`<span class="down">${g.shield ? `${who}會被黃符燙回去` : `${who}會摸個空`}</span>`);
+    else { const where = trace(l.events, n, e.cell); warn.push(`<span class="down">${who}會摘走${called(before, where)}${reapNote({ marks: where.cells, cell: e.cell, where })}</span>`); }
+  }
+  // 會自己換位置的
+  l.events.forEach((e, k) => { if (e.from !== undefined && e.cell !== undefined) warn.push(`<span class="down">${called(before, trace(l.events, k, e.from))}會爬到 ${E.at(e.cell)}</span>`); });
   const bonding = l.events.filter(e => e.other !== undefined), recalled = bonding.filter(e => known(e.result));
   recalled.forEach(e => warn.push(`${knownBad(e.result) ? '<span class="blightc">會纏上孽緣</span>' : '<span style="color:var(--bile)">會纏在一起</span>'} → ${outcome(e.result)}`));
   if (bonding.length > recalled.length) warn.push('<span style="color:var(--bile)">有東西會纏在一起 → ？</span>');
@@ -1343,11 +1396,15 @@ function describe(a) {
   if (g.tutorial && l.events.some(e => e.held)) warn.push('<span class="down">這一步之後，你會化詭</span>');
   if (t.over && !t.over.win) {
     // 說出死因；結果未知時不透露數字
-    const why = hidden ? '' : { ghost_lost: '人性歸零', ghost_full: '師父佔滿了丹田', ghost_thunder: `修為只有 ${t.power}，這一劫要 ${t.need[g.month]}`, beast: '人性歸零', ghost: '人性歸零', empty: '師父三次都空手', thunder: `修為只有 ${t.power}，這一劫要 ${t.need[g.month]}`, heart: `心劫要人性至少 4，只剩 ${t.human}`, host: `萬身劫要體內至少 ${g.sky ? E.skyHost(g.sky.k) : 6} 件，只有 ${t.cells.filter(E.isOrgan).length} 件`, bond: `因緣劫要 ${g.sky ? E.SKY.bonds : E.BONDS} 件合成物，只有 ${E.bound(t.cells)} 件` }[t.over.why];
+    const why = { ghost_lost: '人性歸零', ghost_full: '師父佔滿了丹田', ghost_thunder: `修為只有 ${t.power}，這一劫要 ${t.need[g.month]}`, beast: '人性歸零', ghost: '人性歸零', empty: '師父三次都空手', thunder: `修為只有 ${t.power}，這一劫要 ${t.need[g.month]}`, heart: `心劫要人性至少 4，只剩 ${t.human}`, host: `萬身劫要體內至少 ${g.sky ? E.skyHost(g.sky.k) : 6} 件，只有 ${t.cells.filter(E.isOrgan).length} 件`, bond: `因緣劫要 ${g.sky ? E.SKY.bonds : E.BONDS} 件合成物，只有 ${E.bound(t.cells)} 件` }[t.over.why];
     warn.push(`<span class="down">這一步之後，你會死${why ? '：' + why : ''}</span>`);
   }
   else if (trial) warn.push('<span class="up">撐得過本月天劫</span>');
   let gorgeInfo = '';
+  if (a.type === 'gorge' && !t.over) {
+    const f = forecast(a);
+    if (f && f.marks.length) warn.push(`<span class="down">本月運轉後${who}會摘走${f.name}${reapNote(f)}</span>`);
+  }
   if (a.type === 'gorge' && !t.over) {
     // 狂吞之後本月還能再吞另外兩件：各自放在最好的位置，兩件加起來會變多少
     const rows = [0, 1, 2].filter(k => k !== a.offer).map(k => {
@@ -1375,7 +1432,13 @@ function describe(a) {
     const lost = sum(base) + 1 - sum(withBowl);
     if (lost > 0) warn.push(`<span class="down">放在這裡，旁邊每月共少 ${lost} 點修為</span>`);
   }
-  return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${hidden ? '？' : signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${hidden ? '？' : signed(l.dh) + '（→ ' + t.human + '）'}</span></div>${gorgeInfo}<div>${warn.join('　')}</div>${effects}`;
+  // 這個月的產出在摘走、合成、爬走之前就算好了；之後每月會不一樣時另外寫出來
+  let after = '';
+  if (a.type !== 'gorge' && !t.over) {
+    const next = hidden ? '？' : yieldOf(t);
+    if (hidden || next !== l.gain) after = `　<span class="muted">之後每月 修為 +${next}</span>`;
+  }
+  return `<div class="line">${a.type === 'gorge' ? '多吞一口（本月還沒結束）' : '若這樣做'}：修為 <span class="gain">${signed(l.dp)}</span>　人性 <span class="${l.dh < 0 ? 'down' : 'up'}">${signed(l.dh) + '（→ ' + t.human + '）'}</span>${after}</div>${gorgeInfo}<div>${warn.join('　')}</div>${effects}`;
 }
 
 const CS = 15.6, SVG = 'http://www.w3.org/2000/svg';
@@ -1562,7 +1625,7 @@ function renderGrid() {
     el.setAttribute('class', 'vein' + (pinned ? ' pinned' : mi || mj ? ' black' : '') + (sure ? ' doom' : '') + (far ? ' far' : '') + (bondLinks.has(link(i, j)) ? ' bond' : preyLinks.has(link(i, j)) ? ' prey' : E.isOrgan(cells[i]) && E.isOrgan(cells[j]) ? ' live' : ''));
   });
   reapFx(g);
-  const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], victim = reach === undefined ? -1 : E.victimOf(cells, reach);
+  const reach = g.over ? undefined : g.reap[g.month], nextReach = g.over ? undefined : g.reap[g.month + 1], taking = reach === undefined ? null : forecast(a), victims = new Set(taking ? taking.marks : reach === undefined ? [] : [E.victimOf(cells, reach)]);
   const zone = !g.over && g.trials[12] === 'split' && E.nextTrial(g.month, g.trials) === 12 ? [g.strike, ...g.graph.adj[g.strike]].filter(i => !(cells[i] && cells[i].id === 'closed')) : [];
   const halo = zone.map(i => `<circle class="${i === g.strike ? 'core' : ''}" cx="${g.graph.pos[i][0]}" cy="${g.graph.pos[i][1]}" r="${CS * .75}"/>`).join('');
   if ($('strike').dataset.html !== halo) { $('strike').innerHTML = halo; $('strike').dataset.html = halo; }
@@ -1588,7 +1651,7 @@ function renderGrid() {
     if (g.ghost && !g.over) { if (i === hostNext) cls += ' hostnext'; if (g.ghost.pins.some(x => x.cell === i && x.until > g.month)) cls += ' pinned'; }
     if (doom.has(i)) cls += ' blight'; else if (bond.has(i)) cls += ' bond';
     if (reach === i) cls += ' reach'; else if (reach !== undefined && g.graph.adj[reach].includes(i)) cls += ' reachnb'; else if (nextReach === i) cls += ' next';
-    if (i === victim) cls += ' victim';
+    if (victims.has(i)) cls += ' victim';
     if (prey.has(i)) cls += ' prey';
     if (doomed && doomed.balls.includes(i) && !(o && o.id === 'closed')) { cls += ' doom'; html += '<span class="bolt">劫</span>'; }
     if (a && a.cell === i && (a.type === 'eat' || a.type === 'gorge')) cls += ' ghost';
@@ -1669,8 +1732,9 @@ function headline() {
   if (g.ghost) return ghostHeadline();
   const here = g.reap[g.month], soon = g.reap[g.month + 1];
   if (here !== undefined) {
-    const k = E.victimOf(g.cells, here);
-    return `<b class="down">${g.sky ? '上面那位' : '師父'}瞄準了 ${E.at(here)}。</b>${g.shield ? '黃符會把他的手燙回去。' : k < 0 ? '那附近沒有可摘的，他會扯走 3 點人性。' : `目前會摘走<b>${E.ORGANS[g.cells[k].id].name}（${E.at(k)}）</b>。`}<button type="button" class="more">詳細規則</button>`;
+    let f = forecast(null);
+    if (!f) { const k = E.victimOf(g.cells, here); f = k < 0 ? { marks: [] } : { marks: [k], cell: k, name: E.ORGANS[g.cells[k].id].name, where: { cells: [k] } }; }
+    return `<b class="down">${g.sky ? '上面那位' : '師父'}瞄準了 ${E.at(here)}。</b>${g.shield ? '黃符會把他的手燙回去。' : !f.marks.length ? '那附近沒有可摘的，他會扯走 3 點人性。' : `照現在這樣，會摘走<b>${f.name}</b>${reapNote(f)}。`}<button type="button" class="more">詳細規則</button>`;
   }
   if (soon !== undefined && g.early !== g.month) return `下個月，${g.sky ? '上面那位' : '師父'}要來收成，瞄準<b>${E.at(soon)}</b>（虛線）。`;
   const kind = g.trials[g.month];
