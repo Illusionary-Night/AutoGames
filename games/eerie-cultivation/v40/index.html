@@ -1946,7 +1946,7 @@ function record(of = g) {
   const head = `飧仚 EC-40　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : g.sky ? `天上第${g.sky.k}劫` : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
-    const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? (h.event === 'feast' ? '挑了一碗' : `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}`) : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
+    const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? (h.event === 'feast' ? `挑碗 ${a.pick === 'a' ? '甲' : '乙'}${a.drop !== undefined ? ` 吐 ${E.at(a.drop)}` : ''}` : `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}`) : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
     return `M${h.month} [${h.offers.map(id => E.ORGANS[id].name).join('/')}] ${what} → 修為${h.power} 人性${h.human}｜${h.events.join('；')}`;
   });
   return [head, ...rows].join('\n');

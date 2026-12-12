@@ -13,6 +13,8 @@ function action(s, what) {
   let m;
   if (what === '走進天門') return { type: 'ascend' };   // v38 起
   if (what === '讓他住下') return { type: 'host' };      // v38 起：鬼線
+  // v40 詭道之後：挑哪一碗、吐掉哪一格
+  if ((m = what.match(/^挑碗 (甲|乙)(?: 吐 (\S+))?$/))) return { type: 'event', pick: m[1] === '甲' ? 'a' : 'b', ...(m[2] ? { drop: cellOf(m[2]) } : {}) };
   if (what === '餵他') return { type: 'feed' };
   if (what === '引劫') return { type: 'aim' };
   if ((m = what.match(/^封脈 (\S+)$/))) return { type: 'pin', cell: cellOf(m[1]) };

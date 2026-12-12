@@ -65,7 +65,7 @@ function load(text, now = Date.now()) {
     let sky = null, ghost = null, ended = over;
     if (gate >= 0) {
       if (s.sky) sky = { depth: s.sky.k - 1, over, why: over ? s.over.why : '進行中' };
-      else ghost = { over, why: over ? s.over.why : '進行中', host: s.ghost.host.length };
+      else ghost = { over, why: over ? s.over.why : '進行中', host: s.ghost ? s.ghost.host.length : 0 };
       steps = steps.slice(0, gate); s = steps[gate - 1].s; ended = true;
     }
     games.push({ sky, ghost, version: +code[1], date: d.updated, mode: d.mode, player: d.playerId, self: /^true$/i.test(d.self), nth: +d.playerGame, over: ended, win: ended && !!s.over.win, why: ended ? s.over.why : '放棄', month: s.month, s, steps });
