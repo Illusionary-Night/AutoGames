@@ -45,7 +45,7 @@
     zhi:     { name: '人芝', glyph: '芝', cost: 0, fused: true, every: 3, verb: '喊疼', text: '修為 9。每 3 月喊疼，人性 −1。' },
     fungus:  { name: '菌人', glyph: '菌', cost: 0, fused: true, every: 3, verb: '落孢', text: '修為 5。每 3 月在旁邊長出一株靈草。' },
     slander: { name: '讒口', glyph: '讒', cost: 0, fused: true, every: 2, verb: '搬弄', text: '每個鄰居 +3。每 2 月人性 −1。' },
-    infant:  { name: '嬰靈', glyph: '嬰', cost: 0, fused: true, every: 3, verb: '喚娘', text: '修為 5，每在體內一月再 +1，最多 14。每 3 月人性 +1。靜坐哄睡它，人性也 +1。' },
+    infant:  { name: '嬰靈', glyph: '嬰', cost: 0, fused: true, every: 3, verb: '喚娘', text: '修為 5，每在體內一月再 +1，最多 14。每 3 月人性 +1。哄它睡時，人性也 +1。' },
     shadow:  { name: '紙影', glyph: '影', cost: 0, fused: true, text: '修為 6。師父分不出它是真是假，吞下去會嘔血。' },
     whisper: { name: '心聲', glyph: '聲', cost: 0, fused: true, every: 2, verb: '附和', text: '修為 12。每 2 月人性 −1。' },
     relic:   { name: '舍利', glyph: '舍', cost: 0, fused: true, every: 2, verb: '放光', text: '修為 5。鄰居的週期效果不扣人性。每 2 月人性 +1。' },

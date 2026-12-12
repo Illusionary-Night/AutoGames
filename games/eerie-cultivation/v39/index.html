@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>飧仚</title>
 <style>
-  :root { color-scheme:dark; --bg:#070505; --fg:#e2d6c0; --muted:#a8978a; --card:#110c0c; --line:#2e1d1c; --blood:#9c201a; --hot:#e0463a; --bile:#8a9a5b; --candle:#c8903f; --flesh:#1c1010; --paper:#c9b687;
+  :root { color-scheme:dark; --bg:#070505; --fg:#f4ead8; --muted:#cbbcae; --card:#110c0c; --line:#4a2e2b; --blood:#9c201a; --hot:#ff5c4a; --bile:#8a9a5b; --candle:#ffc04d; --flesh:#1c1010; --paper:#c9b687;
     --serif:"Noto Serif TC","PMingLiU","MingLiU",serif; }
   * { box-sizing:border-box; }
   html, body { background:var(--bg); }
@@ -37,7 +37,7 @@
   #setbtn.ready, .gate button.ready { color:var(--hot); } #setbtn.ready { border-color:var(--hot); font-weight:700; }
   main { display:grid; grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(280px,340px); gap:10px; min-height:0; }
   .col { display:flex; flex-direction:column; gap:8px; min-height:0; }
-  .panel { background:linear-gradient(160deg,#140e0e,#0c0808); border:1px solid var(--line); border-radius:4px; padding:8px 11px; }
+  .panel { background:#181010; border:1px solid var(--line); border-radius:4px; padding:8px 11px; }
   .grow { flex:1; min-height:60px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .bar { height:9px; background:#000; border:1px solid var(--line); overflow:hidden; margin:2px 0 8px; }
   .bar i { display:block; height:100%; transition:width .6s; }
@@ -96,9 +96,9 @@
   .cell:nth-child(even) .g { animation-duration:5.3s; animation-delay:-2s; }
   .cell.fused .g { color:#e8c9c0; text-shadow:0 0 18px var(--hot), -2px 0 0 #3b5, 2px 2px 0 #000; }
   @keyframes breathe { 50% { transform:scale(1.07); filter:brightness(.78); } }
-  .cell .n { font-size:clamp(8px,2.1cqw,10px); line-height:1.2; color:var(--muted); }
+  .cell .n { font-size:clamp(8px,2.1cqw,10px); line-height:1.2; color:#e6d8c6; }
   .cell .out { position:absolute; top:7%; right:15%; z-index:1; color:var(--candle); font:700 11px var(--serif); }
-  .cell .cd { white-space:nowrap; font-size:clamp(8px,1.9cqw,9px); line-height:1.2; color:var(--muted); }
+  .cell .cd { white-space:nowrap; font-size:clamp(8px,1.9cqw,9px); line-height:1.2; color:#e6d8c6; }
   .cell .pos { position:absolute; top:12%; left:20%; font-size:9px; color:#4d3b37; }
   .cell.soon { border-color:var(--blood); box-shadow:inset 0 0 16px #9c201a88; }
   .cell.soon .cd { color:var(--hot); font-weight:700; }
@@ -179,18 +179,37 @@
   #say .bad { color:var(--hot); } #say .good { color:#d9ceb5; } #say .omen { color:var(--bile); } #say .fuse { color:var(--candle); }
   @keyframes rise { from { opacity:0; transform:translateY(8px); } }
   .gain { color:var(--candle); font-weight:700; } .up { color:#d9ceb5; font-weight:700; } .down { color:var(--hot); font-weight:700; }
-  .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; background:linear-gradient(100deg,#1d1312,#0f0a0a); }
+  .offer { display:flex; gap:10px; width:100%; text-align:left; margin-bottom:6px; align-items:flex-start; background:#22161a; border-color:#5c3a36; }
   .offer span.g { width:34px; text-align:center; font:900 30px/1.3 var(--serif); color:var(--paper); text-shadow:0 0 10px var(--blood); }
-  .offer { height:90px; overflow:hidden; padding-top:6px; padding-bottom:6px; }
+  .offer { height:94px; overflow:hidden; padding-top:6px; padding-bottom:6px; }
   .offer .info { flex:1; min-width:0; display:block; }
   .offer .head { display:flex; justify-content:space-between; align-items:baseline; white-space:nowrap; }
-  .offer b { font-family:var(--serif); letter-spacing:.1em; }
-  .offer small { display:block; height:36px; overflow:hidden; margin-top:2px; color:var(--muted); font-size:12.5px; line-height:18px; }
+  .offer b { font-family:var(--serif); letter-spacing:.1em; font-size:16px; }
+  .offer small { display:block; height:40px; overflow:hidden; margin-top:2px; color:var(--fg); font-size:13.5px; line-height:20px; }
   .offer .ties { white-space:nowrap; overflow:hidden; line-height:16px; }
   .feed { display:flex; flex-direction:column; } .feed > * { flex:none; }
   .feed > #detail { flex:1; min-height:70px; border-top:1px solid var(--line); padding-top:6px; }
   #detail { overflow:auto; line-height:1.7; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .row { display:flex; gap:6px; } .row button { flex:1; }
+  /* 修為、人性：圖標＋名稱＋數字 */
+  .st { font-weight:800; white-space:nowrap; } .st i { font-style:normal; }
+  .st svg { display:inline-block; width:1em; height:1em; vertical-align:-.12em; margin-right:2px; }
+  .st.p { color:var(--candle); } .st.h { color:#f0b7c4; } .st.neg { color:var(--hot); }
+  .say { display:block; }
+  #detail .say { font-size:14.5px; line-height:25px; }
+  .tierow { display:inline-block; min-width:50%; white-space:nowrap; line-height:22px; }
+  .tl { color:var(--fg); border-bottom:1px dashed var(--candle); cursor:help; }
+  .tl.blightc { color:#e6a8d6; }
+  .acts { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:5px; }
+  .acts button { display:flex; flex-direction:column; align-items:center; gap:0; padding:4px 1px; line-height:1.35; }
+  .acts button[hidden] { display:none; }
+  .acts b { font:700 16px var(--serif); letter-spacing:.2em; }
+  .acts small { font-size:12px; color:var(--muted); white-space:nowrap; }
+  #tip { position:fixed; z-index:60; width:272px; max-width:calc(100vw - 12px); pointer-events:none; background:#1f1312; border:1px solid var(--candle); border-radius:5px; padding:8px 11px; font-size:13.5px; line-height:23px; box-shadow:0 10px 28px #000d; }
+  #tip[hidden] { display:none; }
+  #tip > b { display:block; font:700 15px var(--serif); letter-spacing:.12em; }
+  #hint:has(+ #detail:not(:empty)) { display:none; }
+  #logmore { width:100%; margin-top:6px; font-size:12px; color:var(--muted); }
   #log div { font-size:12px; border-top:1px solid var(--line); padding:3px 0; color:var(--muted); }
   #log b { color:var(--fg); }
   #log div.pick { color:var(--fg); padding:7px 0 9px; } #log .pick > b { display:block; font:700 14px var(--serif); letter-spacing:.12em; color:var(--paper); } #log .pick .what { font-size:12px; line-height:1.6; } #log .pick .result { padding-top:4px; } #log .pick .hits { font-size:12px; margin-bottom:4px; } #log .pick .delta { font-size:12px; }
@@ -366,18 +385,20 @@
     .feed > h2, .feed > #hint { display:none; }
     .feed > #offers { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
     .feed .row { margin-top:0 !important; display:flex; gap:4px; }
+    .feed > .acts { width:100%; display:flex; gap:4px; }
+    .acts button { flex:1; padding:4px 1px; }
+    .acts b { font-size:13px; letter-spacing:.1em; } .acts small { font-size:10.5px; }
+    .acts .st i, .offer .st i { display:none; }
     .feed .row[hidden] { display:none; }
     .feed .row button { flex:1; padding:7px 1px; font-size:12px; white-space:nowrap; }
-    .feed > .row:has(#gorge) { flex:1 1 0; }
-    .feed > .row:has(#rest) { flex:3.4 1 0; }
     .feed > #ghostacts:not([hidden]) { width:100%; }
-    .offer { flex-direction:column; align-items:center; gap:0; height:106px; margin:0; padding:3px 4px; text-align:center; }
+    .offer { flex-direction:column; align-items:center; gap:0; height:119px; margin:0; padding:3px 4px; text-align:center; }
     .offer span.g { font-size:20px; width:auto; line-height:1.25; }
     .offer .info { width:100%; }
     .offer .head { display:block; white-space:nowrap; font-size:12.5px; line-height:1.3; }
     .offer .head > * { display:block; }
     .offer .head > span { font-size:10.5px; }
-    .offer small { font-size:10.5px; line-height:13px; height:39px; margin:0; }
+    .offer small { font-size:11px; line-height:13px; height:52px; margin:0; }
     .offer .ties { display:none; }
     .offer.on { box-shadow:0 0 0 2px var(--hot) inset; }
     #detail { position:fixed; top:var(--infotop, 130px); left:6px; right:6px; max-height:40dvh; overflow:auto; background:#1a0f0e; border:1px solid #5a1c18; border-radius:4px; padding:7px 10px; font-size:13px; line-height:1.55; z-index:4; box-shadow:0 8px 24px #000c; }
@@ -414,9 +435,9 @@
         <div class="small muted" id="trialtext"></div>
       </div>
       <div class="panel" id="mvitals">
-        <div>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
+        <div><span class="st p" id="icop"></span>修為 <b class="gain" id="power"></b> <span class="muted small" id="need"></span></div>
         <div class="bar" id="pbar"><i></i></div>
-        <div>人性 <b id="human"></b><span class="muted small"> / 12</span> <span class="small" id="humanstate"></span></div>
+        <div><span class="st h" id="icoh"></span>人性 <b id="human"></b><span class="muted small"> / 12</span> <span class="small" id="humanstate"></span></div>
         <div class="bar" id="hbar"><i></i></div>
       </div>
       <div class="panel grow" id="logpanel"><button id="logclose">收起</button><h2 id="loghead">體內紀事</h2><div id="log"></div></div>
@@ -438,8 +459,12 @@
       <div class="panel grow feed">
         <h2>送到嘴邊的東西</h2>
         <div id="offers"></div>
-        <div class="row"><button id="gorge">狂吞</button></div>
-        <div class="row" style="margin-top:6px"><button id="rest">靜坐 +2</button><button id="lull">靜坐哄睡</button><button id="cut">剜除 −1</button></div>
+        <div class="acts">
+          <button id="gorge" data-tip="act:gorge"><b>狂吞</b><small></small></button>
+          <button id="rest" data-tip="act:rest"><b>靜坐</b><small></small></button>
+          <button id="lull" data-tip="act:lull"><b>哄睡</b><small></small></button>
+          <button id="cut" data-tip="act:cut"><b>剜除</b><small></small></button>
+        </div>
         <div class="row" id="ghostacts" style="margin-top:6px" hidden><button id="feed">餵他</button><button id="pin">封脈</button><button id="aim">引劫劈他</button></div>
         <p class="small muted" id="hint"></p>
         <div id="detail" class="small"></div>
@@ -450,7 +475,7 @@
 <div id="vignette"></div>
 <div class="overlay" id="overlay" hidden><div class="card" id="card"></div></div>
 
-<script src="engine.js?v=e388c6ed"></script>
+<script src="engine.js?v=86a1a8ee"></script>
 <script src="transfer.js?v=d5dc7512"></script>
 <script src="guide.js?v=c2e52a05"></script>
 <script src="telemetry.js?v=dc0c9a54"></script>
@@ -659,35 +684,87 @@ const knownBad = id => E.BLIGHTS.includes(id) && codex.includes(id);
 // 認得的配方：提示糾纏時一併寫出結果；沒發現過的仍保密
 const known = id => codex.includes(id) || !!(E.ORGANS[id] && E.ORGANS[id].ghost);
 const outcome = id => `<b class="${E.BLIGHTS.includes(id) ? 'blightc' : 'knownc'}">${E.ORGANS[id].name}</b>`;
-// 一件詭物能纏什麼：認得的寫出對象與結果，其餘只告訴數量
+// 兩個數值的圖標：修為是一顆金丹，人性是一個人
+const ICON = {
+  p: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#ffc04d"/><path d="M8 3.6a4.4 4.4 0 1 0 4.4 4.4A2.8 2.8 0 0 0 6.8 8a1.3 1.3 0 0 0 2.6 0" fill="none" stroke="#6b4408" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  h: '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="8" cy="4" r="3"/><path d="M2.6 15c0-4 2.4-7 5.4-7s5.4 3 5.4 7z"/></svg>',
+};
+const STAT = { p: '修為', h: '人性' };
+// 手機卡片與按鈕很窄，名稱（i）收起來只留圖標
+const stat = (k, v) => `<span class="st ${k}${/^[−-]/.test(v) ? ' neg' : ''}" title="${STAT[k]} ${v}">${ICON[k]}<i>${STAT[k]} </i>${v}</span>`;
+// 一件詭物能纏什麼：認得的寫出對象與結果（名稱停上去有說明），其餘只告訴數量
+const named = (id, cls = '') => `<span class="tl ${cls}" data-tip="${id}">${E.ORGANS[id].name}</span>`;
 function ties(id) {
   const all = recipes().filter(r => r[0] === id || r[1] === id);
   if (!all.length) return '不與任何東西糾纏';
-  const got = all.filter(r => known(r[2])).map(r => `＋${E.ORGANS[r[0] === id ? r[1] : r[0]].name}→${outcome(r[2])}`);
+  const got = all.filter(r => known(r[2])).map(r => `<span class="tierow">＋${named(r[0] === id ? r[1] : r[0])} → ${named(r[2], E.BLIGHTS.includes(r[2]) ? 'blightc' : '')}</span>`);
   const left = all.length - got.length;
-  return `糾纏：${got.join('　')}${left ? `${got.length ? '　' : ''}還有 ${left} 種沒見過` : '（全認得了）'}`;
+  return `糾纏${got.length ? `（${matchMedia('(hover: hover)').matches ? '停在' : '點'}名稱看說明）<br>` : '：'}${got.join('')}${left ? `${got.length ? '' : ' '}還有 ${left} 種沒見過` : '（全認得了）'}`;
 }
-// 卡片上的兩行重點；完整說明在下方
-const BRIEF = {
-  grass: '修為 2，越養越高（最多 5）。<br>吞下時人性 +1。',
-  eye: '修為 1。<br>旁邊每個空位再 +1.5。',
-  mouth: '每個相鄰詭物 +3（最多算 3 個）。<br>每 4 月人性 −1。',
-  bud: '修為 2。<br>每 3 月分出一個新芽。',
-  embryo: '修為隨在體內的月數成長，<br>最多 9。',
-  keep: '修為 1。周圍空曠時，<br>每 2 月人性 +2。',
-  demon: '修為 6。<br>每 3 月人性 −1。',
-  mirror: '修為照抄鄰居中最高的。',
-  corpse: '第 3 月炸開，修為 +36，<br>然後消失。',
-  bone: '鄰居 +1，發作不扣人性。<br>每 3 月人性 +1。',
-  tongue: '每 2 月吃掉鄰居吸收修為，<br>吃到孽物人性 +2。',
-  paper: '人性歸零時救你一次。<br>能替別的東西擋師父。',
-  bowl: '每 2 月人性 +1。<br>相鄰詭物修為 −1。',
-  thread: '鄰居越多修為越高。<br>身旁的糾纏快一倍。',
-  stink: '修為 3。鄰居沾了臭，<br>長舌、餓鬼、師父都最後才動它們。<br>每 3 月人性 −1。',
+// 詭物的說明：照平常講話的順序，名稱緊貼數字。{p+3}＝修為 +3，{h−1}＝人性 −1。卡片只放前兩句
+const SAY = {
+  grass: ['每月 {p+2}', '每養 2 月再多 {p+1}，最多 +5'],
+  eye: ['每月 {p+1}', '每個相鄰空位再 {p+1.5}'],
+  mouth: ['每月每個鄰居 {p+3}，最多 3 個', '每 4 月 {h−1}'],
+  bud: ['每月 {p+2}，鄰居肉芽各 {p+1}', '每 3 月分出一個肉芽'],
+  embryo: ['每月產出＝在體內的月數', '最多 {p+9}'],
+  keep: ['每月 {p+1}', '每 2 月，旁邊空 2 格就 {h+2}', '最早那支帶著娘的記憶；纏掉之後只剩後娘的簪：沒有回憶，但一樣能纏'],
+  demon: ['每月 {p+6}', '每 3 月 {h−1}'],
+  mirror: ['每月跟最強的鄰居一樣多', '照不到銅鏡'],
+  corpse: ['第 3 月炸開，一次 {p+36}', '炸完就沒了', '旁邊的孽物和死肉會一起炸乾淨'],
+  bone: ['每月，每個鄰居多 {p+1}', '每 3 月 {h+1}', '鄰居發作不扣人性'],
+  tongue: ['每月 {p+3}', '每 2 月吃鄰居，吸走它的修為再加 5', '吃到孽物：再多 8，{h+2}', '能跟它糾纏的（肉芽、嘴）不吃', '銅鏡只嚼到倒影，永久只多 5'],
+  paper: ['每月 {p+1}', '人性歸零時替你燒掉，回到 4', '心劫時人性不到 4，它也替你答', '師父會先抓它，被割傷後末劫門檻 −20'],
+  bowl: ['每月 {p+1}，每 2 月 {h+1}', '但每個鄰居 {p−1}'],
+  thread: ['每月 {p+1}，每個鄰居再 {p+1}', '兩旁的詭物一次就糾纏', '不想讓它們纏的也照纏'],
+  stink: ['每月 {p+3}，每 3 月 {h−1}', '鄰居沾了臭，長舌、餓鬼吃不了', '師父也最後才摘它們'],
+  treasure: ['每月 {p+2}', '每 3 月在旁邊空位聚出一件詭物', '聚出來的不扣人性，不會是孽緣'],
+  miasma: ['每月 {p+6}', '師父吞了它會嘔血'],
+  face: ['每月 {p+4}，每個鄰居再 {p+3}', '每 4 月 {h−1}'],
+  ghost: ['每月 {p+6}，每多住一月再 {p+1}', '最多 {p+18}'],
+  idol: ['每月 {p+10}，鄰居不扣人性', '每 2 月 {h−1}'],
+  self: ['每月 {p+3}', '每 2 月 {h+2}'],
+  maw: ['每月 {p+5}，每個相鄰空位再 {p+3}'],
+  eyes: ['每月產出＝體內詭物數量＋2'],
+  elder: ['每月 {p+7}', '每 3 月 {h−1}'],
+  zhi: ['每月 {p+9}', '每 3 月 {h−1}'],
+  fungus: ['每月 {p+5}', '每 3 月在旁邊長出一株靈草'],
+  slander: ['每月每個鄰居 {p+3}', '每 2 月 {h−1}'],
+  infant: ['每月 {p+5}，每多住一月再 {p+1}，最多 14', '每 3 月 {h+1}', '哄它睡時再 {h+1}'],
+  shadow: ['每月 {p+6}', '師父分不出真假，吞了會嘔血'],
+  whisper: ['每月 {p+12}', '每 2 月 {h−1}'],
+  relic: ['每月 {p+5}，每 2 月 {h+1}', '鄰居發作不扣人性'],
+  masks: ['每月 {p+8}，每個鄰居再 {p+4}', '每 3 月 {h−1}'],
+  truth: ['每月 {p+14}，每 2 月 {h+1}', '鄰居發作不扣人性'],
+  usurp: ['每月 {p+24}', '每 2 月 {h−2}'],
+  lotus: ['每月 {p+6}', '每 2 月 {h+1}'],
+  quilt: ['每月產出＝詭物種類數 ×3', '湊得越雜越強'],
+  lamp: ['每月 {h+1}，不產修為', '燃滿 6 個月就滅了'],
+  gestate: ['每月 {p+14}，每多住一月再 {p+1}，最多 30', '每 3 月 {h+1}'],
+  monk: ['每月 {p+16}，每 2 月 {h+1}', '鄰居不扣人性，長舌也咬不動'],
+  grove: ['每月產出＝相鄰靈草數 ×3', '每 2 月在旁邊長出一株靈草', '每 4 月 {h−1}'],
+  void: ['每月產出＝丹田空位 ×4，最多 24', '每 3 月 {h−1}'],
+  doll: ['每月 {p+8}', '人性歸零時替你燒掉，回到 8', '心劫時人性不到 4，它也替你答'],
+  gu: ['每月 {p+30}', '每月 {h−1}'],
+  reunion: ['每月 {p+10}', '每 2 月 {h+3}'],
+  palace: ['每月 {p+14}，每 2 月 {h+1}', '每 2 月在旁邊長出一株靈草'],
+  matchmaker: ['每月 {p+6}，每個鄰居再 {p+3}，最多 4 個', '每 4 月 {h−1}', '每月把一件詭物往搭檔挪一格，只牽能合成好東西的', '旁邊的糾纏快一倍'],
+  tumor: ['不產修為', '每 3 月把旁邊一個空格變死肉，再也不能用'],
+  devil: ['每月 {p+4}', '每 2 月 {h−2}'],
+  pus: ['不產修為', '每個鄰居 {p−3}'],
+  blank: ['每月 {p+2}', '它醒著時，靜坐恢復不了人性'],
+  hungry: ['不產修為', '每月吃掉一個鄰居，什麼都不留', '佛骨也照吃；膿眼太臭，不吃'],
+  fiend: ['每月 {p+20}', '每 2 月 {h−2}'],
+  glutton: ['每月 {p+6}，每吃一個再永久 {p+5}，最多 30', '每月吃掉一個鄰居，佛骨也照吃'],
+  pact: ['每月 {p+22}，{h+1}', '每 2 月下次天劫門檻 +25', '它醒著時，靜坐恢復不了人性'],
+  curse: ['每月 {p+1}', '每 2 月下次天劫門檻 +25'],
 };
+const spell = t => t.replace(/\{([ph])([^}]*)\}/g, (m, k, v) => stat(k, v));
+const says = id => (g && g.tutorial && id === 'elder' ? ['每月 {p+7}', '上一個坐在蒲團上的人，現在替你看路'] : SAY[id] || [E.ORGANS[id].text]).map(spell);
+const about = (id, n) => says(id).slice(0, n).map(t => `<span class="say">${t}</span>`).join('');
 const pinFake = () => g.spent || g.cells.some(o => o && o.id === 'keep' && !o.fake);
 const pname = (id, fake) => (id === 'keep' && fake ? '後娘的髮簪' : E.ORGANS[id].name);
-const oldPin = id => (id === 'keep' && g.spent ? '<span class="down">後娘留下的簪：修為 1，沒有回憶。<br>但還能糾纏。</span>' : '');
+const oldPin = id => (id === 'keep' && g.spent ? `<span class="say">後娘留下的簪：每月 ${stat('p', '+1')}</span><span class="say down">沒有回憶，但還能糾纏</span>` : '');
 function tieCount(id) {
   const all = recipes().filter(r => r[0] === id || r[1] === id), got = all.filter(r => known(r[2])).length;
   return all.length ? `糾纏 ${all.length} 種，${got ? `認得 ${got}` : '都沒見過'}` : '不與任何東西糾纏';
@@ -698,9 +775,9 @@ function offerDetail() {
   const k = peek ?? sel;
   if (k === null || !g || g.over) return g && !g.over && g.ruleMonth === g.month ? reapRule() : '';
   const id = E.offers(g)[k], o = E.ORGANS[id];
-  return `<b>${pname(id, id === 'keep' && pinFake())}</b><br>${id === 'keep' && g.spent ? '<span class="down">最早那支的記憶已經纏掉了，這支是後娘留下的簪。</span><br>' : ''}${about(id)}<span class="ties">${ties(id)}</span>`;
+  return `<b>${pname(id, id === 'keep' && pinFake())}</b>${id === 'keep' && g.spent ? '<span class="say down">最早那支的記憶已經纏掉了，這支是後娘留下的簪。</span>' : ''}${about(id)}<span class="ties">${ties(id)}</span>`;
 }
-const price = n => (n > 0 ? '人性 −' + n : n < 0 ? '人性 +' + -n : '無代價');
+const price = n => (n ? `<span class="muted small">吞下 </span>${stat('h', n > 0 ? '−' + n : '+' + -n)}` : '<span class="muted small">無代價</span>');
 const art = id => `<span class="g o-${id}">${E.ORGANS[id].glyph}</span>`;
 
 /* ── 聲音：合成與配樂都在 audio.js；這裡只負責什麼時候發聲 ── */
@@ -784,13 +861,12 @@ const may = test => { const s = guideStep(); return loose(s) || s.allow.some(tes
 const SHOWN = { gorge: 6, cut: 8, lull: 9, rest: 9 };
 // 這個動作會不會要了命（引導局裡引擎會攔下來，用事件判斷）
 const fatal = a => E.step(g, a).last.events.some(e => e.held);
-const about = id => (g && g.tutorial && id === 'elder' ? '修為 7。上一個坐在蒲團上的人，現在替你看路。' : E.ORGANS[id].text);
 function instruction(a) {
   const cell = i => `<b>${E.at(i)}</b>`, organ = i => `<b>${pname(g.cells[i].id, E.fakeKeep(g.cells, i))}</b>`;
   if (a.type === 'eat') return `點 <b>${g.history.length ? E.ORGANS[E.offers(g)[a.offer]].name : '那捧灰'}</b>，再點發亮的 ${cell(a.cell)}`;
   if (a.type === 'gorge') return `按 <b>狂吞</b>，點 <b>${pname(E.offers(g)[a.offer], pinFake())}</b>，再點 ${cell(a.cell)}`;
   if (a.type === 'cut') return `按 <b>剜除</b>，再點新分出來的 ${organ(a.cell)}（${E.at(a.cell)}）`;
-  if (a.type === 'rest') return a.sleep === undefined ? '按 <b>靜坐</b>' : `按 <b>靜坐哄睡</b>，再點 ${organ(a.sleep)}（${E.at(a.sleep)}）`;
+  if (a.type === 'rest') return a.sleep === undefined ? '按 <b>靜坐</b>' : `按 <b>哄睡</b>，再點 ${organ(a.sleep)}（${E.at(a.sleep)}）`;
   return `選 <b>${E.EVENTS[g.event][a.pick][0]}</b>`;
 }
 // 效果直接用引擎試算，不另外寫死
@@ -955,7 +1031,7 @@ function choices(list) {
 
 function reveal(list, after) {
   const id = list.shift(), o = E.ORGANS[id], rot = E.BLIGHTS.includes(id);
-  page({ kicker: rot ? '孽緣' : '糾纏', glyph: o.glyph, title: o.name, text: lines(L.ORGANS[id]), effect: `${o.text}　${rot ? '師父吞了它會嘔血。' : ''}（已記入異聞錄）` }, rot ? 'rot' : '');
+  page({ kicker: rot ? '孽緣' : '糾纏', glyph: o.glyph, title: o.name, text: lines(L.ORGANS[id]), effect: `${says(id).join('；')}　${rot ? '師父吞了它會嘔血。' : ''}（已記入異聞錄）` }, rot ? 'rot' : '');
   choices([['看著它', '', () => { hide(); if (list.length) reveal(list, after); else after(); }]]);
 }
 
@@ -1131,8 +1207,8 @@ const eerie = (text, words) => words.reduce((s, w) => s.replace(w, `<span class=
 const PAGES = {
   story: ['身世', () => L.STORY.map(([id, title, how, plain], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? (raving() ? L.WARP[id].map((p, k) => `<p>${eerie(p, L.EERIE[id][k])}</p>`) : plain.map(p => `<p${red(p)}>${p}</p>`)).join('') : `<small>線索：${how}</small>`); }).join('')],
   tales: ['觀中舊事', () => L.TALES.map(([id, title, how, text], i) => { const open = book.tales.includes(id); return entry(open, i + 1, open ? title : '？？？', open ? text.map(p => `<p${red(p)}>${p}</p>`).join('') : `<small>線索：${how}</small>`); }).join('')],
-  organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${o.text}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
-  fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused || E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${o.text}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
+  organs: ['詭物', () => Object.keys(E.ORGANS).map(id => { const o = E.ORGANS[id], open = book.organs.includes(id); return entry(open, o.glyph, open ? o.name : '？？？', open ? `<p>${L.ORGANS[id]}</p><small>${says(id).join('<br>')}</small><span class="ties">${ties(id)}</span>` : `<small>${o.fused ? '不是吞得到的東西' : '還沒在你腹中待過'}</small>`, open && o.blight ? ' rot' : ''); }).join('')],
+  fusions: ['糾纏', () => E.RECIPES.map(([a, b, id]) => { const o = E.ORGANS[id], open = codex.includes(id), second = E.ORGANS[a].fused || E.ORGANS[b].fused; return entry(open, o.glyph, (open ? o.name : '？？？') + (second ? '　· 第二層' : '') + (o.blight ? '　· 孽' : ''), open ? `<p>${E.ORGANS[a].name}　＋　${E.ORGANS[b].name}</p><small>${says(id).join('<br>')}</small>` : `<p>${L.HINTS[id]}</p>`, o.blight ? ' rot' : ''); }).join('') + '<p class="small muted">能糾纏的兩件相鄰，經過兩次運轉就會合而為一，並扣 1 人性。長成之前，剜掉或隔開其中一件就能拆散。標「孽」的是不該挨在一起的。</p>'],
   events: ['異事', () => eventKeys().map(([id, k]) => { const open = (book.events[id] || []).includes(k), met = (book.events[id] || []).length; return entry(open, '異', `${met ? E.EVENTS[id].title : '？？？'}　· ${open ? E.EVENTS[id][k][0] : '另一個選擇'}`, open ? L.AFTER[id][k].map(p => `<p>${p}</p>`).join('') : '<small>還沒這樣選過</small>'); }).join('')],
   endings: ['結局', () => {
     const para = pages => pages.flat().map(p => `<p${red(p)}>${p}</p>`).join('');
@@ -1262,7 +1338,7 @@ function describe(a) {
   const bonding = l.events.filter(e => e.other !== undefined), recalled = bonding.filter(e => known(e.result));
   recalled.forEach(e => warn.push(`${knownBad(e.result) ? '<span class="blightc">會纏上孽緣</span>' : '<span style="color:var(--bile)">會纏在一起</span>'} → ${outcome(e.result)}`));
   if (bonding.length > recalled.length) warn.push('<span style="color:var(--bile)">有東西會纏在一起 → ？</span>');
-  const effects = recalled.map(e => `<div class="small muted">${E.ORGANS[e.result].name}：${E.ORGANS[e.result].text}</div>`).join('');
+  const effects = recalled.map(e => `<div class="small muted">${E.ORGANS[e.result].name}：${says(e.result).join('；')}</div>`).join('');
   l.events.filter(e => e.fused).forEach(e => warn.push(known(e.fused) ? `會長成${outcome(e.fused)}` : '<span style="color:var(--candle)">會長成你沒見過的東西</span>'));
   if (g.tutorial && l.events.some(e => e.held)) warn.push('<span class="down">這一步之後，你會化詭</span>');
   if (t.over && !t.over.win) {
@@ -1451,8 +1527,8 @@ function renderGrid() {
   if (!grid.children.length) for (let i = 0; i < 16; i++) {
     const b = document.createElement('button');
     const [x, y] = g.graph.pos[i]; b.style.left = (x - CS / 2) + '%'; b.style.top = (y - CS / 2) + '%';
-    b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; renderGrid(); renderSay(); if (g.cells[i] && E.isOrgan(g.cells[i]) && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, 1); } };
-    b.onmouseleave = () => { if (busy) return; hover = null; delete grid.dataset.armed; renderGrid(); renderSay(); };
+    b.onmouseenter = b.onfocus = () => { if (busy) return; hover = i; if (g.cells[i] && E.isOrgan(g.cells[i])) setLook({ i }); else if (sel !== null) setLook(null); renderGrid(); renderSay(); if (g.cells[i] && E.isOrgan(g.cells[i]) && performance.now() - lastVoice > 700) { lastVoice = performance.now(); voice(g.cells[i].id, 1); } };
+    b.onmouseleave = () => { if (busy) return; hover = null; unlook(); delete grid.dataset.armed; renderGrid(); renderSay(); };
     b.onclick = ev => {
       ev.stopPropagation(); audio();
       if (busy) return play.skip();
@@ -1527,9 +1603,34 @@ function renderGrid() {
     if (b.dataset.html !== html) { b.innerHTML = html; b.dataset.html = html; }
   });
   drawBoard(performance.now());
-  const o = typeof hover === 'number' && g.cells[hover];
-  $('detail').innerHTML = o && E.isOrgan(o) ? `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, hover))}</b>（${E.at(hover)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）<br>${about(o.id)}<span class="ties">${ties(o.id)}</span>${into[hover] ? `<br>正纏著別的東西，會長成：${known(into[hover]) ? `${outcome(into[hover])}。${E.ORGANS[into[hover]].text}` : '？'}` : ''}` : offerDetail();
+  lastInto = into;
+  paintDetail();
 }
+
+// 下方說明。電腦上停在最後看過的那一樣，滑鼠才移得過去點裡面的名稱；換看別的要停一下
+let look = null, lookTimer = 0, lookAt = -1, lastInto = {};
+const sticky = () => !slim() && matchMedia('(hover: hover)').matches;
+function detailHtml() {
+  if (!g) return '';
+  const t = look || (typeof hover === 'number' ? { i: hover } : null);
+  const o = t && t.i !== undefined && g.cells[t.i];
+  if (o && E.isOrgan(o)) {
+    const grown = lastInto[t.i];
+    return `<b>${pname(o.id, o.id === 'keep' && E.fakeKeep(g.cells, t.i))}</b>（${E.at(t.i)}，在體內 ${o.age} 個月${o.boost ? `，土養 +${o.boost}` : ''}）${about(o.id)}<span class="ties">${ties(o.id)}</span>${grown ? `正纏著別的東西，會長成：${known(grown) ? `${outcome(grown)}${about(grown)}` : '？'}` : ''}`;
+  }
+  peek = t && t.k !== undefined ? t.k : null;
+  return offerDetail();
+}
+function paintDetail() {
+  const box = $('detail'), html = detailHtml();
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
+function setLook(next) {
+  clearTimeout(lookTimer);
+  const apply = () => { look = next; paintDetail(); };
+  if (sticky() && $('detail').innerHTML) lookTimer = setTimeout(apply, 220); else apply();
+}
+function unlook() { clearTimeout(lookTimer); if (!sticky()) { look = null; paintDetail(); } }
 
 // 手機上：預覽時移到丹田上方並暫時蓋掉卡片說明
 function preview(on) { $('say').classList.toggle('preview', on); document.querySelector('.app').classList.toggle('previewing', on); }
@@ -1540,8 +1641,9 @@ function renderSay() {
   if (a) $('say').innerHTML = describe(a);
   else if (mode === 'pin') $('say').innerHTML = '<div class="line muted">點一顆緊貼著師父的球，封住他通往那裡的血脈。</div>';
   else if (sel !== null) $('say').innerHTML = `<div class="line muted">${slim() ? '點一個空格看看結果，再點一次放下。' : '把它放到哪裡？停在空格上看看。'}</div>`;
-  else if (mode === 'cut') $('say').innerHTML = '<div class="line muted">剜哪一個？</div>';
-  else if (mode === 'lull') $('say').innerHTML = '<div class="line muted">哄哪一件睡？睡著的這個月不產修為、不發作，劫火和師父也找不到它。</div>';
+  else if (mode === 'cut') $('say').innerHTML = '<div class="line muted">剜哪一個？人性 −1，然後這個月過去。</div>';
+  else if (mode === 'gorge') $('say').innerHTML = '<div class="line muted">多吞一口：挑一樣，原本的代價外再扣人性 2。吞完這個月還沒過。</div>';
+  else if (mode === 'lull') $('say').innerHTML = '<div class="line muted">哄哪一件睡？人性 +2。睡著的這個月不產修為、不發作，劫火和師父也找不到它。</div>';
 }
 
 // 下一劫才寫出要求與目前達成與否；更後面的只列劫名與修為門檻
@@ -1603,8 +1705,8 @@ function coach() {
   box.querySelectorAll('[data-fork]').forEach(x => { x.disabled = busy; x.onclick = () => { audio(); tick(); hover = null; act(x.dataset.fork === 'obey' ? step.trap : step.allow[0]); }; });
   const more = box.querySelector('.more');
   if (more) {
-    more.onmouseenter = more.onfocus = () => { $('detail').innerHTML = reapRule(); };
-    more.onmouseleave = more.onblur = () => { $('detail').innerHTML = offerDetail(); };
+    more.onmouseenter = more.onfocus = () => { $('detail').innerHTML = reapRule(); $('detail').dataset.html = ''; };
+    more.onmouseleave = more.onblur = () => paintDetail();
     more.onclick = () => { if (!busy) showHelp('reap'); };
   }
 }
@@ -1653,20 +1755,26 @@ function render() {
   const eatable = k => may(x => x.offer === k && x.type === (mode === 'gorge' ? 'gorge' : 'eat'));
   const wanted = k => !!step && !step.silent && !!(step.trap ? sel === null : step.allow[0].offer === k) && sel !== k && (!!step.trap || step.allow[0].type === (mode === 'gorge' ? 'gorge' : 'eat'));
   const box = $('offers'); box.innerHTML = ''; peek = null;
+  if (g.history.length !== lookAt) { look = null; clearTimeout(lookTimer); lookAt = g.history.length; }
+  hideTip();
   if (!g.over) E.offers(g).forEach((id, k) => {
     const o = E.ORGANS[id], b = document.createElement('button');
     b.className = 'offer' + (sel === k ? ' on' : '') + (wanted(k) ? ' guide' : '');
     b.disabled = !idle || g.gorged === k || !eatable(k);
     const cost = o.cost + (mode === 'gorge' ? 2 : 0);
-    b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span class="${cost > 0 ? 'down' : 'muted'}">${g.gorged === k ? '已吞下' : price(cost)}</span></span><small>${oldPin(id) || (g.tutorial && id === 'elder' ? about(id) : BRIEF[id])}</small><span class="ties">${tieCount(id)}</span></span>`;
-    b.onmouseenter = b.onfocus = () => { peek = k; $('detail').innerHTML = offerDetail(); };
-    b.onmouseleave = b.onblur = () => { peek = null; $('detail').innerHTML = offerDetail(); };
-    b.onclick = () => { audio(); tick(); sel = sel === k ? null : k; if (mode === 'cut' || mode === 'lull') mode = null; render(); };
+    b.innerHTML = `${art(id)}<span class="info"><span class="head"><b>${o.name}</b><span>${g.gorged === k ? '<span class="muted">已吞下</span>' : price(cost)}</span></span><small>${oldPin(id) || about(id, 2)}</small><span class="ties">${tieCount(id)}</span></span>`;
+    b.onmouseenter = b.onfocus = () => setLook({ k });
+    b.onmouseleave = b.onblur = () => unlook();
+    b.onclick = () => { audio(); tick(); clearTimeout(lookTimer); sel = sel === k ? null : k; look = sticky() && sel === null ? { k } : null; if (mode === 'cut' || mode === 'lull') mode = null; render(); };
     box.appendChild(b);
   });
   $('gorge').disabled = !idle || !may(x => x.type === 'gorge') || g.gorged !== null;
   $('gorge').className = mode === 'gorge' ? 'on' : '';
-  $('gorge').textContent = slim() ? (g.gorged !== null ? '已狂吞' : mode === 'gorge' ? '狂吞中' : '狂吞 −2') : g.gorged !== null ? '本月已狂吞' : mode === 'gorge' ? '狂吞中：下一口額外 −2 人性' : '狂吞（本月多吞一口，額外 −2）';
+  const label = (id, text) => { $(id).querySelector('small').innerHTML = text; };
+  label('gorge', g.gorged !== null ? '本月已用' : mode === 'gorge' ? '挑一樣吞下' : `${stat('h', '−2')}`);
+  label('rest', `${stat('h', '+2')}`);
+  label('lull', mode === 'lull' ? '挑一件哄' : `${stat('h', '+2')}`);
+  label('cut', mode === 'cut' ? '挑一件剜' : `${stat('h', '−1')}`);
   $('rest').disabled = !idle || !may(x => x.type === 'rest' && x.sleep === undefined);
   $('cut').disabled = !idle || !may(x => x.type === 'cut') || !g.cells.some(E.isOrgan);
   $('cut').className = mode === 'cut' ? 'on' : '';
@@ -1680,10 +1788,15 @@ function render() {
   const asking = peeking && g.event && !g.over;
   $('loghead').textContent = asking ? '眼前的抉擇' : '體內紀事';
   $('logpanel').classList.toggle('asking', !!asking);
-  $('log').innerHTML = asking ? eventDetail() : g.history.slice().reverse().map(h => `<div><b>${g.ghost && h.events.some(e => e.includes('開始數月份')) ? '詭道之後' : `第 ${h.month - (g.ghost && h.month > E.MONTHS ? E.MONTHS : 0)} 月`}</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`).join('') || '<div>尚無事發生。</div>';
+  const past = g.history.slice().reverse().map(h => `<div><b>${g.ghost && h.events.some(e => e.includes('開始數月份')) ? '詭道之後' : `第 ${h.month - (g.ghost && h.month > E.MONTHS ? E.MONTHS : 0)} 月`}</b>　人性 ${h.human}・修為 ${h.power}<br>${h.events.join('；')}</div>`);
+  // 電腦版左欄一直開著，只放最近一則；手機的紀事本來就收在抽屜裡
+  const all = logAll || slim();
+  $('log').innerHTML = asking ? eventDetail() : ((all ? past.join('') : past[0]) || '<div>尚無事發生。</div>') + (!slim() && past.length > 1 ? `<button id="logmore">${logAll ? '只看最近一則' : `看更早的 ${past.length - 1} 則`}</button>` : '');
+  if ($('logmore')) $('logmore').onclick = () => { logAll = !logAll; render(); };
   renderGrid(); renderSay();
 }
 
+let logAll = false;
 // 匿名上傳這一局目前的狀態（同一局覆蓋同一列）。紀錄只留重播需要的部分
 function upload() {
   if (g.menu) return;
@@ -1707,7 +1820,7 @@ $('logbtn').onclick = () => $('logpanel').classList.toggle('open');
 $('logclose').onclick = () => $('logpanel').classList.remove('open');
 for (const id of ['mmonth', 'mvitals']) $(id).addEventListener('click', () => { if (slim()) document.querySelector('.app').classList.toggle('statopen'); });
 $('detail').addEventListener('click', () => { if (slim()) $('detail').classList.add('shut'); });
-$('stage').addEventListener('click', () => { if (slim() && !busy && hover !== null && g) { hover = null; delete $('grid').dataset.armed; renderGrid(); renderSay(); } });
+$('stage').addEventListener('click', () => { if (slim() && !busy && hover !== null && g) { hover = null; look = null; delete $('grid').dataset.armed; renderGrid(); renderSay(); } });
 {
   // 說明內容換了才重新打開；位置跟著師父的話那一欄
   let shown = '';
@@ -1724,6 +1837,33 @@ $('cut').onclick = () => { audio(); tick(); mode = mode === 'cut' ? null : 'cut'
 $('rest').onclick = ev => { audio(); ev.stopPropagation(); hover = null; act({ type: 'rest' }); };
 $('rest').onmouseenter = () => { if (!busy) { hover = 'rest'; renderSay(); } };
 $('rest').onmouseleave = () => { if (!busy) { hover = null; renderSay(); } };
+// 停在按鈕或糾纏的名稱上跳出的說明（觸控：點名稱）
+const tip = document.createElement('div'); tip.id = 'tip'; tip.hidden = true; document.body.appendChild(tip);
+const awake = (...ids) => !!g && g.cells.some(o => o && ids.includes(o.id) && !o.asleep);
+const ACTS = {
+  gorge: () => ['狂吞', '這個月多吞一口：吞完月份還沒過，再照常做一件事。', `這一口除了原本的代價，再扣 {h−2}。每月一次。`],
+  rest: () => ['靜坐', '什麼也不吞，默念自己的名字：{h+2}。', '然後腹中照常運轉，這個月過去。', ...(awake('blank', 'pact') ? ['<span class="down">白簪或死契醒著，恢復不了人性。</span>'] : [])],
+  lull: () => ['哄睡', '靜坐，同時讓一件詭物睡著：{h+2}。', '睡著的這個月不產修為、不發作、不糾纏，倒數暫停。', '劫火、師父、長舌也找不到它。', ...(awake('infant') ? ['哄嬰靈睡，再 {h+1}。'] : [])],
+  cut: () => ['剜除', '挖掉腹中一件詭物：{h−1}。', '然後腹中照常運轉，這個月過去。'],
+};
+function tipHtml(key) {
+  if (key.startsWith('act:')) { const [name, ...list] = ACTS[key.slice(4)](); return `<b>${name}</b>${list.map(t => `<span class="say">${spell(t)}</span>`).join('')}`; }
+  return `<b>${E.ORGANS[key].name}</b>${about(key)}`;
+}
+function showTip(el) {
+  tip.innerHTML = tipHtml(el.dataset.tip); tip.hidden = false;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, edge = (el.closest('#detail') || el).getBoundingClientRect().left;
+  // 詭物名稱優先放在左邊（不蓋住清單）；按鈕放在下面或上面
+  const side = el.classList.contains('tl') && edge > w + 16;
+  const x = side ? edge - w - 10 : Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2));
+  const y = side ? Math.max(6, Math.min(innerHeight - h - 6, r.top + r.height / 2 - h / 2)) : r.bottom + h + 8 < innerHeight ? r.bottom + 8 : Math.max(6, r.top - h - 8);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { const t = document.getElementById('tip'); if (t) t.hidden = true; }
+document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-tip]'); if (el) showTip(el); else hideTip(); });
+document.addEventListener('click', e => { const el = e.target.closest('.tl[data-tip]'); if (el) { e.stopPropagation(); showTip(el); } else hideTip(); }, true);
+document.addEventListener('scroll', hideTip, true);
+$('detail').addEventListener('mouseenter', () => clearTimeout(lookTimer));
 $('codexbtn').onclick = () => { if (!busy) showCodex(); };
 // 點一下讓文字立刻浮現完
 $('card').addEventListener('click', e => { if (!e.target.closest('button')) $('card').classList.add('done'); });
@@ -1740,6 +1880,7 @@ $('setbtn').onclick = () => { if (!busy) { audio(); tick(); showSettings(); } };
 // 運轉中點中間區域可快轉
 $('stage').addEventListener('click', () => { if (busy) play.skip(); });
 
+$('icop').innerHTML = ICON.p + ' '; $('icoh').innerHTML = ICON.h + ' ';
 title();
 </script>
 <script src="../versions-ui.js?v=02ec1a6a"></script>
