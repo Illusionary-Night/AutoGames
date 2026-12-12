@@ -675,7 +675,7 @@ function ghostHeadline() {
 }
 // 鬼線裡有些東西纏出來不一樣：配方表跟著換
 const recipes = () => (g && g.ghost ? [...E.GHOST_RECIPES, ...E.RECIPES.filter(r => !E.GHOST_RECIPES.some(x => (x[0] === r[0] && x[1] === r[1]) || (x[0] === r[1] && x[1] === r[0])))] : E.RECIPES);
-const gameCode = (of = g) => 'EC-38' + (!of ? '' : of.tutorial ? 'T' : of.deep ? 'D' : 'S');
+const gameCode = (of = g) => 'EC-39' + (!of ? '' : of.tutorial ? 'T' : of.deep ? 'D' : 'S');
 const FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSf_M03DNu5mcT7w88a6DFTC3kVqTAcWk3btZx3C7uiRw2hziw/viewform';
 const copyCode = () => navigator.clipboard?.writeText(gameCode()).then(() => { $('hint').textContent = `已複製遊戲代號 ${gameCode()}`; }, () => {});
 const signed = n => (n > 0 ? '+' + n : n < 0 ? '−' + -n : '±0');
@@ -1900,7 +1900,7 @@ function upload() {
 
 function record(of = g) {
   const g = of;
-  const head = `飧仚 EC-38　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : g.sky ? `天上第${g.sky.k}劫` : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
+  const head = `飧仚 EC-39　${g.deep ? '深修' : '淺修'}${g.tutorial ? '（引導）' : ''}　種子 ${g.seed}　結果 ${g.over ? g.over.why : g.sky ? `天上第${g.sky.k}劫` : '進行中'}　修為 ${g.power}　人性 ${g.human}　異聞 ${codex.length}`;
   const rows = g.history.map(h => {
     const a = h.action, name = () => E.ORGANS[h.offers[a.offer]].name;
     const what = a.type === 'ascend' ? '走進天門' : a.type === 'host' ? '讓他住下' : a.type === 'feed' ? '餵他' : a.type === 'aim' ? '引劫' : a.type === 'pin' ? `封脈 ${E.at(a.cell)}` : a.type === 'eat' ? `吞 ${name()} @${E.at(a.cell)}` : a.type === 'gorge' ? `狂吞 ${name()} @${E.at(a.cell)}` : a.type === 'cut' ? `剜 ${E.at(a.cell)}` : a.type === 'event' ? `異事 ${E.EVENTS[h.event].title}→${E.EVENTS[h.event][a.pick][0]}` : a.sleep !== undefined ? `靜坐 眠 ${E.at(a.sleep)}` : '靜坐';
