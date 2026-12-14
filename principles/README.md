@@ -23,7 +23,7 @@
 - **最後更新**：日期
 ```
 
-跨專案可沿用的做法另列在 `principles/reusable.md`；設計者與遊玩者各需要什麼服務整理在 `principles/service-needs.md`。
+跨專案可沿用的做法另列在 `principles/reusable.md`；設計者與遊玩者各需要什麼服務整理在 `principles/service-needs.md`。呈現類抉擇的做法（方案對比頁）寫在 `principles/options-compare.md`，可整份搬到其他專案。
 
 ## 目前狀態
 
