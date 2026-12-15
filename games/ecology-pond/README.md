@@ -11,7 +11,7 @@
 
 - 原專案是三人以上團隊的課程作品，已結案。原 git 歷史（含各人提交與 PR 合併）以 `merge -s ours` + `read-tree --prefix` 併入，`git log -- games/ecology-pond/v1` 可追到原提交；原儲存庫為 `Illusionary-Night/ecology-graph-source`。
 - `v1/` 是原專案根目錄原樣搬入（含 `SPEC.md`、`PROTOTYPE_NOTES.md`、`TESTING.md`、`tests/`、`tools/build.mjs`），沒有改動程式碼。未帶入：`dist/`（原本是另一個發布用儲存庫）、`.vscode/`。
-- `origin-CLAUDE.md` 是原專案的協作規範（不自行 push、分支加 PR、改規則先與團隊討論等）。那是團隊協作時的約定，在本儲存庫不適用，只留作參考；引擎／UI 分離、`params.js` 與 `rng.js` 的約定仍可沿用。
+- 原專案的 `CLAUDE.md`（不自行 push、分支加 PR、改規則先與團隊討論等團隊協作約定）已刪除，在本儲存庫不適用；仍有用的技術約定留在 `v1/README.md` 的「開發約定」。原檔可在 git 歷史中找回。
 
 ## 在本庫的差異
 
