@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>視差（暫定）v1 垂直切片</title>
+<style>
+  :root { --bg0:#d8d4cc; --fg0:#38342f; --bg1:#f6e1b8; --fg1:#4a2c14; --mut:.6; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:#0f0e0d; }
+  body { display:flex; justify-content:center; align-items:center; font:18px/1.9 "Noto Serif TC","Source Han Serif TC","PMingLiU",serif; }
+  #game { position:relative; width:min(100vw,720px); height:min(100vh,860px); background:var(--bg0); color:var(--fg0); overflow:hidden; transition:background .8s,color .8s; display:flex; flex-direction:column; }
+  #game.closed { background:var(--bg1); color:var(--fg1); }
+  header { position:relative; z-index:6; display:flex; justify-content:space-between; align-items:center; padding:10px 16px; font:13px system-ui,"Microsoft JhengHei",sans-serif; opacity:var(--mut); gap:8px; flex-wrap:wrap; }
+  header .q { flex:1 1 100%; font-size:13px; }
+  header button, .choice, .ctl { font:inherit; }
+  main { flex:1; overflow:hidden; padding:8px 24px 40px; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; position:relative; z-index:1; }
+  main p { margin:0; }
+  main p.fade { animation:rise .8s ease-out; }
+  @keyframes rise { from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;} }
+  @keyframes sway { 0%{transform:translateX(calc(var(--amp)*-1));} 100%{transform:translateX(var(--amp));} }
+  .btns, main > button { position:relative; z-index:6; }
+  .btns { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+  button { cursor:pointer; color:inherit; background:rgba(255,255,255,.35); border:1px solid rgba(0,0,0,.28); border-radius:6px; padding:8px 14px; text-align:left; font:16px/1.6 inherit; font-family:inherit; }
+  #game.closed button { background:rgba(255,255,255,.35); border-color:rgba(74,44,20,.4); }
+  button:hover { background:rgba(255,255,255,.6); }
+  header button { font:12px system-ui; padding:3px 10px; background:transparent; }
+  .title h1 { font-size:34px; margin:0 0 6px; }
+  .small { font:13px/1.7 system-ui,"Microsoft JhengHei",sans-serif; opacity:.75; }
+  .diary { overflow:auto; max-height:100%; }
+  .diary h3 { margin:14px 0 4px; font:14px system-ui; opacity:.6; }
+  .diary p { white-space:pre-line; }
+  .vig, .lid { position:absolute; pointer-events:none; z-index:3; }
+  .vig { inset:0; }
+  .lid { left:-5%; right:-5%; transition:height .8s; background:linear-gradient(var(--dir),#14110f 55%,rgba(20,17,15,0)); }
+  .lid.t { top:0; --dir:180deg; } .lid.b { bottom:0; --dir:0deg; }
+  .over { position:absolute; inset:0; z-index:5; background:var(--bg0); padding:48px 24px 24px; display:flex; flex-direction:column; gap:10px; }
+  #game.closed .over { background:var(--bg1); }
+  .dbg { font:12px/1.5 monospace; opacity:.7; }
+  label { font:13px system-ui; }
+</style>
+</head>
+<body>
+<div id="game"><div id="screen" style="display:contents"></div><div class="vig" id="vig"></div><div class="lid t" id="lt"></div><div class="lid b" id="lb"></div></div>
+<script src="content.js?v=ac04f075"></script>
+<script src="engine.js?v=ac04f075"></script>
+<script>
+const P = Parallax, C = ParallaxContent;
+const st = P.create();
+const opt = { reduce: false, debug: /[?&]debug=1/.test(location.search) };
+const game = document.getElementById('game'), screen = document.getElementById('screen');
+const SLOT_NAMES = ['早上', '下午', '傍晚'];
+let view = { kind: 'title' }, diaryOpen = false, scene = null;
+
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+function btn(label, fn) { const b = el('button', '', label); b.onclick = fn; return b; }
+function para(text, cls) { const p = el('p', cls || '', text); return p; }
+
+// 睜眼時依視覺負荷把字弄糊、重影、晃動（B+C 選定做法；閉眼時全部消失）
+function applyEyes(root) {
+  const open = st.eyes === 'open' && st.phase !== 'title';
+  const s = open ? st.L / 100 : 0, k = (opt.reduce ? .35 : 1) * .72;
+  const d = s * 7 * k, b = s * 2.6 * k;
+  root.querySelectorAll('main p, .diary p').forEach((p, i) => {
+    p.style.textShadow = s > .06 ? `${-d}px 0 ${b + 1}px rgba(50,90,220,.5), ${d}px 0 ${b + 1}px rgba(225,50,40,.5)` : 'none';
+    p.style.filter = s > .06 ? `blur(${(b * .55).toFixed(2)}px)` : 'none';
+    p.style.setProperty('--amp', (opt.reduce ? 0 : s * 4) + 'px');
+    p.style.animation = (!opt.reduce && s > .15 && !p.classList.contains('fade')) ? `sway ${(2.6 - s * 1.2).toFixed(2)}s ease-in-out ${(i % 3) * -.4}s infinite alternate` : '';
+  });
+  const lid = Math.max(0, (st.L - 62) / 38) * 7 * (opt.reduce ? 0 : 1) * (open ? 1 : 0);
+  document.getElementById('lt').style.height = document.getElementById('lb').style.height = lid + '%';
+  const hd = root.querySelector('header'); if (hd) hd.style.color = lid > 2 ? '#d8d4cc' : '';
+  document.getElementById('vig').style.background = s > .06 ? `radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) ${95 - 57 * s * (opt.reduce ? .4 : 1)}%, rgba(20,16,12,${(s * .55 * (opt.reduce ? .4 : 1)).toFixed(2)}) 100%)` : 'none';
+}
+
+function header() {
+  const h = el('header');
+  const a = el('span', '', `第 ${st.day} 天・${st.phase === 'night' ? '夜' : SLOT_NAMES[Math.min(st.slot, 2)]}`);
+  const r = el('span');
+  r.append(btn(st.eyes === 'open' ? '閉上眼睛' : '睜開眼睛', () => { P.toggleEyes(st); view = view.kind === 'scene' ? { kind: 'map' } : view; render(); }), ' ', btn('日記', () => { diaryOpen = true; render(); }));
+  h.append(a, r, el('span', 'q', `今天想做的事：${P.quest(st)}`));
+  if (opt.debug) h.append(el('span', 'dbg q', `S${st.S} R${st.R} L${st.L} D${st.D}`));
+  return h;
+}
+
+function render() {
+  game.classList.toggle('closed', st.eyes === 'closed');
+  screen.innerHTML = '';
+  const m = el('main');
+  if (view.kind === 'title') {
+    m.className = 'title';
+    m.append(el('h1', '', '視差'), para('今天和昨天沒有任何不同。請不要試圖證明它們有。'),
+      el('p', 'small', '垂直切片 v1：第一章（整個城鎮）與第二章前段（住家附近）。文字為主，約 15 分鐘。'),
+      el('p', 'small', '內容提醒：本作描寫視覺異常、認知與現實的落差，以及逃避現實的心理。之後的版本將包含與自殺相關的劇情。若感到不適，請隨時離開。'));
+    const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.onchange = () => { opt.reduce = cb.checked; };
+    lab.append(cb, ' 降低畫面效果（減少模糊、重影、晃動與暗角）'); m.append(lab);
+    m.append(btn('開始', () => { st.phase = 'day'; view = { kind: 'day' }; render(); }));
+    screen.append(m); applyEyes(game); return;
+  }
+  screen.append(header());
+  if (diaryOpen) { screen.append(diaryView()); screen.append(m); applyEyes(game); return; }
+
+  if (view.kind === 'day') {
+    if (st.day === 1) m.append(para('第一章　整個城鎮', 'fade'));
+    if (st.day === 4) m.append(para('第二章　住家附近', 'fade'));
+    m.append(para(P.morning(st), 'fade'), btn('開始這一天', () => { st.phase = 'play'; view = { kind: 'map' }; render(); }));
+  } else if (st.phase === 'night') {
+    const e = P.tonight(st);
+    m.append(para('夜裡。我打開日記，寫下今天。'));
+    P.entryLines(st, e).forEach(l => m.append(para(l, 'fade')));
+    m.append(btn(st.day >= P.DAYS ? '合上日記' : '睡覺', () => { P.finishNight(st); view = st.phase === 'end' ? { kind: 'end' } : { kind: 'day' }; render(); }));
+  } else if (view.kind === 'end') {
+    m.append(para('這個版本到這裡為止。', 'fade'), para('封閉的地方還在變多，餐桌對面的椅子，還有人坐著。'), el('p', 'small', '垂直切片 v1 結束，沒有結局。謝謝你玩到最後。'));
+    const t = `S${st.S} R${st.R}（隱藏數值）L${st.L} D${st.D}`;
+    m.append(el('p', 'small', '想回饋的話，可以把這段紀錄一起貼給我：'), btn('複製遊玩紀錄', () => navigator.clipboard?.writeText(`視差 v1 ${t}\n` + st.log.join('\n'))), btn('讀日記', () => { diaryOpen = true; render(); }), btn('重新開始', () => location.reload()));
+  } else if (view.kind === 'map') {
+    if (st.eyes === 'closed') {
+      m.append(para(st.forced ? '眼睛睜不開了。' : '我閉著眼睛。這裡哪裡也不用去。', 'fade'));
+      m.append(btn('再待一下', () => { view = { kind: 'result', text: P.stay(st) }; render(); }));
+    } else {
+      m.append(para('要去哪裡？'));
+      const b = el('div', 'btns');
+      P.nodes(st).forEach(n => b.append(btn(C.NODES[n].name, () => { const r = P.visit(st, n); if (r.type === 'scene') { scene = r.scene; view = { kind: 'scene' }; } else view = { kind: 'refuse', ...r }; render(); })));
+      m.append(b);
+    }
+  } else if (view.kind === 'scene') {
+    m.append(para(P.sceneText(st, scene), 'fade'));
+    const b = el('div', 'btns');
+    b.append(btn('仔細看', () => { view = { kind: 'result', text: P.choose(st, scene, 'look') }; render(); }), btn('別多想', () => { view = { kind: 'result', text: P.choose(st, scene, 'ignore') }; render(); }));
+    m.append(b);
+  } else if (view.kind === 'refuse') {
+    m.append(para(view.line, 'fade'));
+    const b = el('div', 'btns');
+    if (view.canInsist) b.append(btn('……還是去', () => { const r = P.insist(st, view.node); scene = r.scene; view = { kind: 'scene' }; render(); }));
+    b.append(btn('算了', () => { view = { kind: 'map' }; render(); }));
+    m.append(b);
+  } else if (view.kind === 'result') {
+    m.append(para(view.text, 'fade'), btn('繼續', () => { view = st.phase === 'night' ? { kind: 'map' } : { kind: 'map' }; render(); }));
+  }
+  screen.append(m);
+  applyEyes(game);
+}
+
+function diaryView() {
+  const o = el('div', 'over'); const d = el('div', 'diary');
+  if (!st.diary.length) d.append(para('（還沒有寫過日記。）'));
+  st.diary.forEach(e => { d.append(el('h3', '', `第 ${e.day} 天`)); P.entryLines(st, e).forEach(l => d.append(para(l))); });
+  o.append(btn('關上日記', () => { diaryOpen = false; render(); }), d); return o;
+}
+addEventListener('keydown', e => { if (e.key === 'Escape' && diaryOpen) { diaryOpen = false; render(); } });
+render();
+</script>
+</body>
+</html>
