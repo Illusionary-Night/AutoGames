@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>生態圖論 MVP</title>
+  <link rel="stylesheet" href="src/ui/style.css" />
+</head>
+<body>
+  <header id="brandline">
+    <div class="brand-mark" aria-hidden="true">E</div>
+    <div>
+      <div class="eyebrow">FIELD NOTES <span>/</span> 生態系統觀測</div>
+      <h1>失控的生態池</h1>
+      <p>每個選擇都會改變平衡。你能讓這片生態系存續多久？</p>
+    </div>
+  </header>
+
+  <section id="launchMenu" class="launch-menu" aria-labelledby="launchTitle">
+    <div class="launch-card">
+      <div class="launch-copy">
+        <span class="section-kicker">WELCOME TO THE ECOSYSTEM</span>
+        <h2 id="launchTitle">想怎麼開始觀察？</h2>
+        <p>選擇一種玩法，再輸入種子碼或抽一組新的生態起點。</p>
+      </div>
+      <div class="launch-modes" role="group" aria-label="選擇遊戲模式">
+        <button class="launch-mode" data-mode="tutorial" type="button">
+          <span class="mode-number">01</span><span><strong>新手教學</strong><small>用幾個簡短步驟認識生態圖與操作方式。</small></span><span class="mode-arrow">↗</span>
+        </button>
+        <button class="launch-mode" data-mode="simulation" type="button">
+          <span class="mode-number">02</span><span><strong>一般模擬</strong><small>自由調整物種數量，觀察食物網變化。</small></span><span class="mode-arrow">↗</span>
+        </button>
+        <button class="launch-mode featured" data-mode="game" type="button">
+          <span class="mode-number">03</span><span><strong>三選一模式</strong><small>選擇自然或人類活動事件，挑戰生態平衡。</small></span><span class="mode-arrow">↗</span>
+        </button>
+        <button class="launch-mode" data-mode="endless" type="button">
+          <span class="mode-number">04</span><span><strong>無盡模式</strong><small>持續接受事件考驗，看看生態能維持多久。</small></span><span class="mode-arrow">↗</span>
+        </button>
+      </div>
+      <div class="launch-seed">
+        <label for="launchSeedInput">生態種子碼</label>
+        <div class="seed-entry">
+          <input id="launchSeedInput" maxlength="6" size="7" spellcheck="false" autocomplete="off" aria-label="種子碼（6 位英數字）" />
+          <button id="launchSeedRandom" type="button">🎲 隨機產生</button>
+        </div>
+        <small id="launchSeedNote">相同種子碼會產生相同的隨機結果。</small>
+      </div>
+    </div>
+  </section>
+
+  <main id="gameContent" hidden>
+  <header id="topbar">
+    <span>Tick <b id="tickNum">0</b><span id="winWrap"> / <span id="winTicks"></span></span></span>
+    <span id="pointsWrap">點數 <b id="points">0</b></span>
+    <span id="seasonWrap">季節 <span id="seasonBar"><i id="seasonFill"></i></span> <b id="seasonText"></b></span>
+    <span id="waterWrap">水分 <meter id="waterMeter" min="0" max="100" low="65" high="90" optimum="80" value="80" aria-label="土壤水分"></meter> <b id="waterText"></b><small id="waterWarning" hidden></small></span>
+    <span id="status" class="playing">進行中</span>
+  </header>
+
+  <section id="tutorialPanel" hidden aria-live="polite">
+    <div class="tutorial-progress"><i id="tutorialProgressFill"></i></div>
+    <div class="tutorial-layout">
+      <div id="tutorialVisual" class="tutorial-visual" aria-hidden="true"></div>
+      <div class="tutorial-content">
+        <span id="tutorialStepLabel" class="section-kicker"></span>
+        <h2 id="tutorialTitle"></h2>
+        <p id="tutorialText"></p>
+        <p id="tutorialHint" class="tutorial-hint"></p>
+      </div>
+    </div>
+    <div class="tutorial-actions">
+      <button id="tutorialExit" type="button">跳過教學</button>
+      <span class="tutorial-nav">
+        <button id="tutorialPrev" type="button">上一步</button>
+        <button id="tutorialNext" class="tutorial-next" type="button">下一步</button>
+      </span>
+    </div>
+  </section>
+
+  <div class="section-heading">
+    <div><span class="section-kicker">LIVING ECOSYSTEM</span><h2>生態池觀測</h2></div>
+  </div>
+  <section id="gameHeader" hidden aria-live="polite"></section>
+  <canvas id="graph" width="640" height="320" role="img" aria-label="動態生態池：動物會尋找食物並躲避掠食者，植物隨風擺動"></canvas>
+  <section id="speciesSummary" class="species-summary" aria-live="polite" aria-label="圖例">
+    <h3 class="panel-title">圖例</h3>
+  </section>
+
+  <details id="chartPanel">
+    <summary>📈 數量變化圖（點擊展開／收合）</summary>
+    <div class="chart-controls">
+      <button id="chartMode">縱軸：相對倍數（寬 ×0.01～×100）</button>
+      <button id="chartMeans" class="active" title="每個階段（觀察期、各回合）各物種的平均數量">每回合平均線</button>
+      <span id="chartSpans" class="chart-spans">時間尺度：</span>
+      <button id="chartLive" title="回到最新">⏭ 回到最新</button>
+      <span id="chartLegend" class="chart-legend"></span>
+    </div>
+    <canvas id="chartCanvas"></canvas>
+    <div id="chartCaption" class="chart-caption"></div>
+    <p class="chart-note">縱軸預設是「相對平常的倍數」（以觀察期的平均為 ×1，對數座標），所以數量差很多的物種也能放在同一張圖上比較；可切換成較窄的範圍（×0.25～×4，小變化比較明顯）或原始數量。虛線橫段是每個階段（觀察期、各回合）的平均數量，可看出選牌前後的位移，可用「每回合平均線」按鈕開關。藍色圓圈是你的選擇，紅色 ✕ 是滅絕。時間尺度用按鈕切換（不會隨資料變多而壓縮）；在圖上<b>滾動滾輪</b>可以往前（過去）／往後（未來）看，捲到最右邊會自動跟隨最新。滑鼠移到圖上可以看那一刻各物種的數字，點上方的物種名稱可以顯示／隱藏。</p>
+  </details>
+
+  <section id="controls">
+    <div id="godPanel"><h3 class="panel-title">調整數量</h3></div>
+    <section id="gamePanel" hidden></section>
+    <div id="runControls" class="row">
+      <button id="pauseBtn">暫停</button>
+      <span id="speedBtns" class="row"></span>
+      <button id="restartBtn">重新開始</button>
+      <button id="menuBtn">主選單</button>
+      <button id="gameBtn">三選一遊戲</button>
+      <button id="endlessBtn">無盡模式</button>
+      <span id="seedBox" class="row" title="同一個種子碼會得到同樣的抽牌與隨機結果；輸入別人的種子碼就能玩到同一局">
+        <label for="seedInput">種子碼</label>
+        <input id="seedInput" maxlength="6" size="7" spellcheck="false" autocomplete="off" aria-label="種子碼（6 位英數字）" />
+        <button id="seedRandomBtn" title="換一個隨機種子碼並重新開始">🎲 隨機</button>
+        <span id="seedNote" class="game-note"></span>
+      </span>
+    </div>
+  </section>
+  </main>
+
+  <script type="module" src="src/ui/main.js"></script>
+</body>
+</html>
