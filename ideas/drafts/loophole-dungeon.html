@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>小樣：鑽漏洞地城</title>
+<style>
+  body{margin:0;background:#15171c;color:#dcd8cc;font:15px/1.6 system-ui,"Microsoft JhengHei",sans-serif}
+  main{max-width:860px;margin:0 auto;padding:12px;display:flex;flex-wrap:wrap;gap:16px}
+  h1{font-size:18px;margin:4px 0;width:100%}
+  #left{flex:0 1 414px;width:100%}
+  #right{flex:1 1 280px}
+  #board{display:grid;grid-template-columns:repeat(9,1fr);gap:2px;user-select:none;touch-action:manipulation}
+  .c{aspect-ratio:1;border:0;border-radius:4px;background:#262a33;color:#dcd8cc;font:600 20px/1 inherit;position:relative;padding:0;cursor:pointer}
+  .wall{background:#6b665c}
+  .poison{background:#35502f;color:#b7e39a}
+  .stairs{background:#3b4668}
+  .you{color:#fff;background:#8a6a1e}
+  .foe{color:#fff;background:#7c2f2f}
+  .danger{box-shadow:inset 0 0 0 3px #ff6a4d}
+  .hurt{animation:hurt .35s}
+  @keyframes hurt{0%{transform:scale(1.25);filter:brightness(2)}100%{transform:none}}
+  .c small{position:absolute;right:2px;bottom:1px;font-size:11px;color:#fff;font-weight:400}
+  #bar{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0}
+  button.act{background:#333945;color:#eee;border:1px solid #555d6e;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+  button.act.on{background:#8a6a1e;border-color:#e0b84a}
+  .box{background:#1e2128;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+  .box b{color:#f0c96a}
+  #log{max-height:210px;overflow:auto;font-size:14px}
+  #log div{border-bottom:1px solid #2b2f38;padding:2px 0}
+  #log .gain{color:#f0c96a}
+  #log .sense{color:#9fc4e8}
+  dialog{background:#22252d;color:inherit;border:1px solid #e0b84a;border-radius:10px;max-width:340px}
+  dialog::backdrop{background:#0009}
+  dialog button{display:block;width:100%;margin:6px 0;text-align:left}
+</style>
+</head>
+<body>
+<main>
+  <h1>小樣：走到「梯」，一共三層</h1>
+  <div id="left">
+    <div id="board"></div>
+    <div id="bar"></div>
+    <div id="acts"></div>
+  </div>
+  <div id="right">
+    <div class="box" id="abil"></div>
+    <div class="box" id="log"></div>
+    <div class="box">
+      點相鄰格子或按方向鍵移動，空白鍵等一回合。<br>
+      走向敵人是<b>推</b>它一格：撞牆、撞到同伴會受傷。<br>
+      走向牆是<b>撞牆</b>，自己會痛。<br>
+      <b>紅框</b>是敵人下一回合要打的地方，站在上面的不管是誰都會中。<br>
+      你怎麼對待這些東西，可能會讓你長出能力。最多帶三個。
+    </div>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+
+<script id="engine">
+const N = 9, FLOORS = 3, MAXHP = 10, GRACE = 40, SLOTS = 3;
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];
+const ABIL = {
+  pEndure:{name:'毒食',  desc:'中毒不再扣血，改成回血。', why:'你硬忍著毒'},
+  pUse:   {name:'毒跡',  desc:'你離開的格子會變成毒。', why:'你一再拿毒害人'},
+  pEdge:  {name:'過毒',  desc:'推敵人時，把你身上的毒全部過給它（至少 2）。', why:'快死的時候你踏進了毒'},
+  wEndure:{name:'嵌身',  desc:'可以走進牆裡。在牆裡時，攻擊打不到你。', why:'你一直拿身體撞牆'},
+  wUse:   {name:'起牆',  desc:'按「起牆」再選方向，在空格上立一道牆。', why:'你一再把敵人往牆上撞'},
+  wEdge:  {name:'穿壁',  desc:'撞向牆時，若另一側是空的，直接穿過去。', why:'快死的時候你撞了牆'},
+  aEndure:{name:'看穿',  desc:'被某種敵人打中後，同種敵人的下一擊落空。', why:'你挨了很多下'},
+  aUse:   {name:'借手',  desc:'你推敵人時，它蓄著的那一擊會當場打出去。', why:'你一再讓敵人自己人打自己人'},
+  aEdge:  {name:'轉嫁',  desc:'挨打時若身邊有敵人，傷害改由它承受。', why:'快死的時候你挨了一下'},
+};
+const SENSE = {
+  pEndure:'你漸漸嘗得出毒的味道。', pUse:'看著它中毒，你記下了毒的用法。',
+  wEndure:'牆好像沒有那麼硬了。', wUse:'你越來越清楚牆該立在哪裡。',
+  aEndure:'你開始看得出牠們出手的起勢。', aUse:'原來牠們分不清敵我。',
+};
+const NEED = {pEndure:4, pUse:5, pEdge:1, wEndure:3, wUse:3, wEdge:1, aEndure:3, aUse:2, aEdge:1};
+
+function newGame(rand = Math.random){
+  const s = {rand, floor:0, hp:MAXHP, poison:0, have:[], tally:{}, refused:[], offers:[], log:[], over:null, turns:0, hits:[], blank:null};
+  nextFloor(s);
+  return s;
+}
+const say = (s, text, cls='') => s.log.unshift({text, cls});
+const inside = (x,y) => x>=0 && y>=0 && x<N && y<N;
+const tile = (s,x,y) => inside(x,y) ? s.map[y][x] : '#';
+const foeAt = (s,x,y) => s.foes.find(f => f.hp>0 && f.x===x && f.y===y);
+const has = (s,id) => s.have.includes(id);
+const edge = s => s.hp <= 3;
+
+function reachable(map){
+  const seen = new Set(['0,8']), q = [[0,8]];
+  while(q.length){
+    const [x,y] = q.shift();
+    for(const [dx,dy] of DIRS){
+      const a=x+dx, b=y+dy, k=a+','+b;
+      if(inside(a,b) && map[b][a]!=='#' && !seen.has(k)){ seen.add(k); q.push([a,b]); }
+    }
+  }
+  return seen;
+}
+function nextFloor(s){
+  s.floor++; s.turns = 0;
+  const pick = () => Math.floor(s.rand()*N);
+  let map, seen;
+  do{
+    map = Array.from({length:N}, () => Array(N).fill('.'));
+    const put = (ch,n) => { while(n){ const x=pick(), y=pick(); if(map[y][x]==='.' && !(x<2 && y>6)){ map[y][x]=ch; n--; } } };
+    put('#', 13); put('~', 9); put('>', 1);
+    seen = reachable(map);
+  }while(!map.some((r,y) => r.some((c,x) => c==='>' && seen.has(x+','+y))));
+  s.map = map; s.x = 0; s.y = 8; s.foes = [];
+  const kinds = [['犬','犬','弓'], ['犬','犬','弓','弓'], ['犬','犬','犬','弓','弓']][s.floor-1];
+  const open = [...seen].map(k => k.split(',').map(Number)).filter(([x,y]) => map[y][x]==='.' && x+(8-y) > 6);
+  for(const kind of kinds){
+    if(!open.length) break;
+    const [x,y] = open.splice(Math.floor(s.rand()*open.length),1)[0];
+    spawn(s, kind, x, y);
+  }
+  say(s, `第 ${s.floor} 層。`);
+}
+function spawn(s,kind,x,y){ s.foes.push({kind, x, y, hp: kind==='犬'?4:3, poison:0, aim:null, rest:0}); }
+
+/* 累積某種行為；達標就提出能力 */
+function note(s,id){
+  if(has(s,id) || s.refused.includes(id) || s.offers.includes(id)) return;
+  s.tally[id] = (s.tally[id]||0) + 1;
+  if(s.tally[id] >= NEED[id]) s.offers.push(id);
+  else if(s.tally[id] === NEED[id]-1 && SENSE[id]) say(s, SENSE[id], 'sense');
+}
+function accept(s, id, drop){
+  s.offers = s.offers.filter(o => o!==id);
+  if(drop === id){ s.refused.push(id); say(s, `你放掉了「${ABIL[id].name}」。`); return; }
+  if(drop){
+    s.have = s.have.filter(h => h!==drop); s.refused.push(drop);
+    say(s, `你捨棄了「${ABIL[drop].name}」。`);
+    if(drop==='wEndure' && tile(s,s.x,s.y)==='#') s.map[s.y][s.x] = '.';
+  }
+  s.have.push(id);
+  say(s, `${ABIL[id].why}，長出了「${ABIL[id].name}」。`, 'gain');
+}
+
+function hitFoe(s,f,dmg,cause){
+  if(f.hp<=0) return;
+  f.hp -= dmg; s.hits.push([f.x,f.y]);
+  if(cause==='wall') note(s,'wUse');
+  if(cause==='poison' && f.tainted) note(s,'pUse');
+  if(cause==='friend') note(s,'aUse');
+  if(f.hp<=0) say(s, `${f.kind}倒下了。`);
+}
+function hurtYou(s,dmg,why){
+  s.hp -= dmg; s.hits.push([s.x,s.y]);
+  say(s, `${why}，你受到 ${dmg} 傷害。`);
+}
+/* 敵人打出蓄好的那一下 */
+function strike(s,f){
+  const cells = f.aim; f.aim = null; f.rest = 1;
+  if(!cells) return;
+  for(const [x,y] of cells){
+    const other = foeAt(s,x,y);
+    if(other && other!==f){ say(s, `${f.kind}打中了自己人。`); hitFoe(s,other,2,'friend'); return; }
+    if(x===s.x && y===s.y){
+      if(tile(s,x,y)==='#') return;
+      if(has(s,'aEndure') && s.blank===f.kind){ s.blank = null; say(s, `你看穿了${f.kind}的起勢，落空。`); return; }
+      const near = has(s,'aEdge') && s.foes.find(g => g.hp>0 && Math.abs(g.x-s.x)+Math.abs(g.y-s.y)===1);
+      if(near){ say(s, `你把這一下轉給了${near.kind}。`); hitFoe(s,near,2,'redirect'); return; }
+      const wasEdge = edge(s);
+      hurtYou(s, 2, `${f.kind}打中了你`);
+      s.blank = f.kind;
+      note(s,'aEndure');
+      if(wasEdge) note(s,'aEdge');
+      return;
+    }
+  }
+}
+function lineFrom(s,x,y,dx,dy){
+  const out = [];
+  for(let a=x+dx, b=y+dy; tile(s,a,b)!=='#'; a+=dx, b+=dy) out.push([a,b]);
+  return out;
+}
+function foeTurn(s,f){
+  if(f.hp<=0) return;
+  if(f.aim){ strike(s,f); return; }
+  if(f.rest){ f.rest = 0; return; }
+  const dx = s.x-f.x, dy = s.y-f.y, hidden = tile(s,s.x,s.y)==='#';
+  if(!hidden && f.kind==='犬' && Math.abs(dx)+Math.abs(dy)===1){ f.aim = [[s.x,s.y]]; return; }
+  if(!hidden && f.kind==='弓' && (dx===0||dy===0)){
+    const line = lineFrom(s,f.x,f.y,Math.sign(dx),Math.sign(dy));
+    if(line.some(([a,b]) => a===s.x && b===s.y)){ f.aim = line; return; }
+  }
+  /* 繞路走向你；牠們不怕毒 */
+  const goal = (a,b) => f.kind==='犬' ? Math.abs(a-s.x)+Math.abs(b-s.y)===1 : (a===s.x || b===s.y);
+  const seen = new Set([f.x+','+f.y]), q = [[f.x,f.y,null]];
+  while(q.length){
+    const [x,y,first] = q.shift();
+    if(first && goal(x,y)){ [f.x,f.y] = first; break; }
+    for(const [ax,ay] of DIRS){
+      const a=x+ax, b=y+ay, k=a+','+b;
+      if(seen.has(k) || tile(s,a,b)==='#' || foeAt(s,a,b) || (a===s.x && b===s.y)) continue;
+      seen.add(k); q.push([a,b,first||[a,b]]);
+    }
+  }
+  if(tile(s,f.x,f.y)==='~'){ f.poison = Math.max(f.poison, 2); if(has(s,'pUse')) f.tainted = true; }
+}
+function enterTile(s){
+  if(tile(s,s.x,s.y)!=='~') return;
+  const wasEdge = edge(s);
+  s.poison = Math.min(6, s.poison+2);
+  if(wasEdge) note(s,'pEdge');
+}
+function moveYou(s,x,y){
+  const ox=s.x, oy=s.y;
+  s.x=x; s.y=y;
+  if(has(s,'pUse') && tile(s,ox,oy)==='.') s.map[oy][ox]='~';
+  enterTile(s);
+}
+function push(s,f,dx,dy){
+  if(has(s,'pEdge')){ f.tainted = true; f.poison += Math.max(2, s.poison); s.poison = 0; say(s, `你把毒過給了${f.kind}。`); }
+  if(has(s,'aUse') && f.aim){
+    say(s, `你扳著${f.kind}讓牠當場出手。`);
+    /* 朝推的方向打出去 */
+    f.aim = f.kind==='犬' ? [[f.x+dx,f.y+dy]] : lineFrom(s,f.x,f.y,dx,dy);
+    strike(s,f);
+    return;
+  }
+  f.aim = null;
+  const a=f.x+dx, b=f.y+dy, other = foeAt(s,a,b);
+  if(tile(s,a,b)==='#'){ say(s, `你把${f.kind}撞上牆。`); hitFoe(s,f,2,'wall'); }
+  else if(other){ say(s, `你把${f.kind}撞向同伴。`); hitFoe(s,f,1,'friend'); hitFoe(s,other,1,'friend'); }
+  else { f.x=a; f.y=b; if(tile(s,a,b)==='~'){ f.tainted = true; f.poison += 3; say(s, `你把${f.kind}推進毒裡。`); } }
+}
+/* act: {type:'dir'|'wall'|'wait', d} */
+function step(s, act){
+  if(s.over || s.offers.length) return false;
+  s.hits = [];
+  if(act.type!=='wait'){
+    const [dx,dy] = DIRS[act.d], a=s.x+dx, b=s.y+dy, f = foeAt(s,a,b);
+    if(act.type==='wall'){
+      if(!has(s,'wUse') || f || tile(s,a,b)!=='.') return false;
+      s.map[b][a] = '#';
+    }
+    else if(!inside(a,b)) return false;
+    else if(f) push(s,f,dx,dy);
+    else if(tile(s,a,b)==='#'){
+      const c=a+dx, d=b+dy;
+      if(has(s,'wEdge') && inside(c,d) && tile(s,c,d)!=='#' && !foeAt(s,c,d)){ say(s,'你穿了過去。'); moveYou(s,c,d); }
+      else if(has(s,'wEndure')) moveYou(s,a,b);
+      else{
+        const wasEdge = edge(s);
+        hurtYou(s,1,'你撞上牆');
+        note(s,'wEndure');
+        if(wasEdge) note(s,'wEdge');
+      }
+    }
+    else moveYou(s,a,b);
+  }
+  else enterTile(s);
+
+  if(tile(s,s.x,s.y)==='>' && s.hp>0){
+    if(s.floor===FLOORS){ s.over='win'; say(s,'你走出了地城。','gain'); }
+    else{ s.hp = Math.min(MAXHP, s.hp+4); s.poison = 0; nextFloor(s); }
+    return true;
+  }
+  for(const f of s.foes) foeTurn(s,f);
+  for(const f of s.foes) if(f.hp>0 && f.poison>0){ f.poison--; hitFoe(s,f,1,'poison'); }
+  if(s.poison>0){
+    s.poison--;
+    if(has(s,'pEndure')){ if(s.hp<MAXHP){ s.hp++; say(s,'毒養著你，回復 1。'); } }
+    else if(s.hp>0){ hurtYou(s,1,'毒發'); note(s,'pEndure'); }
+  }
+  s.foes = s.foes.filter(f => f.hp>0);
+  s.turns++;
+  if(s.turns>=GRACE && (s.turns-GRACE)%6===0 && !foeAt(s,0,8) && !(s.x===0&&s.y===8) && tile(s,0,8)!=='#'){
+    spawn(s,'犬',0,8); say(s,'你待太久了，有東西從入口追進來。');
+  }
+  if(s.hp<=0){ s.over='dead'; s.offers=[]; say(s,'你死了。'); }
+  return true;
+}
+</script>
+
+<script>
+const $ = id => document.getElementById(id);
+const KEY = 'loophole-seen';
+const seenAbil = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch{ return []; } };
+let G = newGame(), walling = false, shown = false;
+
+function draw(){
+  const danger = new Set(G.foes.flatMap(f => (f.aim||[]).map(c => c.join())));
+  const hurt = new Set(G.hits.map(c => c.join()));
+  const board = $('board'); board.textContent = '';
+  for(let y=0;y<N;y++) for(let x=0;x<N;x++){
+    const t = G.map[y][x], f = foeAt(G,x,y), me = G.x===x && G.y===y;
+    const b = document.createElement('button');
+    b.className = 'c' + (t==='#'?' wall':t==='~'?' poison':t==='>'?' stairs':'') + (f?' foe':'') + (me?' you':'')
+      + (danger.has(x+','+y)?' danger':'') + (hurt.has(x+','+y)?' hurt':'');
+    b.textContent = me?'你' : f?f.kind : t==='~'?'毒' : t==='>'?'梯' : '';
+    if(f){ const s=document.createElement('small'); s.textContent = f.hp + (f.poison?'毒':''); b.append(s); }
+    b.onclick = () => {
+      const d = DIRS.findIndex(([dx,dy]) => G.x+dx===x && G.y+dy===y);
+      if(d>=0) act({type: walling?'wall':'dir', d});
+      else if(me) act({type:'wait'});
+    };
+    board.append(b);
+  }
+  $('bar').textContent = `第 ${G.floor}/${FLOORS} 層　血 ${Math.max(0,G.hp)}/${MAXHP}　毒 ${G.poison}　` +
+    (G.turns<GRACE ? `追兵還有 ${GRACE-G.turns} 步` : '追兵來了');
+  const acts = $('acts'); acts.textContent = '';
+  const btn = (text, fn, on) => { const b=document.createElement('button'); b.className='act'+(on?' on':''); b.textContent=text; b.onclick=fn; acts.append(b, ' '); };
+  btn('等一回合', () => act({type:'wait'}));
+  if(has(G,'wUse')) btn(walling?'起牆：選方向':'起牆', () => { walling=!walling; draw(); }, walling);
+  btn('重新開始', () => { G=newGame(); walling=false; shown=false; $('dlg').close(); draw(); });
+
+  const all = seenAbil();
+  $('abil').innerHTML = `<b>能力 ${G.have.length}/${SLOTS}</b>` +
+    (G.have.map(id => `<div><b>${ABIL[id].name}</b>：${ABIL[id].desc}</div>`).join('') || '<div>還沒有。</div>') +
+    `<div style="opacity:.6;margin-top:6px">見過的能力 ${all.length}/9${all.length?'：'+all.map(i=>ABIL[i].name).join('、'):''}</div>`;
+  const log = $('log'); log.textContent='';
+  for(const l of G.log.slice(0,40)){ const d=document.createElement('div'); d.className=l.cls; d.textContent=l.text; log.append(d); }
+  if(G.offers.length) offer(G.offers[0]);
+  else if(G.over && !shown){ shown=true; finish(); }
+}
+function dialog(html, options){
+  const dlg = $('dlg'); dlg.innerHTML = html;
+  for(const [text, fn] of options){
+    const b=document.createElement('button'); b.className='act'; b.textContent=text;
+    b.onclick = () => { dlg.close(); fn(); };
+    dlg.append(b);
+  }
+  if(!dlg.open) dlg.showModal();
+}
+function offer(id){
+  const a = ABIL[id];
+  const seen = seenAbil();
+  if(!seen.includes(id)){ try{ localStorage.setItem(KEY, JSON.stringify([...seen,id])); }catch{} }
+  const take = drop => () => { accept(G,id,drop); draw(); };
+  const full = G.have.length>=SLOTS;
+  dialog(`<p>${a.why}……</p><p><b style="color:#f0c96a">「${a.name}」</b><br>${a.desc}</p>` + (full?'<p>帶不下了，要捨掉哪個？</p>':''),
+    full ? [...G.have.map(h => [`捨掉「${ABIL[h].name}」：${ABIL[h].desc}`, take(h)]), [`不要「${a.name}」`, take(id)]]
+         : [['收下', take()], ['不要', take(id)]]);
+}
+function finish(){
+  dialog(`<p><b>${G.over==='win'?'走出來了':'死在第 '+G.floor+' 層'}</b></p><p>這局的能力：${G.have.map(i=>ABIL[i].name).join('、')||'沒有'}</p>`,
+    [['再來一局', () => { G=newGame(); walling=false; shown=false; draw(); }], ['看一下盤面', () => {}]]);
+}
+function act(a){
+  if(step(G,a)){ walling=false; draw(); }
+}
+$('dlg').addEventListener('cancel', e => e.preventDefault());
+addEventListener('keydown', e => {
+  if($('dlg').open) return;
+  const d = {ArrowUp:0, ArrowRight:1, ArrowDown:2, ArrowLeft:3, w:0, d:1, s:2, a:3}[e.key];
+  if(d!==undefined){ e.preventDefault(); act({type: walling?'wall':'dir', d}); }
+  else if(e.key===' '){ e.preventDefault(); act({type:'wait'}); }
+});
+draw();
+</script>
+</body>
+</html>
